@@ -1,0 +1,57 @@
+import os
+from dotenv import load_dotenv
+import re
+import pandas as pd
+from supabase import create_client
+
+# 1. Conexión a Supabase
+load_dotenv()
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+def limpiar_texto(val):
+    if pd.isna(val):
+        return ""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f]", "", str(val)).strip()
+
+# 2. Leer y filtrar el archivo sucio
+df = pd.read_excel("inventario.xls", header=0, engine="xlrd", dtype={"carticulo": str})
+
+columnas = {
+    "carticulo": "codigo",
+    "articulo": "nombre",
+    "existencia": "stock",
+    "promedio": "costo_promedio",
+    "precioci1": "precio_1",
+    "precioci3": "precio_3"
+}
+df_limpio = df[list(columnas.keys())].rename(columns=columnas)
+
+# 3. Limpiar textos y números
+df_limpio = df_limpio.dropna(subset=["codigo", "nombre"])
+df_limpio["codigo"] = df_limpio["codigo"].apply(limpiar_texto)
+df_limpio["nombre"] = df_limpio["nombre"].apply(limpiar_texto)
+df_limpio["stock"] = df_limpio["stock"].fillna(0).astype(int)
+df_limpio["costo_promedio"] = df_limpio["costo_promedio"].fillna(0.0).astype(float).round(4)
+df_limpio["precio_1"] = df_limpio["precio_1"].fillna(0.0).astype(float).round(2)
+df_limpio["precio_3"] = df_limpio["precio_3"].fillna(0.0).astype(float).round(2)
+
+# 4. Evitar códigos duplicados
+df_limpio = df_limpio.groupby(["codigo"], as_index=False).agg({
+    "nombre": "first",
+    "stock": "sum",
+    "costo_promedio": "first",
+    "precio_1": "first",
+    "precio_3": "first"
+})
+
+# 5. Subir directo a Supabase en lotes de 500
+registros = df_limpio.to_dict(orient="records")
+
+for i in range(0, len(registros), 500):
+    lote = registros[i:i + 500]
+    supabase.table("productos").upsert(lote, on_conflict="codigo").execute()
+    print(f"Subidos {min(i + 500, len(registros))} de {len(registros)}...")
+
+print("¡Base de datos actualizada en Supabase!")
