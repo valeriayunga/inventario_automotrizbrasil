@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../models/producto.dart';
+import '../services/inventario_service.dart';
+
+class DetalleProductoPage extends StatefulWidget {
+  final Producto producto;
+
+  const DetalleProductoPage({super.key, required this.producto});
+
+  @override
+  State<DetalleProductoPage> createState() => _DetalleProductoPageState();
+}
+
+class _DetalleProductoPageState extends State<DetalleProductoPage> {
+  final _service = InventarioService();
+  final _picker = ImagePicker();
+  late final TextEditingController _descController;
+
+  String? _imagenUrlActual;
+  XFile? _fotoPendiente;
+  bool _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _descController =
+        TextEditingController(text: widget.producto.descripcion ?? '');
+    _imagenUrlActual = widget.producto.imagenUrl;
+  }
+
+  @override
+  void dispose() {
+    _descController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _seleccionarFoto(ImageSource origen) async {
+    final archivo = await _picker.pickImage(
+      source: origen,
+      maxWidth: 1024,
+      imageQuality: 75,
+    );
+    if (archivo == null || !mounted) return;
+
+    setState(() {
+      _fotoPendiente = archivo;
+    });
+  }
+
+  Future<void> _guardarCambios() async {
+    setState(() => _guardando = true);
+
+    try {
+      String? urlFinal = _imagenUrlActual;
+
+      if (_fotoPendiente != null) {
+        final bytes = await _fotoPendiente!.readAsBytes();
+        urlFinal = await _service.subirImagenProducto(
+          codigo: widget.producto.codigo,
+          bytes: bytes,
+        );
+      }
+
+      final actualizado = await _service.actualizarDetalleProducto(
+        productoActual: widget.producto,
+        nuevaDescripcion: _descController.text,
+        nuevaImagenUrl: urlFinal,
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context, actualizado);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _guardando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.producto;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Cód: ${p.codigo}'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              p.nombre,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Stock: ${p.stock}  •  Precio 1: \$${p.precio1.toStringAsFixed(2)}  •  Precio 3: \$${p.precio3.toStringAsFixed(2)}',
+              style: TextStyle(color: Colors.blueGrey.shade700),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                height: 210,
+                width: double.infinity,
+                color: Colors.blueGrey.shade50,
+                child: _fotoPendiente != null
+                    ? FutureBuilder(
+                        future: _fotoPendiente!.readAsBytes(),
+                        builder: (context, snapshot) {
+                          if (!snapshot.hasData) {
+                            return const Center(
+                                child: CircularProgressIndicator());
+                          }
+                          return Image.memory(snapshot.data!,
+                              fit: BoxFit.cover);
+                        },
+                      )
+                    : (_imagenUrlActual != null
+                        ? Image.network(
+                            _imagenUrlActual!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child:
+                                  Icon(Icons.broken_image_outlined, size: 48),
+                            ),
+                          )
+                        : const Center(
+                            child: Icon(Icons.inventory_2_outlined, size: 48),
+                          )),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _guardando
+                        ? null
+                        : () => _seleccionarFoto(ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: const Text('Cámara'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _guardando
+                        ? null
+                        : () => _seleccionarFoto(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Galería'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _descController,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Descripción / Aplicación / Ubicación',
+                hintText: 'Ej. Base motor posterior - Percha A2',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _guardando ? null : _guardarCambios,
+                icon: _guardando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_guardando ? 'Guardando...' : 'Guardar cambios'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
