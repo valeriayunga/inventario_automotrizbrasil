@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase'
+
+const POR_PAGINA = 24
+const dinero = n => '$' + Number(n).toFixed(2)
+
+export default function Catalogo() {
+  const [texto, setTexto] = useState('')
+  const [productos, setProductos] = useState([])
+  const [hayMas, setHayMas] = useState(false)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function buscar(desde = 0) {
+    setCargando(true)
+    let q = supabase.from('productos')
+      .select('codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3')
+      .order('nombre')
+      .range(desde, desde + POR_PAGINA - 1)
+    // Cada palabra debe aparecer en el nombre o el código; se quitan , ( ) porque rompen el filtro.
+    for (const palabra of texto.replace(/[,()]/g, ' ').split(/\s+/).filter(Boolean)) {
+      q = q.or(`nombre.ilike.%${palabra}%,codigo.ilike.%${palabra}%`)
+    }
+    const { data, error } = await q
+    setCargando(false)
+    setError(error?.message ?? null)
+    if (error) return
+    setProductos(desde === 0 ? data : prev => [...prev, ...data])
+    setHayMas(data.length === POR_PAGINA)
+  }
+
+  // Busca 300 ms después de dejar de escribir.
+  useEffect(() => {
+    const t = setTimeout(() => buscar(0), 300)
+    return () => clearTimeout(t)
+  }, [texto])
+
+  return (
+    <>
+      <input className="buscador" type="search" placeholder="Buscar por nombre o código…"
+        value={texto} onChange={e => setTexto(e.target.value)} autoFocus aria-label="Buscar repuesto" />
+      {error && <p className="error">Error: {error}</p>}
+      <div className="grid">
+        {productos.map(p => (
+          <article key={p.codigo} className="card">
+            <div className="card-img">
+              {p.imagen_url
+                ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" />
+                : <div className="sin-imagen">Sin imagen</div>}
+              <Stock n={p.stock} />
+            </div>
+            <div className="card-body">
+              <small>{p.codigo}</small>
+              <h3>{p.nombre}</h3>
+              {p.descripcion && <p className="desc">{p.descripcion}</p>}
+              <div className="precios">
+                <span>Precio 1 <b>{dinero(p.precio_1)}</b></span>
+                <span>Precio 3 <b>{dinero(p.precio_3)}</b></span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!cargando && productos.length === 0 && !error && <p className="aviso">No se encontraron repuestos.</p>}
+      {cargando && <p className="aviso">Cargando…</p>}
+      {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
+    </>
+  )
+}
+
+export function Stock({ n }) {
+  const [clase, etiqueta] = n <= 0 ? ['agotado', 'Agotado'] : n <= 3 ? ['bajo', `Stock bajo: ${n}`] : ['ok', `Stock: ${n}`]
+  return <span className={`stock ${clase}`}>{etiqueta}</span>
+}
