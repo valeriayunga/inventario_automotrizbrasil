@@ -40,6 +40,8 @@ dependencies:
   image_picker: ^1.1.2
   mobile_scanner: ^6.0.11
   supabase_flutter: ^2.15.4
+  # shortcut: app_links 6.4+ necesita Flutter mas nuevo que 3.24; quitar esta linea al actualizar Flutter.
+  app_links: ">=6.3.0 <6.4.0"
 
 dev_dependencies:
   flutter_test:
