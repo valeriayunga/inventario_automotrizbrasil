@@ -1,16 +1,12 @@
 # inventario_app
 
-A new Flutter project.
+Facilitar la consulta rápida de existencias (stock), precios (precio_1 y precio_3) y códigos de repuestos en mostrador o almacén, permitiendo además documentar cada ítem con notas de aplicación/ubicación y fotografías.
 
-## Getting Started
+## Arquitectura y conexión
 
-This project is a starting point for a Flutter application.
+Cliente Flutter estructurado en modelo (Producto), servicio (InventarioService) y vistas (ConsultaInventarioPage, DetalleProductoPage, EscanerPage), comunicándose mediante peticiones HTTP con flutter_dotenv y Supabase REST / Storage.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Funciones implementadas
+* Búsqueda por código o múltiples palabras clave separadas por espacios (RegExp + ilike).
+* Escaneo de códigos de barras mediante mobile_scanner con control de linterna y prevención de lecturas duplicadas.
+* Edición de descripcion e imagen_url en PostgreSQL y subida de imágenes redimensionadas/comprimidas al bucket productos de Supabase Storage.
