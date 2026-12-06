@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import Catalogo from './pages/Catalogo.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Login from './pages/Login.jsx'
+import { supabase } from './supabase'
 
 // Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
 const paginas = [
@@ -9,6 +12,18 @@ const paginas = [
 ]
 
 export default function App() {
+  // undefined = todavía revisando si hay sesión guardada; null = sin sesión.
+  const [sesion, setSesion] = useState(undefined)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSesion(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSesion(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (sesion === undefined) return null
+  if (!sesion) return <Login />
+
   return (
     <BrowserRouter>
       <header className="topbar">
@@ -16,6 +31,7 @@ export default function App() {
         <nav>
           {paginas.map(p => <NavLink key={p.ruta} to={p.ruta} end>{p.nombre}</NavLink>)}
         </nav>
+        <button className="salir" onClick={() => supabase.auth.signOut()}>Salir</button>
       </header>
       <main>
         <Routes>

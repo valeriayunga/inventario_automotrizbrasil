@@ -2,15 +2,19 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/producto.dart';
 
 class InventarioService {
   String get _urlBase => dotenv.env['SUPABASE_URL']!;
   String get _anonKey => dotenv.env['SUPABASE_ANON_KEY']!;
+  // Token del usuario con sesión: las reglas de Supabase solo dejan pasar a usuarios logueados.
+  String get _token =>
+      Supabase.instance.client.auth.currentSession?.accessToken ?? _anonKey;
 
   Map<String, String> get _headersJson => {
         'apikey': _anonKey,
-        'Authorization': 'Bearer $_anonKey',
+        'Authorization': 'Bearer $_token',
         'Content-Type': 'application/json',
         'Prefer': 'return=representation',
       };
@@ -47,7 +51,7 @@ class InventarioService {
       uri,
       headers: {
         'apikey': _anonKey,
-        'Authorization': 'Bearer $_anonKey',
+        'Authorization': 'Bearer $_token',
       },
     );
 
@@ -72,7 +76,7 @@ class InventarioService {
       uri,
       headers: {
         'apikey': _anonKey,
-        'Authorization': 'Bearer $_anonKey',
+        'Authorization': 'Bearer $_token',
         'Content-Type': 'image/jpeg',
         'x-upsert': 'true',
       },

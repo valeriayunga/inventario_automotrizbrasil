@@ -1,14 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
 import 'pages/detalle_producto_page.dart';
 import 'pages/escaner_page.dart';
+import 'pages/login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  // Guarda la sesión en el celular y la renueva sola: se inicia sesión una sola vez.
+  await Supabase.initialize(
+    url: dotenv.env['SUPABASE_URL']!,
+    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
+  );
 
   runApp(const InventarioApp());
 }
@@ -25,7 +32,13 @@ class InventarioApp extends StatelessWidget {
         colorSchemeSeed: Colors.blueGrey,
         useMaterial3: true,
       ),
-      home: const ConsultaInventarioPage(),
+      home: StreamBuilder<AuthState>(
+        stream: Supabase.instance.client.auth.onAuthStateChange,
+        builder: (context, _) =>
+            Supabase.instance.client.auth.currentSession == null
+                ? const LoginPage()
+                : const ConsultaInventarioPage(),
+      ),
     );
   }
 }
@@ -108,6 +121,13 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
       appBar: AppBar(
         title: const Text('Consulta de Repuestos'),
         centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar sesión',
+            onPressed: () => Supabase.instance.client.auth.signOut(),
+          ),
+        ],
       ),
       body: Column(
         children: [
