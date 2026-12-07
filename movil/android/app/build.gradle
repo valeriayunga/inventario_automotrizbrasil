@@ -26,11 +26,6 @@ android {
         versionName = flutter.versionName
     }
 
-    // shortcut: el lint de release se cae con Java 20 (bug interno de lint); quitar al instalar Java 21.
-    lint {
-        checkReleaseBuilds = false
-    }
-
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
