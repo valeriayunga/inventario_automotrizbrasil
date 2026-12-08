@@ -44,8 +44,10 @@ export default function Catalogo() {
   return (
     <div className="catalogo">
     <section>
-      <input className="buscador" type="search" placeholder="Buscar por nombre o código…"
-        value={texto} onChange={e => setTexto(e.target.value)} autoFocus aria-label="Buscar repuesto" />
+      <div className="barra-busqueda">
+        <input className="buscador" type="search" placeholder="Buscar por nombre o código…"
+          value={texto} onChange={e => setTexto(e.target.value)} autoFocus aria-label="Buscar repuesto" />
+      </div>
       {error && <p className="error">Error: {error}</p>}
       <div className="grid">
         {productos.map(p => (
@@ -63,6 +65,12 @@ export default function Catalogo() {
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>
               </div>
+              {tieneDescuento(p) && (
+                <details className="ver-descuento">
+                  <summary>Ver descuento</summary>
+                  <b>{dinero(p.precio_3)}</b>
+                </details>
+              )}
               <button className="agregar" onClick={() => setCarrito(c => cambiar(c, p, 1))}
                 aria-label={`Agregar ${p.nombre} al carrito`}>+ Agregar</button>
             </div>
