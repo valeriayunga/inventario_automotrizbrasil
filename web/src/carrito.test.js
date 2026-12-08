@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cambiar, precio, total } from './carrito.js'
+import { alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -15,9 +15,13 @@ test('agregar, sumar y quitar unidades', () => {
   assert.deepEqual(cambiar([], filtro, -1), [])
 })
 
-test('total con precio normal y especial', () => {
-  const c = cambiar(cambiar(cambiar([], filtro, 1), filtro, 1), bujia, 1)
-  assert.equal(total(c, false), 13.5)
-  assert.equal(total(c, true), 11.5) // la bujía no tiene precio especial: usa el normal
-  assert.equal(precio(bujia, true), 3.5)
+test('descuento solo en los productos marcados', () => {
+  let c = cambiar(cambiar(cambiar([], filtro, 1), filtro, 1), bujia, 1)
+  assert.equal(total(c), 13.5)
+  c = alternarDescuento(c, 'A1')
+  assert.equal(total(c), 11.5) // 2 filtros a $4 + bujía a $3.5
+  c = alternarDescuento(c, 'B2')
+  assert.equal(precio(c[1]), 3.5) // la bujía no tiene descuento: se queda el precio normal
+  c = alternarDescuento(c, 'A1')
+  assert.equal(total(c), 13.5)
 })

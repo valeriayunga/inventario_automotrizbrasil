@@ -3,14 +3,20 @@ export function cambiar(carrito, p, delta) {
   if (!carrito.some(i => i.codigo === p.codigo)) {
     if (delta <= 0) return carrito
     const { codigo, nombre, precio_1, precio_3 } = p
-    return [...carrito, { codigo, nombre, precio_1, precio_3, cant: delta }]
+    return [...carrito, { codigo, nombre, precio_1, precio_3, cant: delta, descuento: false }]
   }
   return carrito
     .map(i => i.codigo === p.codigo ? { ...i, cant: i.cant + delta } : i)
     .filter(i => i.cant > 0)
 }
 
-// Si un producto no tiene precio especial (0), se usa el precio normal.
-export const precio = (p, especial) => especial && p.precio_3 > 0 ? p.precio_3 : p.precio_1
+// Prende o apaga el descuento de un solo producto.
+export const alternarDescuento = (carrito, codigo) =>
+  carrito.map(i => i.codigo === codigo ? { ...i, descuento: !i.descuento } : i)
 
-export const total = (carrito, especial) => carrito.reduce((s, i) => s + precio(i, especial) * i.cant, 0)
+export const tieneDescuento = i => i.precio_3 > 0
+
+// Con descuento se usa precio_3; si el producto no tiene (0), se queda el precio normal.
+export const precio = i => i.descuento && tieneDescuento(i) ? i.precio_3 : i.precio_1
+
+export const total = carrito => carrito.reduce((s, i) => s + precio(i) * i.cant, 0)

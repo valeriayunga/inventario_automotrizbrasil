@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { cambiar, precio, total } from '../carrito'
+import { alternarDescuento, cambiar, precio, tieneDescuento, total } from '../carrito'
 
 const POR_PAGINA = 24
 const dinero = n => '$' + Number(n).toFixed(2)
@@ -13,7 +13,6 @@ export default function Catalogo() {
   const [error, setError] = useState(null)
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.
   const [carrito, setCarrito] = useState(() => JSON.parse(localStorage.getItem('carrito') ?? '[]'))
-  const [especial, setEspecial] = useState(false)
 
   // Se guarda en el navegador para no perderlo al ir al Dashboard o recargar.
   useEffect(() => localStorage.setItem('carrito', JSON.stringify(carrito)), [carrito])
@@ -63,7 +62,6 @@ export default function Catalogo() {
               {p.descripcion && <p className="desc">{p.descripcion}</p>}
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>
-                {especial && <span>Precio especial <b>{dinero(precio(p, true))}</b></span>}
               </div>
               <button className="agregar" onClick={() => setCarrito(c => cambiar(c, p, 1))}
                 aria-label={`Agregar ${p.nombre} al carrito`}>+ Agregar</button>
@@ -75,16 +73,25 @@ export default function Catalogo() {
       {cargando && <p className="aviso">Cargando…</p>}
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
-    <Carrito carrito={carrito} setCarrito={setCarrito} especial={especial} setEspecial={setEspecial} />
+    <Carrito carrito={carrito} setCarrito={setCarrito} />
     </div>
   )
 }
 
 // Solo para ver precios y total: no factura ni guarda nada en Supabase.
-function Carrito({ carrito, setCarrito, especial, setEspecial }) {
+function Carrito({ carrito, setCarrito }) {
   const unidades = carrito.reduce((s, i) => s + i.cant, 0)
+  const [copiado, setCopiado] = useState(null)
+
+  // Copia el código para pegarlo en el sistema de facturación con Ctrl+V.
+  async function copiar(codigo) {
+    await navigator.clipboard.writeText(codigo)
+    setCopiado(codigo)
+    setTimeout(() => setCopiado(c => c === codigo ? null : c), 1500)
+  }
+
   return (
-    <aside className={`carrito${carrito.length ? '' : ' vacio'}${especial ? ' especial' : ''}`}>
+    <aside className={`carrito${carrito.length ? '' : ' vacio'}`}>
       <header>
         <h2>Carrito {unidades > 0 && <span className="contador">{unidades}</span>}</h2>
         {carrito.length > 0 && <button className="vaciar" onClick={() => setCarrito([])}>Vaciar</button>}
@@ -93,25 +100,31 @@ function Carrito({ carrito, setCarrito, especial, setEspecial }) {
         ? <p className="aviso">Agrega repuestos con el botón “+ Agregar”.</p>
         : <ul>
           {carrito.map(i => (
-            <li key={i.codigo}>
+            <li key={i.codigo} className={i.descuento && tieneDescuento(i) ? 'con-descuento' : ''}>
+              <button className="codigo" onClick={() => copiar(i.codigo)} title="Copiar código"
+                aria-label={`Copiar código ${i.codigo}`}>
+                {copiado === i.codigo ? '¡Copiado!' : i.codigo}
+              </button>
               <div className="item-info">
                 <span>{i.nombre}</span>
-                <small>{dinero(precio(i, especial))} c/u</small>
+                <small>{dinero(precio(i))} c/u</small>
+                {tieneDescuento(i) && (
+                  <label className="aplicar">
+                    <input type="checkbox" checked={!!i.descuento} onChange={() => setCarrito(c => alternarDescuento(c, i.codigo))} />
+                    Aplicar descuento
+                  </label>
+                )}
               </div>
               <div className="cantidad">
                 <button onClick={() => setCarrito(c => cambiar(c, i, -1))} aria-label={`Quitar uno de ${i.nombre}`}>−</button>
                 <span>{i.cant}</span>
                 <button onClick={() => setCarrito(c => cambiar(c, i, 1))} aria-label={`Sumar uno de ${i.nombre}`}>+</button>
               </div>
-              <b>{dinero(precio(i, especial) * i.cant)}</b>
+              <b>{dinero(precio(i) * i.cant)}</b>
             </li>
           ))}
         </ul>}
-      <label className="interruptor">
-        <input type="checkbox" checked={especial} onChange={e => setEspecial(e.target.checked)} />
-        Precio especial
-      </label>
-      <div className="total"><span>Total</span><b>{dinero(total(carrito, especial))}</b></div>
+      <div className="total"><span>Total</span><b>{dinero(total(carrito))}</b></div>
     </aside>
   )
 }
