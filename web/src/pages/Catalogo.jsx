@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { cambiar, precio, total } from '../carrito'
 
 const POR_PAGINA = 24
 const dinero = n => '$' + Number(n).toFixed(2)
@@ -10,6 +11,12 @@ export default function Catalogo() {
   const [hayMas, setHayMas] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState(null)
+  // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.
+  const [carrito, setCarrito] = useState(() => JSON.parse(localStorage.getItem('carrito') ?? '[]'))
+  const [especial, setEspecial] = useState(false)
+
+  // Se guarda en el navegador para no perderlo al ir al Dashboard o recargar.
+  useEffect(() => localStorage.setItem('carrito', JSON.stringify(carrito)), [carrito])
 
   async function buscar(desde = 0) {
     setCargando(true)
@@ -36,7 +43,8 @@ export default function Catalogo() {
   }, [texto])
 
   return (
-    <>
+    <div className="catalogo">
+    <section>
       <input className="buscador" type="search" placeholder="Buscar por nombre o código…"
         value={texto} onChange={e => setTexto(e.target.value)} autoFocus aria-label="Buscar repuesto" />
       {error && <p className="error">Error: {error}</p>}
@@ -54,9 +62,11 @@ export default function Catalogo() {
               <h3>{p.nombre}</h3>
               {p.descripcion && <p className="desc">{p.descripcion}</p>}
               <div className="precios">
-                <span>Precio 1 <b>{dinero(p.precio_1)}</b></span>
-                <span>Precio 3 <b>{dinero(p.precio_3)}</b></span>
+                <span>Precio <b>{dinero(p.precio_1)}</b></span>
+                {especial && <span>Precio especial <b>{dinero(precio(p, true))}</b></span>}
               </div>
+              <button className="agregar" onClick={() => setCarrito(c => cambiar(c, p, 1))}
+                aria-label={`Agregar ${p.nombre} al carrito`}>+ Agregar</button>
             </div>
           </article>
         ))}
@@ -64,7 +74,45 @@ export default function Catalogo() {
       {!cargando && productos.length === 0 && !error && <p className="aviso">No se encontraron repuestos.</p>}
       {cargando && <p className="aviso">Cargando…</p>}
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
-    </>
+    </section>
+    <Carrito carrito={carrito} setCarrito={setCarrito} especial={especial} setEspecial={setEspecial} />
+    </div>
+  )
+}
+
+// Solo para ver precios y total: no factura ni guarda nada en Supabase.
+function Carrito({ carrito, setCarrito, especial, setEspecial }) {
+  const unidades = carrito.reduce((s, i) => s + i.cant, 0)
+  return (
+    <aside className={`carrito${carrito.length ? '' : ' vacio'}${especial ? ' especial' : ''}`}>
+      <header>
+        <h2>Carrito {unidades > 0 && <span className="contador">{unidades}</span>}</h2>
+        {carrito.length > 0 && <button className="vaciar" onClick={() => setCarrito([])}>Vaciar</button>}
+      </header>
+      {carrito.length === 0
+        ? <p className="aviso">Agrega repuestos con el botón “+ Agregar”.</p>
+        : <ul>
+          {carrito.map(i => (
+            <li key={i.codigo}>
+              <div className="item-info">
+                <span>{i.nombre}</span>
+                <small>{dinero(precio(i, especial))} c/u</small>
+              </div>
+              <div className="cantidad">
+                <button onClick={() => setCarrito(c => cambiar(c, i, -1))} aria-label={`Quitar uno de ${i.nombre}`}>−</button>
+                <span>{i.cant}</span>
+                <button onClick={() => setCarrito(c => cambiar(c, i, 1))} aria-label={`Sumar uno de ${i.nombre}`}>+</button>
+              </div>
+              <b>{dinero(precio(i, especial) * i.cant)}</b>
+            </li>
+          ))}
+        </ul>}
+      <label className="interruptor">
+        <input type="checkbox" checked={especial} onChange={e => setEspecial(e.target.checked)} />
+        Precio especial
+      </label>
+      <div className="total"><span>Total</span><b>{dinero(total(carrito, especial))}</b></div>
+    </aside>
   )
 }
 
