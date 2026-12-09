@@ -72,3 +72,44 @@ String _sinTildes(String s) => s
     .replaceAll('í', 'i')
     .replaceAll('ó', 'o')
     .replaceAll('ú', 'u');
+
+// Marca del repuesto (el fabricante, no el carro), tal como aparece en el nombre.
+final marcasRepuesto = <String, String>{
+  for (final m in [
+    'Bosch', 'Cofap', 'Controil', 'Cosibo', 'Dayco', 'Dellarosa', 'Eaton',
+    'Elefante', 'Euroricambi', 'FAG', 'Fania', 'Febi', 'Gates', 'HCS', 'Hoken',
+    'INA', 'Incodiesel', 'Irma', 'KS', 'Knorr', 'Kostal', 'Koyo', 'LuK', 'Mahle',
+    'Marilia', 'Masiero', 'Mecpar', 'Meritor', 'MWM', 'Nakata', 'NSK', 'NTN',
+    'Okami', 'REI', 'Reserplastic', 'Rigitec', 'Robiel', 'Sabo', 'Sachs', 'Sampa',
+    'Schadek', 'SKF', 'Tecfil', 'Timken', 'TMV', 'Topdiesel', 'Trucktec', 'TRW',
+    'Urba', 'Vannucci', 'Wabco', 'ZF',
+  ])
+    m: _w([m.toUpperCase()]),
+  'B-Rho': _w(['B-RHO']),
+  'DT Spare Parts': _w(['DT']),
+  'Elring': _w(['ELRING', 'ERLING']),
+  'MIC': '(^|[^A-Z])MIC ?[0-9]',
+  'OE Germany': _w(['OE GERMANY']),
+  'Stahl': _w(['STAHL', 'STHAL']),
+};
+
+final _original = _w(['ORIGINAL']);
+
+bool _hay(String patron, String nombre) =>
+    RegExp(patron, caseSensitive: false).hasMatch(nombre);
+
+// Carros del nombre; "Mercedes (todos)" se vuelve "Mercedes" y sobra si ya salió un modelo.
+List<String> carrosDe(String nombre) {
+  final r = [
+    for (final e in carros.entries)
+      if (_hay(e.value, nombre)) e.key.replaceAll(' (todos)', ''),
+  ];
+  return [for (final c in r) if (!r.any((o) => o.startsWith('$c '))) c];
+}
+
+List<String> marcasDe(String nombre) => [
+      for (final e in marcasRepuesto.entries)
+        if (_hay(e.value, nombre)) e.key,
+    ];
+
+bool esOriginal(String nombre) => _hay(_original, nombre);

@@ -33,4 +33,16 @@ void main() {
     expect(hay(sistemas['Motor']!, 'CAMISA MOTOR 352/366 MAHLE'), isTrue);
     expect(hay(sistemas['Motor']!, 'BOMBA AGUA 1721 URBA'), isFalse);
   });
+
+  test('ficha: carros, marca y original', () {
+    expect(carrosDe('MACHO CARDAN 1721/VW17210 STAHL RPT624'),
+        ['Mercedes 1721', 'VW 17210']);
+    expect(carrosDe('PILOTO G360 MB'), ['Mercedes']);
+    expect(carrosDe('BANDA 9490 GATES 13A1245'), isEmpty);
+    expect(marcasDe('MACHO CARDAN 1721/VW17210 STAHL RPT624'), ['Stahl']);
+    expect(marcasDe('GUIAS ESCAPE 366 OE GERMANY 100475'), ['OE Germany']);
+    expect(marcasDe('CRUCETA TRAMBULADOR 1721 MIC0884/5'), ['MIC']);
+    expect(esOriginal('CHAPA BIELA VW 9150/17210 MWM ORIGINAL STD'), isTrue);
+    expect(esOriginal('GUIAS ESCAPE 366 OE GERMANY 100475'), isFalse);
+  });
 }

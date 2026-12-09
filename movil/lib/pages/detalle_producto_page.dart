@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/carrito.dart';
+import '../models/filtros.dart';
 import '../models/producto.dart';
 import '../services/inventario_service.dart';
 
@@ -81,6 +82,14 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     }
   }
 
+  Widget _etiqueta(IconData icono, String texto, MaterialColor color) => Chip(
+        avatar: Icon(icono, size: 18, color: color.shade700),
+        label: Text(texto),
+        backgroundColor: color.shade50,
+        side: BorderSide(color: color.shade200),
+        visualDensity: VisualDensity.compact,
+      );
+
   @override
   Widget build(BuildContext context) {
     final p = widget.producto;
@@ -97,6 +106,19 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             Text(
               p.nombre,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            // Sale del nombre: el Excel no trae marca ni carro por separado.
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (esOriginal(p.nombre))
+                  _etiqueta(Icons.verified, 'Original', Colors.green),
+                for (final c in carrosDe(p.nombre))
+                  _etiqueta(Icons.local_shipping_outlined, c, Colors.blue),
+                for (final m in marcasDe(p.nombre))
+                  _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
+              ],
             ),
             const SizedBox(height: 8),
             Text('Stock: ${p.stock}',
