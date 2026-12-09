@@ -1,3 +1,5 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 // Las listas de filtros y los patrones viven en Supabase (supabase/filtros.sql),
 // compartidos con la web. Aquí solo se leen las etiquetas que llegan con cada producto.
 
@@ -14,3 +16,8 @@ List<String> carrosDe(List<String> etiquetas) {
   ];
   return [for (final c in r) if (!r.any((o) => o.startsWith('$c '))) c];
 }
+
+// Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
+String logoDe(String carro) =>
+    '${dotenv.env['SUPABASE_URL']}/storage/v1/object/public/productos/logos/'
+    '${carro.split(' ').first.toLowerCase()}.webp';

@@ -34,7 +34,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
 .etiquetas:empty { display: none; }
 .etiquetas span { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #f1f5f9; color: #475569; }
-.etiquetas .carro { background: #dbeafe; color: #1e40af; }
+.etiquetas .carro { background: #dbeafe; color: #1e40af; display: inline-flex; align-items: center; gap: 4px; }
+.etiquetas .carro img { height: 14px; max-width: 40px; object-fit: contain; }
 .etiquetas .original { background: #dcfce7; color: #166534; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
 .card { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }

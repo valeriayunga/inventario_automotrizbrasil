@@ -82,8 +82,19 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     }
   }
 
-  Widget _etiqueta(IconData icono, String texto, MaterialColor color) => Chip(
-        avatar: Icon(icono, size: 18, color: color.shade700),
+  Widget _etiqueta(IconData icono, String texto, MaterialColor color,
+          {String? logo}) =>
+      Chip(
+        avatar: logo == null
+            ? Icon(icono, size: 18, color: color.shade700)
+            // Si el logo no carga, queda el ícono.
+            : Image.network(logo,
+                height: 18,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) =>
+                    Icon(icono, size: 18, color: color.shade700)),
+        avatarBoxConstraints:
+            const BoxConstraints(maxWidth: 48, maxHeight: 18),
         label: Text(texto),
         backgroundColor: color.shade50,
         side: BorderSide(color: color.shade200),
@@ -115,7 +126,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 if (deGrupo(p.etiquetas, 'original').isNotEmpty)
                   _etiqueta(Icons.verified, 'Original', Colors.green),
                 for (final c in carrosDe(p.etiquetas))
-                  _etiqueta(Icons.local_shipping_outlined, c, Colors.blue),
+                  _etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
+                      logo: logoDe(c)),
                 for (final m in deGrupo(p.etiquetas, 'marca'))
                   _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
               ],

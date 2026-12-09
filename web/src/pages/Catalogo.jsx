@@ -10,6 +10,9 @@ const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
 const deGrupo = (etiquetas, g) => etiquetas.filter(e => e.startsWith(g + ':')).map(e => e.slice(g.length + 1))
 
 // "Mercedes (todos)" se muestra como "Mercedes" y sobra si ya salió un modelo (igual que en el celular).
+// Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
+const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
+
 function carrosDe(etiquetas) {
   const r = deGrupo(etiquetas, 'carro').map(c => c.replace(' (todos)', ''))
   return r.filter(c => !r.some(o => o.startsWith(c + ' ')))
@@ -89,7 +92,12 @@ export default function Catalogo() {
               <h3>{p.nombre}</h3>
               <div className="etiquetas">
                 {deGrupo(p.etiquetas, 'original').length > 0 && <span className="original">✓ Original</span>}
-                {carrosDe(p.etiquetas).map(c => <span key={c} className="carro">🚚 {c}</span>)}
+                {carrosDe(p.etiquetas).map(c => (
+                  <span key={c} className="carro">
+                    <img src={logoDe(c)} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} />
+                    {c}
+                  </span>
+                ))}
                 {deGrupo(p.etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
               </div>
               {p.descripcion && (
