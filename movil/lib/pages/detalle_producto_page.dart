@@ -230,7 +230,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             const SizedBox(height: 20),
             TextField(
               controller: _descController,
-              maxLines: 4,
+              minLines: 4,
+              maxLines: null,
               decoration: const InputDecoration(
                 labelText: 'Descripción / Aplicación / Ubicación',
                 hintText: 'Ej. Base motor posterior - Percha A2',

@@ -92,7 +92,12 @@ export default function Catalogo() {
                 {carrosDe(p.etiquetas).map(c => <span key={c} className="carro">🚚 {c}</span>)}
                 {deGrupo(p.etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
               </div>
-              {p.descripcion && <p className="desc">{p.descripcion}</p>}
+              {p.descripcion && (
+                <details className="detalles">
+                  <summary>Ver detalles</summary>
+                  <p>{p.descripcion}</p>
+                </details>
+              )}
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>
               </div>

@@ -425,6 +425,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   p.descripcion!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: Colors.grey.shade700,
