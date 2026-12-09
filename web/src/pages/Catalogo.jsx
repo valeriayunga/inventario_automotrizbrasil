@@ -19,15 +19,12 @@ export default function Catalogo() {
 
   async function buscar(desde = 0) {
     setCargando(true)
-    let q = supabase.from('productos')
-      .select('codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3')
-      .order('nombre')
+    // Con texto se usa la misma función que el celular (supabase/buscar.sql): tolera errores y ordena por parecido.
+    const columnas = 'codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3'
+    const { data, error } = await (texto.trim()
+      ? supabase.rpc('buscar_productos', { q: texto.trim() }).select(columnas)
+      : supabase.from('productos').select(columnas).order('nombre'))
       .range(desde, desde + POR_PAGINA - 1)
-    // Cada palabra debe aparecer en el nombre o el código; se quitan , ( ) porque rompen el filtro.
-    for (const palabra of texto.replace(/[,()]/g, ' ').split(/\s+/).filter(Boolean)) {
-      q = q.or(`nombre.ilike.%${palabra}%,codigo.ilike.%${palabra}%`)
-    }
-    const { data, error } = await q
     setCargando(false)
     setError(error?.message ?? null)
     if (error) return
