@@ -4,6 +4,16 @@ import { alternarDescuento, cambiar, precio, tieneDescuento, total } from '../ca
 
 const POR_PAGINA = 24
 const dinero = n => '$' + Number(n).toFixed(2)
+const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
+
+// Etiquetas de un grupo: deGrupo(['carro:Scania', 'marca:Sabo'], 'carro') -> ['Scania'].
+const deGrupo = (etiquetas, g) => etiquetas.filter(e => e.startsWith(g + ':')).map(e => e.slice(g.length + 1))
+
+// "Mercedes (todos)" se muestra como "Mercedes" y sobra si ya salió un modelo (igual que en el celular).
+function carrosDe(etiquetas) {
+  const r = deGrupo(etiquetas, 'carro').map(c => c.replace(' (todos)', ''))
+  return r.filter(c => !r.some(o => o.startsWith(c + ' ')))
+}
 
 export default function Catalogo() {
   const [texto, setTexto] = useState('')
@@ -11,6 +21,9 @@ export default function Catalogo() {
   const [hayMas, setHayMas] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState(null)
+  // Listas de filtros de Supabase (supabase/filtros.sql), las mismas que usa el celular.
+  const [filtros, setFiltros] = useState([])
+  const [elegidos, setElegidos] = useState({})
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.
   const [carrito, setCarrito] = useState(() => JSON.parse(localStorage.getItem('carrito') ?? '[]'))
 
@@ -20,11 +33,13 @@ export default function Catalogo() {
   async function buscar(desde = 0) {
     setCargando(true)
     // Con texto se usa la misma función que el celular (supabase/buscar.sql): tolera errores y ordena por parecido.
-    const columnas = 'codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3'
-    const { data, error } = await (texto.trim()
+    const columnas = 'codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3,etiquetas'
+    let q = texto.trim()
       ? supabase.rpc('buscar_productos', { q: texto.trim() }).select(columnas)
-      : supabase.from('productos').select(columnas).order('nombre'))
-      .range(desde, desde + POR_PAGINA - 1)
+      : supabase.from('productos').select(columnas).order('nombre')
+    const etiquetas = Object.entries(elegidos).filter(([, v]) => v).map(([g, v]) => `"${g}:${v}"`)
+    if (etiquetas.length) q = q.filter('etiquetas', 'cs', `{${etiquetas.join(',')}}`)
+    const { data, error } = await q.range(desde, desde + POR_PAGINA - 1)
     setCargando(false)
     setError(error?.message ?? null)
     if (error) return
@@ -32,11 +47,15 @@ export default function Catalogo() {
     setHayMas(data.length === POR_PAGINA)
   }
 
-  // Busca 300 ms después de dejar de escribir.
+  useEffect(() => {
+    supabase.from('filtros').select('grupo,nombre').order('orden').then(({ data }) => setFiltros(data ?? []))
+  }, [])
+
+  // Busca 300 ms después de dejar de escribir o de cambiar un filtro.
   useEffect(() => {
     const t = setTimeout(() => buscar(0), 300)
     return () => clearTimeout(t)
-  }, [texto])
+  }, [texto, elegidos])
 
   return (
     <div className="catalogo">
@@ -44,6 +63,16 @@ export default function Catalogo() {
       <div className="barra-busqueda">
         <input className="buscador" type="search" placeholder="Buscar por nombre o código…"
           value={texto} onChange={e => setTexto(e.target.value)} autoFocus aria-label="Buscar repuesto" />
+        <div className="filtros">
+          {GRUPOS.map(([g, titulo]) => (
+            <select key={g} value={elegidos[g] ?? ''} aria-label={`Filtrar por ${titulo}`}
+              className={elegidos[g] ? 'activo' : ''}
+              onChange={e => setElegidos(el => ({ ...el, [g]: e.target.value }))}>
+              <option value="">{titulo}: todos</option>
+              {filtros.filter(f => f.grupo === g).map(f => <option key={f.nombre}>{f.nombre}</option>)}
+            </select>
+          ))}
+        </div>
       </div>
       {error && <p className="error">Error: {error}</p>}
       <div className="grid">
@@ -58,6 +87,11 @@ export default function Catalogo() {
             <div className="card-body">
               <small>{p.codigo}</small>
               <h3>{p.nombre}</h3>
+              <div className="etiquetas">
+                {deGrupo(p.etiquetas, 'original').length > 0 && <span className="original">✓ Original</span>}
+                {carrosDe(p.etiquetas).map(c => <span key={c} className="carro">🚚 {c}</span>)}
+                {deGrupo(p.etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
+              </div>
               {p.descripcion && <p className="desc">{p.descripcion}</p>}
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models/carrito.dart';
-import 'models/filtros.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
 import 'pages/detalle_producto_page.dart';
@@ -120,6 +119,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   Timer? _debounce;
 
   List<Producto> _productos = [];
+  Map<String, List<String>> _filtros = {};
   String? _carro, _sistema, _tipo;
   final _verDescuento = <String>{}; // códigos con el descuento a la vista
   bool _cargando = true;
@@ -129,6 +129,10 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   void initState() {
     super.initState();
     _cargarProductos('');
+    // Si falla, la búsqueda sigue funcionando; solo no aparecen los menús.
+    _service.cargarFiltros().then((f) {
+      if (mounted) setState(() => _filtros = f);
+    }, onError: (_) {});
   }
 
   @override
@@ -155,10 +159,10 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     try {
       final resultados = await _service.buscarProductos(
         query,
-        patrones: [
-          if (_carro != null) carros[_carro]!,
-          if (_sistema != null) sistemas[_sistema]!,
-          if (_tipo != null) tipos[_tipo]!,
+        etiquetas: [
+          if (_carro != null) 'carro:$_carro',
+          if (_sistema != null) 'sistema:$_sistema',
+          if (_tipo != null) 'tipo:$_tipo',
         ],
       );
       if (!mounted) return;
@@ -258,11 +262,11 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
             child: Row(
               spacing: 8,
               children: [
-                _menuFiltro('Carro', carros, _carro,
+                _menuFiltro('Carro', _filtros['carro'] ?? [], _carro,
                     (v) => _filtrar(() => _carro = v)),
-                _menuFiltro('Sistema', sistemas, _sistema,
+                _menuFiltro('Sistema', _filtros['sistema'] ?? [], _sistema,
                     (v) => _filtrar(() => _sistema = v)),
-                _menuFiltro('Tipo', tipos, _tipo,
+                _menuFiltro('Tipo', _filtros['tipo'] ?? [], _tipo,
                     (v) => _filtrar(() => _tipo = v)),
               ],
             ),
@@ -281,14 +285,14 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   }
 
   // Botón que abre la lista de opciones; con una elegida muestra una X para quitarla.
-  Widget _menuFiltro(String titulo, Map<String, String> opciones,
-      String? actual, ValueChanged<String?> alElegir) {
+  Widget _menuFiltro(String titulo, List<String> opciones, String? actual,
+      ValueChanged<String?> alElegir) {
     return PopupMenuButton<String>(
       tooltip: 'Filtrar por $titulo',
       onSelected: (v) => alElegir(v.isEmpty ? null : v),
       itemBuilder: (_) => [
         const PopupMenuItem(value: '', child: Text('Todos')),
-        for (final o in opciones.keys)
+        for (final o in opciones)
           CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o)),
       ],
       child: InputChip(

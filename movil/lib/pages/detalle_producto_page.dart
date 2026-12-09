@@ -107,16 +107,16 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
               p.nombre,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            // Sale del nombre: el Excel no trae marca ni carro por separado.
+            // Las calcula Supabase a partir del nombre (supabase/filtros.sql).
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (esOriginal(p.nombre))
+                if (deGrupo(p.etiquetas, 'original').isNotEmpty)
                   _etiqueta(Icons.verified, 'Original', Colors.green),
-                for (final c in carrosDe(p.nombre))
+                for (final c in carrosDe(p.etiquetas))
                   _etiqueta(Icons.local_shipping_outlined, c, Colors.blue),
-                for (final m in marcasDe(p.nombre))
+                for (final m in deGrupo(p.etiquetas, 'marca'))
                   _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
               ],
             ),

@@ -6,6 +6,8 @@ class Producto {
   final double precio3;
   final String? descripcion;
   final String? imagenUrl;
+  // 'carro:Mercedes 1721', 'marca:Mahle'...; las calcula Supabase (supabase/filtros.sql).
+  final List<String> etiquetas;
 
   Producto({
     required this.codigo,
@@ -15,6 +17,7 @@ class Producto {
     required this.precio3,
     this.descripcion,
     this.imagenUrl,
+    this.etiquetas = const [],
   });
 
   factory Producto.fromMap(Map<String, dynamic> map) {
@@ -30,6 +33,7 @@ class Producto {
       descripcion:
           (descCruda != null && descCruda.isNotEmpty) ? descCruda : null,
       imagenUrl: (imgCruda != null && imgCruda.isNotEmpty) ? imgCruda : null,
+      etiquetas: List<String>.from(map['etiquetas'] ?? const []),
     );
   }
   Producto copyWith({
@@ -51,6 +55,7 @@ class Producto {
       descripcion:
           limpiarDescripcion ? null : (descripcion ?? this.descripcion),
       imagenUrl: imagenUrl ?? this.imagenUrl,
+      etiquetas: etiquetas,
     );
   }
 }

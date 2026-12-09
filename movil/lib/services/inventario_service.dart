@@ -19,16 +19,35 @@ class InventarioService {
         'Prefer': 'return=representation',
       };
 
-  // patrones: filtros de models/filtros.dart, se cumplen todos a la vez.
+  // Listas de filtros por grupo ('carro', 'sistema', 'tipo'...), de supabase/filtros.sql.
+  Future<Map<String, List<String>>> cargarFiltros() async {
+    final uri = Uri.parse('$_urlBase/rest/v1/filtros')
+        .replace(queryParameters: {'select': 'grupo,nombre', 'order': 'orden'});
+    final res = await http.get(uri, headers: {
+      'apikey': _anonKey,
+      'Authorization': 'Bearer $_token',
+    });
+    if (res.statusCode != 200) {
+      throw Exception('Error ${res.statusCode}: ${res.body}');
+    }
+    final r = <String, List<String>>{};
+    for (final f in jsonDecode(res.body) as List) {
+      (r[f['grupo']] ??= []).add(f['nombre']);
+    }
+    return r;
+  }
+
+  // etiquetas: las elegidas en los filtros ('carro:Scania'...), se cumplen todas a la vez.
   Future<List<Producto>> buscarProductos(String query,
-      {List<String> patrones = const []}) async {
+      {List<String> etiquetas = const []}) async {
     final textoBusqueda = query.trim();
 
     final params = <String, String>{
-      'select': 'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url',
+      'select':
+          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas',
       'limit': '200',
-      if (patrones.isNotEmpty)
-        'and': '(${patrones.map((r) => 'nombre.imatch."$r"').join(',')})',
+      if (etiquetas.isNotEmpty)
+        'etiquetas': 'cs.{${etiquetas.map((e) => '"$e"').join(',')}}',
     };
 
     // Con texto se usa la función de supabase/buscar.sql, que tolera errores
