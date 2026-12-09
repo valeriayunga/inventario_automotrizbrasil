@@ -26,30 +26,23 @@ class InventarioService {
 
     final params = <String, String>{
       'select': 'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url',
-      'order': 'nombre.asc',
       'limit': '200',
+      if (patrones.isNotEmpty)
+        'and': '(${patrones.map((r) => 'nombre.imatch."$r"').join(',')})',
     };
-    final condiciones = [
-      for (final r in patrones) 'nombre.imatch."$r"',
-    ];
 
-    if (textoBusqueda.isNotEmpty) {
-      final terminos = textoBusqueda
-          .split(RegExp(r'\s+'))
-          .where((termino) => termino.isNotEmpty)
-          .toList();
-
-      if (terminos.length == 1) {
-        final termino = terminos.first;
-        params['or'] = '(nombre.ilike.*$termino*,codigo.ilike.*$termino*)';
-      } else {
-        condiciones.addAll(terminos.map((termino) => 'nombre.ilike.*$termino*'));
-      }
+    // Con texto se usa la función de supabase/buscar.sql, que tolera errores
+    // y ordena por parecido; sin texto, la lista por nombre.
+    final Uri uri;
+    if (textoBusqueda.isEmpty) {
+      params['order'] = 'nombre.asc';
+      uri = Uri.parse('$_urlBase/rest/v1/productos')
+          .replace(queryParameters: params);
+    } else {
+      params['q'] = textoBusqueda;
+      uri = Uri.parse('$_urlBase/rest/v1/rpc/buscar_productos')
+          .replace(queryParameters: params);
     }
-    if (condiciones.isNotEmpty) params['and'] = '(${condiciones.join(',')})';
-
-    final uri = Uri.parse('$_urlBase/rest/v1/productos')
-        .replace(queryParameters: params);
 
     final res = await http.get(
       uri,

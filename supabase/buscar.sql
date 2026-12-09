@@ -1,0 +1,36 @@
+-- Búsqueda que tolera errores de escritura: rulimam, cruzeta, valbula, escania...
+-- Se pega completo en Supabase > SQL Editor > Run. Se puede correr varias veces.
+
+create extension if not exists pg_trgm with schema extensions;
+create extension if not exists unaccent with schema extensions;
+create extension if not exists fuzzystrmatch with schema extensions;
+
+-- Cada palabra escrita debe estar en el nombre, igual o parecida (word_similarity >= 0.4).
+-- Números y palabras de menos de 4 letras van exactos: 1721 no debe traer 1712.
+-- Sin índice: con ~2.000 productos recorrer la tabla es instantáneo.
+-- Es security invoker (por defecto): respeta las reglas de politicas.sql.
+create or replace function public.buscar_productos(q text)
+returns setof public.productos
+language sql stable
+set search_path = public, extensions
+as $$
+  select p.*
+  from public.productos p
+  where p.codigo ilike '%' || trim(q) || '%'
+     or not exists (
+       select 1 from regexp_split_to_table(unaccent(trim(q)), '\s+') t
+       where t <> ''
+         and p.nombre not ilike '%' || t || '%'
+         and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
+     )
+  order by
+    -- 1. Código exacto, aunque falten los ceros de adelante (2442 = 02442).
+    ltrim(p.codigo, '0') ilike ltrim(trim(q), '0') desc,
+    p.codigo ilike '%' || trim(q) || '%' desc,
+    -- 2. Menos letras cambiadas primero: cruzeta está a 1 de CRUCETA y a 3 de CRUZ.
+    (select sum(coalesce(
+       (select min(levenshtein(lower(t), lower(w)))
+        from regexp_split_to_table(p.nombre, '[^A-Za-z0-9]+') w where w <> ''), 99))
+     from regexp_split_to_table(unaccent(trim(q)), '\s+') t where t <> ''),
+    p.nombre
+$$;
