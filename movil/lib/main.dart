@@ -58,7 +58,6 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
 
   List<Producto> _productos = [];
   String? _carro, _sistema, _tipo;
-  bool _conStock = false;
   bool _cargando = true;
   String? _error;
 
@@ -97,7 +96,6 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
           if (_sistema != null) sistemas[_sistema]!,
           if (_tipo != null) tipos[_tipo]!,
         ],
-        conStock: _conStock,
       );
       if (!mounted) return;
       setState(() {
@@ -181,11 +179,6 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
             child: Row(
               spacing: 8,
               children: [
-                FilterChip(
-                  label: const Text('Con stock'),
-                  selected: _conStock,
-                  onSelected: (v) => _filtrar(() => _conStock = v),
-                ),
                 _menuFiltro('Carro', carros, _carro,
                     (v) => _filtrar(() => _carro = v)),
                 _menuFiltro('Sistema', sistemas, _sistema,

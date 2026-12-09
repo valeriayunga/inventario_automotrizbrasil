@@ -21,14 +21,13 @@ class InventarioService {
 
   // patrones: filtros de models/filtros.dart, se cumplen todos a la vez.
   Future<List<Producto>> buscarProductos(String query,
-      {List<String> patrones = const [], bool conStock = false}) async {
+      {List<String> patrones = const []}) async {
     final textoBusqueda = query.trim();
 
     final params = <String, String>{
       'select': 'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url',
       'order': 'nombre.asc',
       'limit': '200',
-      if (conStock) 'stock': 'gt.0',
     };
     final condiciones = [
       for (final r in patrones) 'nombre.imatch."$r"',
