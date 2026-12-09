@@ -20,6 +20,7 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
   String? _imagenUrlActual;
   XFile? _fotoPendiente;
   bool _guardando = false;
+  bool _conDescuento = false;
 
   @override
   void initState() {
@@ -97,10 +98,40 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Stock: ${p.stock}  •  Precio 1: \$${p.precio1.toStringAsFixed(2)}  •  Precio 3: \$${p.precio3.toStringAsFixed(2)}',
-              style: TextStyle(color: Colors.blueGrey.shade700),
+            Text('Stock: ${p.stock}',
+                style: TextStyle(color: Colors.blueGrey.shade700)),
+            const SizedBox(height: 4),
+            Row(
+              spacing: 12,
+              children: [
+                Text(
+                  '\$${p.precio1.toStringAsFixed(2)}',
+                  style: _conDescuento
+                      ? const TextStyle(
+                          fontSize: 16,
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough)
+                      : const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                if (_conDescuento)
+                  Text(
+                    '\$${p.precio3.toStringAsFixed(2)}',
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.orange.shade800),
+                  ),
+              ],
             ),
+            // Igual que en la web: solo los repuestos con precio 3 pueden tener descuento.
+            if (p.precio3 > 0)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Aplicar descuento'),
+                value: _conDescuento,
+                onChanged: (v) => setState(() => _conDescuento = v),
+              ),
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(12),

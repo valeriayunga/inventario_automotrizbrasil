@@ -19,14 +19,20 @@ class InventarioService {
         'Prefer': 'return=representation',
       };
 
-  Future<List<Producto>> buscarProductos(String query) async {
+  // patrones: filtros de models/filtros.dart, se cumplen todos a la vez.
+  Future<List<Producto>> buscarProductos(String query,
+      {List<String> patrones = const [], bool conStock = false}) async {
     final textoBusqueda = query.trim();
 
     final params = <String, String>{
       'select': 'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url',
       'order': 'nombre.asc',
-      'limit': '50',
+      'limit': '200',
+      if (conStock) 'stock': 'gt.0',
     };
+    final condiciones = [
+      for (final r in patrones) 'nombre.imatch."$r"',
+    ];
 
     if (textoBusqueda.isNotEmpty) {
       final terminos = textoBusqueda
@@ -38,11 +44,10 @@ class InventarioService {
         final termino = terminos.first;
         params['or'] = '(nombre.ilike.*$termino*,codigo.ilike.*$termino*)';
       } else {
-        final condiciones =
-            terminos.map((termino) => 'nombre.ilike.*$termino*').join(',');
-        params['and'] = '($condiciones)';
+        condiciones.addAll(terminos.map((termino) => 'nombre.ilike.*$termino*'));
       }
     }
+    if (condiciones.isNotEmpty) params['and'] = '(${condiciones.join(',')})';
 
     final uri = Uri.parse('$_urlBase/rest/v1/productos')
         .replace(queryParameters: params);

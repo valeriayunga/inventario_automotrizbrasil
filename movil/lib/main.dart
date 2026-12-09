@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'models/filtros.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
 import 'pages/detalle_producto_page.dart';
@@ -56,6 +57,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   Timer? _debounce;
 
   List<Producto> _productos = [];
+  String? _carro, _sistema, _tipo;
+  bool _conStock = false;
   bool _cargando = true;
   String? _error;
 
@@ -87,7 +90,15 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     });
 
     try {
-      final resultados = await _service.buscarProductos(query);
+      final resultados = await _service.buscarProductos(
+        query,
+        patrones: [
+          if (_carro != null) carros[_carro]!,
+          if (_sistema != null) sistemas[_sistema]!,
+          if (_tipo != null) tipos[_tipo]!,
+        ],
+        conStock: _conStock,
+      );
       if (!mounted) return;
       setState(() {
         _productos = resultados;
@@ -164,10 +175,55 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
               ),
             ),
           ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Row(
+              spacing: 8,
+              children: [
+                FilterChip(
+                  label: const Text('Con stock'),
+                  selected: _conStock,
+                  onSelected: (v) => _filtrar(() => _conStock = v),
+                ),
+                _menuFiltro('Carro', carros, _carro,
+                    (v) => _filtrar(() => _carro = v)),
+                _menuFiltro('Sistema', sistemas, _sistema,
+                    (v) => _filtrar(() => _sistema = v)),
+                _menuFiltro('Tipo', tipos, _tipo,
+                    (v) => _filtrar(() => _tipo = v)),
+              ],
+            ),
+          ),
           Expanded(
             child: _buildContenido(),
           ),
         ],
+      ),
+    );
+  }
+
+  void _filtrar(VoidCallback cambio) {
+    setState(cambio);
+    _cargarProductos(_searchController.text);
+  }
+
+  // Botón que abre la lista de opciones; con una elegida muestra una X para quitarla.
+  Widget _menuFiltro(String titulo, Map<String, String> opciones,
+      String? actual, ValueChanged<String?> alElegir) {
+    return PopupMenuButton<String>(
+      tooltip: 'Filtrar por $titulo',
+      onSelected: (v) => alElegir(v.isEmpty ? null : v),
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: '', child: Text('Todos')),
+        for (final o in opciones.keys)
+          CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o)),
+      ],
+      child: InputChip(
+        label: Text(actual ?? '$titulo ▾'),
+        selected: actual != null,
+        showCheckmark: false,
+        onDeleted: actual == null ? null : () => alElegir(null),
       ),
     );
   }
@@ -321,20 +377,18 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Precio 1: \$${p.precio1.toStringAsFixed(2)}',
+                          'Precio: \$${p.precio1.toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        Text(
-                          'Precio 3: \$${p.precio3.toStringAsFixed(2)}',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.blueGrey.shade700,
+                        if (p.precio3 > 0)
+                          Chip(
+                            label: const Text('Tiene descuento'),
+                            visualDensity: VisualDensity.compact,
+                            backgroundColor: Colors.orange.shade100,
                           ),
-                        ),
                       ],
                     ),
                   ],
