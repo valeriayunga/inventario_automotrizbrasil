@@ -20,8 +20,14 @@ async function todosLosProductos() {
 export default function Dashboard() {
   const [productos, setProductos] = useState(null)
   const [error, setError] = useState(null)
+  const [vendidos, setVendidos] = useState([])
 
-  useEffect(() => { todosLosProductos().then(setProductos, e => setError(e.message)) }, [])
+  useEffect(() => {
+    todosLosProductos().then(setProductos, e => setError(e.message))
+    // Vista de supabase/ventas.sql: ventas deducidas de las bajas de stock al cargar el Excel.
+    supabase.from('mas_vendidos').select('*').order('vendidos', { ascending: false }).limit(20)
+      .then(({ data }) => setVendidos(data ?? []))
+  }, [])
 
   if (error) return <p className="error">Error: {error}</p>
   if (!productos) return <p className="aviso">Cargando…</p>
@@ -48,6 +54,7 @@ export default function Dashboard() {
         <Kpi titulo="Precio menor al costo" valor={bajoCosto.length} tono="rojo" />
       </div>
 
+      <MasVendidos filas={vendidos} />
       <Tabla titulo="Top 10: más dinero en inventario" filas={masValor}
         extra={['Valor', p => dinero(valor(p))]} />
       <Tabla titulo={`Precio menor al costo (${bajoCosto.length})`} filas={bajoCosto}
@@ -55,6 +62,27 @@ export default function Dashboard() {
       <Tabla titulo={`Sin precio (${sinPrecio.length})`} filas={sinPrecio} />
       <Tabla titulo={`Stock bajo (${bajos.length})`} filas={bajos} />
     </>
+  )
+}
+
+function MasVendidos({ filas }) {
+  return (
+    <details className="tabla" open>
+      <summary>Top 20: más vendidos</summary>
+      {filas.length === 0
+        ? <p className="aviso">Todavía no hay ventas. Se cuentan solas cada vez que se carga el Excel y baja el stock.</p>
+        : <div className="scroll"><table>
+          <thead><tr><th>Código</th><th>Nombre</th><th>Vendidos</th><th>Últimos 30 días</th><th>Total vendido</th><th>Última venta</th></tr></thead>
+          <tbody>
+            {filas.map(v => (
+              <tr key={v.codigo}>
+                <td>{v.codigo}</td><td>{v.nombre}</td><td><b>{v.vendidos}</b></td><td>{v.vendidos_30_dias}</td>
+                <td>{dinero(Number(v.total_vendido))}</td><td>{new Date(v.ultima_venta).toLocaleDateString('es')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>}
+    </details>
   )
 }
 
