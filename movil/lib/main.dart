@@ -121,6 +121,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
 
   List<Producto> _productos = [];
   String? _carro, _sistema, _tipo;
+  final _verDescuento = <String>{}; // códigos con el descuento a la vista
   bool _cargando = true;
   String? _error;
 
@@ -444,10 +445,20 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                         ),
                         const Spacer(),
                         if (p.precio3 > 0)
-                          Chip(
-                            label: const Text('Tiene descuento'),
-                            visualDensity: VisualDensity.compact,
-                            backgroundColor: Colors.orange.shade100,
+                          TextButton(
+                            style: TextButton.styleFrom(
+                                foregroundColor: Colors.green.shade700),
+                            onPressed: () => setState(() =>
+                                _verDescuento.contains(p.codigo)
+                                    ? _verDescuento.remove(p.codigo)
+                                    : _verDescuento.add(p.codigo)),
+                            child: Text(
+                              _verDescuento.contains(p.codigo)
+                                  ? 'Descuento: \$${p.precio3.toStringAsFixed(2)}'
+                                  : 'Tiene descuento',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         IconButton(
                           icon: const Icon(Icons.add_shopping_cart),
