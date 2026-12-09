@@ -40,18 +40,45 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
 .card { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
 .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px #0f172a17; }
-.card-img { position: relative; }
+.card-img { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .card-img .stock { position: absolute; top: 8px; left: 8px; }
 .card img, .sin-imagen { display: block; width: 100%; aspect-ratio: 16 / 11; object-fit: contain; background: #f8fafc; }
 .sin-imagen { display: grid; place-items: center; color: #94a3b8; font-size: 13px; }
 .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .card-body small { color: var(--muted); font-family: ui-monospace, monospace; font-size: 12px; }
 .card-body h3 { font-size: 14px; line-height: 1.3; margin: 0; }
-.detalles { font-size: 12px; color: var(--muted); }
-.detalles summary { cursor: pointer; width: fit-content; text-decoration: underline; }
-.detalles summary:hover { color: var(--brand); }
-/* pre-line respeta los saltos de línea de la lista */
-.detalles p { margin: 6px 0 0; padding: 8px 10px; background: #f8fafc; border-radius: 8px; color: var(--text); line-height: 1.5; white-space: pre-line; }
+.ver-ficha { width: fit-content; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--brand); text-decoration: underline; cursor: pointer; }
+
+/* Ficha del producto (ventana encima del catálogo), estilo tienda como la del celular */
+.ficha { width: min(860px, 94vw); max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius); box-shadow: 0 20px 60px #0f172a40; color: #1f2937; }
+.ficha::backdrop { background: #0f172a80; }
+.ficha-contenido { position: relative; padding: 24px; }
+.ficha .cerrar { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 16px; cursor: pointer; }
+.ficha .cerrar:hover { background: #e2e8f0; }
+.ficha-arriba { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 640px) { .ficha-arriba { grid-template-columns: 1fr; } }
+.ficha-foto { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.ficha-info { display: flex; flex-direction: column; gap: 8px; }
+.ficha-info small { color: #6b7280; font-size: 13px; }
+.ficha-info h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; color: #111827; }
+.precio-antes { color: #9ca3af; font-size: 16px; margin-top: 8px; }
+.precio-grande { font-size: 34px; font-weight: 400; color: #111827; display: flex; align-items: baseline; gap: 10px; }
+.ahorras { font-size: 14px; font-weight: 600; color: #059669; }
+.ficha .aplicar { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.ficha-stock { margin: 4px 0; font-weight: 600; font-size: 15px; }
+.ficha-stock.ok { color: #15803d; }
+.ficha-stock.bajo { color: #c2410c; }
+.ficha-stock.agotado { color: #b91c1c; }
+.ficha-agregar { margin-top: 8px; padding: 13px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ficha-agregar:hover { filter: brightness(1.1); }
+.ficha h3 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: #111827; }
+.caracteristicas { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; font-size: 14px; }
+.caracteristicas tr:nth-child(odd) { background: #f3f4f6; }
+.caracteristicas th { width: 160px; padding: 10px 12px; text-align: left; font-weight: 600; color: #111827; vertical-align: top; }
+.caracteristicas td { padding: 10px 12px; color: #1f2937; }
+/* pre-line respeta los saltos de línea de la descripción */
+.ficha-desc { margin: 0; font-size: 15px; line-height: 1.6; color: #1f2937; white-space: pre-line; }
+.ficha-desc.vacia { color: #6b7280; }
 .precios { display: flex; justify-content: space-between; align-items: end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
 .precios b { display: block; font-size: 17px; color: var(--text); }
 .precios span:last-child { text-align: right; }

@@ -25,3 +25,8 @@ test('descuento solo en los productos marcados', () => {
   c = alternarDescuento(c, 'A1')
   assert.equal(total(c), 13.5)
 })
+
+test('agregar desde la ficha con el descuento ya activado', () => {
+  assert.equal(precio(cambiar([], filtro, 1, true)[0]), 4)
+  assert.equal(precio(cambiar([], bujia, 1, true)[0]), 3.5) // sin precio 3 se queda el normal
+})

@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { alternarDescuento, cambiar, precio, tieneDescuento, total } from '../carrito'
+import { alternarDescuento, cambiar, dinero, precio, tieneDescuento, total } from '../carrito'
+import { Etiquetas } from '../etiquetas'
+import Ficha from './Ficha'
 
 const POR_PAGINA = 24
-const dinero = n => '$' + Number(n).toFixed(2)
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
-
-// Etiquetas de un grupo: deGrupo(['carro:Scania', 'marca:Sabo'], 'carro') -> ['Scania'].
-const deGrupo = (etiquetas, g) => etiquetas.filter(e => e.startsWith(g + ':')).map(e => e.slice(g.length + 1))
-
-// "Mercedes (todos)" se muestra como "Mercedes" y sobra si ya salió un modelo (igual que en el celular).
-// Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
-const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
-
-function carrosDe(etiquetas) {
-  const r = deGrupo(etiquetas, 'carro').map(c => c.replace(' (todos)', ''))
-  return r.filter(c => !r.some(o => o.startsWith(c + ' ')))
-}
 
 export default function Catalogo() {
   const [texto, setTexto] = useState('')
@@ -27,6 +16,7 @@ export default function Catalogo() {
   // Listas de filtros de Supabase (supabase/filtros.sql), las mismas que usa el celular.
   const [filtros, setFiltros] = useState([])
   const [elegidos, setElegidos] = useState({})
+  const [ficha, setFicha] = useState(null) // producto abierto en la ficha
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.
   const [carrito, setCarrito] = useState(() => JSON.parse(localStorage.getItem('carrito') ?? '[]'))
 
@@ -81,31 +71,17 @@ export default function Catalogo() {
       <div className="grid">
         {productos.map(p => (
           <article key={p.codigo} className="card">
-            <div className="card-img">
+            <button className="card-img" onClick={() => setFicha(p)} aria-label={`Ver ficha de ${p.nombre}`}>
               {p.imagen_url
-                ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" />
+                ? <img src={p.imagen_url} alt="" loading="lazy" />
                 : <div className="sin-imagen">Sin imagen</div>}
               <Stock n={p.stock} />
-            </div>
+            </button>
             <div className="card-body">
               <small>{p.codigo}</small>
               <h3>{p.nombre}</h3>
-              <div className="etiquetas">
-                {deGrupo(p.etiquetas, 'original').length > 0 && <span className="original">✓ Original</span>}
-                {carrosDe(p.etiquetas).map(c => (
-                  <span key={c} className="carro">
-                    <img src={logoDe(c)} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} />
-                    {c}
-                  </span>
-                ))}
-                {deGrupo(p.etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
-              </div>
-              {p.descripcion && (
-                <details className="detalles">
-                  <summary>Ver detalles</summary>
-                  <p>{p.descripcion}</p>
-                </details>
-              )}
+              <Etiquetas etiquetas={p.etiquetas} />
+              <button className="ver-ficha" onClick={() => setFicha(p)}>Ver ficha</button>
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>
               </div>
@@ -126,6 +102,8 @@ export default function Catalogo() {
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
     <Carrito carrito={carrito} setCarrito={setCarrito} />
+    {ficha && <Ficha p={ficha} onCerrar={() => setFicha(null)}
+      onAgregar={descuento => setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
     </div>
   )
 }

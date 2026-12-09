@@ -1,9 +1,12 @@
+export const dinero = n => '$' + Number(n).toFixed(2)
+
 // Suma o resta unidades; con 0 unidades el producto sale del carrito.
-export function cambiar(carrito, p, delta) {
+// descuento solo cuenta cuando el producto entra nuevo (desde la ficha con el descuento activado).
+export function cambiar(carrito, p, delta, descuento = false) {
   if (!carrito.some(i => i.codigo === p.codigo)) {
     if (delta <= 0) return carrito
     const { codigo, nombre, precio_1, precio_3 } = p
-    return [...carrito, { codigo, nombre, precio_1, precio_3, cant: delta, descuento: false }]
+    return [...carrito, { codigo, nombre, precio_1, precio_3, cant: delta, descuento }]
   }
   return carrito
     .map(i => i.codigo === p.codigo ? { ...i, cant: i.cant + delta } : i)
