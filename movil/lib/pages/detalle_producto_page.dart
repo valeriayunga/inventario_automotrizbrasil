@@ -17,20 +17,17 @@ class DetalleProductoPage extends StatefulWidget {
 class _DetalleProductoPageState extends State<DetalleProductoPage> {
   final _service = InventarioService();
   final _picker = ImagePicker();
-  late final TextEditingController _descController;
+  late final _descController =
+      TextEditingController(text: widget.producto.descripcion ?? '');
 
-  String? _imagenUrlActual;
+  // Se actualiza al guardar; al volver atrás se entrega a la lista.
+  late Producto _p = widget.producto;
   XFile? _fotoPendiente;
+  bool _editando = false;
   bool _guardando = false;
   bool _conDescuento = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _descController =
-        TextEditingController(text: widget.producto.descripcion ?? '');
-    _imagenUrlActual = widget.producto.imagenUrl;
-  }
+  static const _texto = Color(0xDD000000); // casi negro, como en las tiendas
 
   @override
   void dispose() {
@@ -45,34 +42,42 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
       imageQuality: 75,
     );
     if (archivo == null || !mounted) return;
-
-    setState(() {
-      _fotoPendiente = archivo;
-    });
+    setState(() => _fotoPendiente = archivo);
   }
+
+  void _cancelar() => setState(() {
+        _editando = false;
+        _fotoPendiente = null;
+        _descController.text = _p.descripcion ?? '';
+      });
 
   Future<void> _guardarCambios() async {
     setState(() => _guardando = true);
 
     try {
-      String? urlFinal = _imagenUrlActual;
+      String? urlFinal = _p.imagenUrl;
 
       if (_fotoPendiente != null) {
         final bytes = await _fotoPendiente!.readAsBytes();
         urlFinal = await _service.subirImagenProducto(
-          codigo: widget.producto.codigo,
+          codigo: _p.codigo,
           bytes: bytes,
         );
       }
 
       final actualizado = await _service.actualizarDetalleProducto(
-        productoActual: widget.producto,
+        productoActual: _p,
         nuevaDescripcion: _descController.text,
         nuevaImagenUrl: urlFinal,
       );
 
       if (!mounted) return;
-      Navigator.pop(context, actualizado);
+      setState(() {
+        _p = actualizado;
+        _fotoPendiente = null;
+        _editando = false;
+        _guardando = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
@@ -93,179 +98,279 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) =>
                     Icon(icono, size: 18, color: color.shade700)),
-        avatarBoxConstraints:
-            const BoxConstraints(maxWidth: 48, maxHeight: 18),
+        avatarBoxConstraints: const BoxConstraints(maxWidth: 48, maxHeight: 18),
         label: Text(texto),
         backgroundColor: color.shade50,
         side: BorderSide(color: color.shade200),
         visualDensity: VisualDensity.compact,
       );
 
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.producto;
+  Widget _foto() {
+    final Widget imagen;
+    if (_fotoPendiente != null) {
+      imagen = FutureBuilder(
+        future: _fotoPendiente!.readAsBytes(),
+        builder: (context, snap) => snap.hasData
+            ? Image.memory(snap.data!, fit: BoxFit.contain)
+            : const Center(child: CircularProgressIndicator()),
+      );
+    } else if (_p.imagenUrl != null) {
+      imagen = Image.network(
+        _p.imagenUrl!,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) =>
+            const Center(child: Icon(Icons.broken_image_outlined, size: 48)),
+      );
+    } else {
+      imagen = Center(
+          child: Icon(Icons.inventory_2_outlined,
+              size: 64, color: Colors.grey.shade400));
+    }
+    return AspectRatio(aspectRatio: 4 / 3, child: imagen);
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Cód: ${p.codigo}'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _titulo(String t) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 10),
+        child: Text(t,
+            style: const TextStyle(
+                fontSize: 18, fontWeight: FontWeight.w600, color: _texto)),
+      );
+
+  // Tabla de características con filas alternadas, como en Mercado Libre.
+  Widget _caracteristicas() {
+    final filas = [
+      ('Código', _p.codigo),
+      ('Marca', deGrupo(_p.etiquetas, 'marca').join(', ')),
+      ('Compatible con', carrosDe(_p.etiquetas).join(', ')),
+      ('Sistema', deGrupo(_p.etiquetas, 'sistema').join(', ')),
+      ('Tipo de pieza', deGrupo(_p.etiquetas, 'tipo').join(', ')),
+      if (deGrupo(_p.etiquetas, 'original').isNotEmpty) ('Original', 'Sí'),
+    ].where((f) => f.$2.isNotEmpty).toList();
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Column(children: [
+        for (final (i, f) in filas.indexed)
+          Container(
+            color: i.isEven ? Colors.grey.shade100 : Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 120,
+                  child: Text(f.$1,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, color: _texto)),
+                ),
+                Expanded(
+                    child: Text(f.$2, style: const TextStyle(color: _texto))),
+              ],
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _stock() {
+    final (icono, texto, color) = _p.stock <= 0
+        ? (Icons.cancel_outlined, 'Agotado', Colors.red.shade700)
+        : _p.stock <= 3
+            ? (
+                Icons.warning_amber,
+                '¡Últimas ${_p.stock} unidades!',
+                Colors.orange.shade800
+              )
+            : (
+                Icons.check_circle_outline,
+                'Disponible · ${_p.stock} unidades',
+                Colors.green.shade700
+              );
+    return Row(spacing: 6, children: [
+      Icon(icono, size: 20, color: color),
+      Text(texto, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+    ]);
+  }
+
+  List<Widget> _ficha() => [
+        _foto(),
+        const SizedBox(height: 12),
+        Text('Cód. ${_p.codigo}',
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+        const SizedBox(height: 4),
+        Text(_p.nombre,
+            style: const TextStyle(
+                fontSize: 20, fontWeight: FontWeight.w600, color: _texto)),
+        const SizedBox(height: 8),
+        // Las calcula Supabase a partir del nombre (supabase/filtros.sql).
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            if (deGrupo(_p.etiquetas, 'original').isNotEmpty)
+              _etiqueta(Icons.verified, 'Original', Colors.green),
+            for (final c in carrosDe(_p.etiquetas))
+              _etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
+                  logo: logoDe(c)),
+            for (final m in deGrupo(_p.etiquetas, 'marca'))
+              _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (_conDescuento)
+          Text('\$${_p.precio1.toStringAsFixed(2)}',
+              style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade600,
+                  decoration: TextDecoration.lineThrough)),
+        Row(
+          spacing: 10,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              p.nombre,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              '\$${(_conDescuento ? _p.precio3 : _p.precio1).toStringAsFixed(2)}',
+              style: const TextStyle(
+                  fontSize: 32, fontWeight: FontWeight.w400, color: _texto),
             ),
-            // Las calcula Supabase a partir del nombre (supabase/filtros.sql).
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                if (deGrupo(p.etiquetas, 'original').isNotEmpty)
-                  _etiqueta(Icons.verified, 'Original', Colors.green),
-                for (final c in carrosDe(p.etiquetas))
-                  _etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
-                      logo: logoDe(c)),
-                for (final m in deGrupo(p.etiquetas, 'marca'))
-                  _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text('Stock: ${p.stock}',
-                style: TextStyle(color: Colors.blueGrey.shade700)),
-            const SizedBox(height: 4),
-            Row(
-              spacing: 12,
-              children: [
-                Text(
-                  '\$${p.precio1.toStringAsFixed(2)}',
-                  style: _conDescuento
-                      ? const TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough)
-                      : const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.bold),
+            if (_conDescuento)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Ahorras \$${(_p.precio1 - _p.precio3).toStringAsFixed(2)}',
+                  style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontWeight: FontWeight.w600),
                 ),
-                if (_conDescuento)
-                  Text(
-                    '\$${p.precio3.toStringAsFixed(2)}',
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.orange.shade800),
-                  ),
-              ],
-            ),
-            // Igual que en la web: solo los repuestos con precio 3 pueden tener descuento.
-            if (p.precio3 > 0)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Aplicar descuento'),
-                value: _conDescuento,
-                onChanged: (v) => setState(() => _conDescuento = v),
               ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.tonalIcon(
-                icon: const Icon(Icons.add_shopping_cart),
-                label: const Text('Agregar al carrito'),
-                onPressed: () {
-                  carrito.value = cambiar(carrito.value, p, 1,
-                      descuento: _conDescuento);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Agregado al carrito')),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                height: 210,
-                width: double.infinity,
-                color: Colors.blueGrey.shade50,
-                child: _fotoPendiente != null
-                    ? FutureBuilder(
-                        future: _fotoPendiente!.readAsBytes(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) {
-                            return const Center(
-                                child: CircularProgressIndicator());
-                          }
-                          return Image.memory(snapshot.data!,
-                              fit: BoxFit.cover);
-                        },
-                      )
-                    : (_imagenUrlActual != null
-                        ? Image.network(
-                            _imagenUrlActual!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
-                              child:
-                                  Icon(Icons.broken_image_outlined, size: 48),
-                            ),
-                          )
-                        : const Center(
-                            child: Icon(Icons.inventory_2_outlined, size: 48),
-                          )),
+          ],
+        ),
+        // Igual que en la web: solo los repuestos con precio 3 pueden tener descuento.
+        if (tieneDescuento(_p))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Aplicar descuento'),
+            value: _conDescuento,
+            onChanged: (v) => setState(() => _conDescuento = v),
+          ),
+        const SizedBox(height: 8),
+        _stock(),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: FilledButton.icon(
+            icon: const Icon(Icons.add_shopping_cart),
+            label: const Text('Agregar al carrito'),
+            onPressed: () {
+              carrito.value =
+                  cambiar(carrito.value, _p, 1, descuento: _conDescuento);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Agregado al carrito')),
+              );
+            },
+          ),
+        ),
+        _titulo('Características'),
+        _caracteristicas(),
+        _titulo('Descripción'),
+        Text(
+          _p.descripcion ??
+              'Sin descripción. Toca el lápiz de arriba para agregar una.',
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.5,
+            color: _p.descripcion == null ? Colors.grey.shade600 : _texto,
+          ),
+        ),
+        const SizedBox(height: 24),
+      ];
+
+  List<Widget> _formulario() => [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: ColoredBox(color: Colors.grey.shade100, child: _foto()),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _guardando
+                    ? null
+                    : () => _seleccionarFoto(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: const Text('Cámara'),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _seleccionarFoto(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Cámara'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _seleccionarFoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Galería'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _descController,
-              minLines: 4,
-              maxLines: null,
-              decoration: const InputDecoration(
-                labelText: 'Descripción / Aplicación / Ubicación',
-                hintText: 'Ej. Base motor posterior - Percha A2',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _guardando ? null : _guardarCambios,
-                icon: _guardando
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: Text(_guardando ? 'Guardando...' : 'Guardar cambios'),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _guardando
+                    ? null
+                    : () => _seleccionarFoto(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Galería'),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _descController,
+          minLines: 4,
+          maxLines: null,
+          decoration: const InputDecoration(
+            labelText: 'Descripción / Aplicación / Ubicación',
+            hintText: 'Ej. Base motor posterior - Percha A2',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _guardando ? null : _guardarCambios,
+            icon: _guardando
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_outlined),
+            label: Text(_guardando ? 'Guardando...' : 'Guardar cambios'),
+          ),
+        ),
+        TextButton(
+          onPressed: _guardando ? null : _cancelar,
+          child: const Text('Cancelar'),
+        ),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    // Al volver atrás (botón o gesto) se entrega el producto con lo guardado.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.pop(context, _p);
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          title: Text(_editando ? 'Editar repuesto' : ''),
+          actions: [
+            if (!_editando)
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Editar descripción y foto',
+                onPressed: () => setState(() => _editando = true),
+              ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: _editando ? _formulario() : _ficha(),
         ),
       ),
     );
