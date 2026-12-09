@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+import '../models/carrito.dart';
 import '../models/producto.dart';
 import '../services/inventario_service.dart';
 
@@ -132,6 +133,21 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 value: _conDescuento,
                 onChanged: (v) => setState(() => _conDescuento = v),
               ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('Agregar al carrito'),
+                onPressed: () {
+                  carrito.value = cambiar(carrito.value, p, 1,
+                      descuento: _conDescuento);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Agregado al carrito')),
+                  );
+                },
+              ),
+            ),
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(12),

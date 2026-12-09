@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'models/carrito.dart';
 import 'models/filtros.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
 import 'pages/detalle_producto_page.dart';
+import 'pages/carrito_page.dart';
 import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
+import 'pages/resumen_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +42,66 @@ class InventarioApp extends StatelessWidget {
         builder: (context, _) =>
             Supabase.instance.client.auth.currentSession == null
                 ? const LoginPage()
-                : const ConsultaInventarioPage(),
+                : const InicioPage(),
+      ),
+    );
+  }
+}
+
+class InicioPage extends StatefulWidget {
+  const InicioPage({super.key});
+
+  @override
+  State<InicioPage> createState() => _InicioPageState();
+}
+
+class _InicioPageState extends State<InicioPage> {
+  final _consulta = GlobalKey<_ConsultaInventarioPageState>();
+  int _pestana = 0;
+
+  void _elegir(int i) {
+    // Escanear no es una pantalla: abre la cámara y muestra el resultado en Buscar.
+    if (i == 1) {
+      setState(() => _pestana = 0);
+      _consulta.currentState?._abrirEscaner();
+      return;
+    }
+    setState(() => _pestana = i);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _pestana == 0 ? 0 : _pestana - 1,
+        children: [
+          ConsultaInventarioPage(key: _consulta),
+          const CarritoPage(),
+          const ResumenPage(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _pestana,
+        onDestinationSelected: _elegir,
+        destinations: [
+          const NavigationDestination(
+              icon: Icon(Icons.search), label: 'Buscar'),
+          const NavigationDestination(
+              icon: Icon(Icons.qr_code_scanner), label: 'Escanear'),
+          NavigationDestination(
+            icon: ValueListenableBuilder(
+              valueListenable: carrito,
+              builder: (_, items, __) => Badge(
+                isLabelVisible: items.isNotEmpty,
+                label: Text('${unidades(items)}'),
+                child: const Icon(Icons.shopping_cart_outlined),
+              ),
+            ),
+            label: 'Carrito',
+          ),
+          const NavigationDestination(
+              icon: Icon(Icons.bar_chart), label: 'Resumen'),
+        ],
       ),
     );
   }
@@ -118,9 +181,24 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     );
 
     if (codigoLeido != null && codigoLeido.isNotEmpty && mounted) {
+      HapticFeedback.mediumImpact();
       _searchController.text = codigoLeido;
       setState(() {});
-      _cargarProductos(codigoLeido);
+      await _cargarProductos(codigoLeido);
+      // Si el código es de un solo repuesto, se abre su ficha directo.
+      if (_productos.length == 1 && mounted) _abrirDetalle(0);
+    }
+  }
+
+  Future<void> _abrirDetalle(int index) async {
+    final editado = await Navigator.push<Producto>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetalleProductoPage(producto: _productos[index]),
+      ),
+    );
+    if (editado != null && mounted) {
+      setState(() => _productos[index] = editado);
     }
   }
 
@@ -251,19 +329,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
 
           return InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () async {
-              final editado = await Navigator.push<Producto>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DetalleProductoPage(producto: p),
-                ),
-              );
-              if (editado != null && mounted) {
-                setState(() {
-                  _productos[index] = editado;
-                });
-              }
-            },
+            onTap: () => _abrirDetalle(index),
             child: Card(
               elevation: 1,
               child: Padding(
@@ -376,12 +442,26 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const Spacer(),
                         if (p.precio3 > 0)
                           Chip(
                             label: const Text('Tiene descuento'),
                             visualDensity: VisualDensity.compact,
                             backgroundColor: Colors.orange.shade100,
                           ),
+                        IconButton(
+                          icon: const Icon(Icons.add_shopping_cart),
+                          tooltip: 'Agregar al carrito',
+                          onPressed: () {
+                            carrito.value = cambiar(carrito.value, p, 1);
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(SnackBar(
+                                content: Text('${p.nombre} agregado'),
+                                duration: const Duration(seconds: 1),
+                              ));
+                          },
+                        ),
                       ],
                     ),
                   ],

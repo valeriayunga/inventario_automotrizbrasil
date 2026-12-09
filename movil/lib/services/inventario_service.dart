@@ -69,6 +69,22 @@ class InventarioService {
         .toList();
   }
 
+  // Cuenta sin descargar los productos: Supabase devuelve el total en Content-Range.
+  Future<int> contarProductos([Map<String, String> filtro = const {}]) async {
+    final uri = Uri.parse('$_urlBase/rest/v1/productos')
+        .replace(queryParameters: {'select': 'codigo', ...filtro});
+    final res = await http.head(uri, headers: {
+      'apikey': _anonKey,
+      'Authorization': 'Bearer $_token',
+      'Prefer': 'count=exact',
+    });
+    final rango = res.headers['content-range'];
+    if (res.statusCode >= 300 || rango == null) {
+      throw Exception('Error ${res.statusCode} al contar');
+    }
+    return int.parse(rango.split('/').last);
+  }
+
   Future<String> subirImagenProducto({
     required String codigo,
     required Uint8List bytes,
