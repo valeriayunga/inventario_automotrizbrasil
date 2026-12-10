@@ -8,6 +8,8 @@ class Producto {
   final String? imagenUrl;
   // 'carro:Mercedes 1721', 'marca:Mahle'...; las calcula Supabase (supabase/filtros.sql).
   final List<String> etiquetas;
+  // Fotos además de la portada (imagenUrl); hasta 4 (supabase/fotos.sql).
+  final List<String> fotos;
 
   Producto({
     required this.codigo,
@@ -18,7 +20,12 @@ class Producto {
     this.descripcion,
     this.imagenUrl,
     this.etiquetas = const [],
+    this.fotos = const [],
   });
+
+  // Portada primero y después las demás: lo que se ve en la ficha.
+  List<String> get todasLasFotos =>
+      [if (imagenUrl != null) imagenUrl!, ...fotos];
 
   factory Producto.fromMap(Map<String, dynamic> map) {
     final String? descCruda = map['descripcion']?.toString().trim();
@@ -34,6 +41,7 @@ class Producto {
           (descCruda != null && descCruda.isNotEmpty) ? descCruda : null,
       imagenUrl: (imgCruda != null && imgCruda.isNotEmpty) ? imgCruda : null,
       etiquetas: List<String>.from(map['etiquetas'] ?? const []),
+      fotos: List<String>.from(map['fotos'] ?? const []),
     );
   }
   Producto copyWith({
@@ -44,7 +52,9 @@ class Producto {
     double? precio3,
     String? descripcion,
     String? imagenUrl,
+    List<String>? fotos,
     bool limpiarDescripcion = false,
+    bool limpiarImagen = false,
   }) {
     return Producto(
       codigo: codigo ?? this.codigo,
@@ -54,8 +64,9 @@ class Producto {
       precio3: precio3 ?? this.precio3,
       descripcion:
           limpiarDescripcion ? null : (descripcion ?? this.descripcion),
-      imagenUrl: imagenUrl ?? this.imagenUrl,
+      imagenUrl: limpiarImagen ? null : (imagenUrl ?? this.imagenUrl),
       etiquetas: etiquetas,
+      fotos: fotos ?? this.fotos,
     );
   }
 }

@@ -44,7 +44,7 @@ class InventarioService {
 
     final params = <String, String>{
       'select':
-          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas',
+          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos',
       'limit': '200',
       if (etiquetas.isNotEmpty)
         'etiquetas': 'cs.{${etiquetas.map((e) => '"$e"').join(',')}}',
@@ -101,7 +101,9 @@ class InventarioService {
     required String codigo,
     required Uint8List bytes,
   }) async {
-    final rutaArchivo = '$codigo.jpg';
+    // Cada foto con su propio nombre ({codigo}/{hora}.jpg): una nueva ya no reemplaza a otra.
+    final version = DateTime.now().millisecondsSinceEpoch;
+    final rutaArchivo = '$codigo/$version.jpg';
     final uri = Uri.parse('$_urlBase/storage/v1/object/productos/$rutaArchivo');
 
     final res = await http.post(
@@ -110,7 +112,6 @@ class InventarioService {
         'apikey': _anonKey,
         'Authorization': 'Bearer $_token',
         'Content-Type': 'image/jpeg',
-        'x-upsert': 'true',
       },
       body: bytes,
     );
@@ -119,19 +120,19 @@ class InventarioService {
       throw Exception('Error al subir imagen (${res.statusCode}): ${res.body}');
     }
 
-    final version = DateTime.now().millisecondsSinceEpoch;
-    return '$_urlBase/storage/v1/object/public/productos/$rutaArchivo?v=$version';
+    return '$_urlBase/storage/v1/object/public/productos/$rutaArchivo';
   }
 
   Future<Producto> actualizarDetalleProducto({
     required Producto productoActual,
     String? nuevaDescripcion,
-    String? nuevaImagenUrl,
+    required List<String> fotos, // portada primero; vacía = sin foto
   }) async {
     final descLimpia = nuevaDescripcion?.trim();
     final valorDesc =
         (descLimpia != null && descLimpia.isNotEmpty) ? descLimpia : null;
-    final valorImg = nuevaImagenUrl ?? productoActual.imagenUrl;
+    final valorImg = fotos.isEmpty ? null : fotos.first;
+    final demas = fotos.skip(1).toList();
 
     final uri = Uri.parse(
       '$_urlBase/rest/v1/productos?codigo=eq.${Uri.encodeComponent(productoActual.codigo)}',
@@ -143,6 +144,7 @@ class InventarioService {
       body: jsonEncode({
         'descripcion': valorDesc,
         'imagen_url': valorImg,
+        'fotos': demas,
       }),
     );
 
@@ -153,7 +155,9 @@ class InventarioService {
     return productoActual.copyWith(
       descripcion: valorDesc,
       imagenUrl: valorImg,
+      fotos: demas,
       limpiarDescripcion: valorDesc == null,
+      limpiarImagen: valorImg == null,
     );
   }
 }

@@ -9,6 +9,9 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
   const ref = useRef(null)
   const [descuento, setDescuento] = useState(false)
   const [agregado, setAgregado] = useState(false)
+  // Portada primero y después las demás (supabase/fotos.sql); se elige cuál ver en grande.
+  const fotos = [p.imagen_url, ...(p.fotos ?? [])].filter(Boolean)
+  const [vista, setVista] = useState(0)
 
   useEffect(() => { ref.current.showModal() }, [])
 
@@ -38,9 +41,22 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
       <div className="ficha-contenido">
         <button className="cerrar" onClick={() => ref.current.close()} aria-label="Cerrar ficha">✕</button>
         <div className="ficha-arriba">
-          {p.imagen_url
-            ? <img className="ficha-foto" src={p.imagen_url} alt={p.nombre} />
-            : <div className="ficha-foto sin-imagen">Sin imagen</div>}
+          <div>
+            {fotos.length
+              ? <img className="ficha-foto" src={fotos[vista]} alt={p.nombre} />
+              : <div className="ficha-foto sin-imagen">Sin imagen</div>}
+            {fotos.length > 1 && (
+              <div className="miniaturas">
+                {fotos.map((f, i) => (
+                  <button key={f} className={i === vista ? 'activa' : ''} onClick={() => setVista(i)}
+                    aria-label={`Ver foto ${i + 1} de ${fotos.length}`}>
+                    <img src={f} alt="" />
+                    {i === 0 && <span title="Portada">★</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="ficha-info">
             <small>Cód. {p.codigo}</small>
             <div className="etiquetas"><Posicion nombre={p.nombre} /></div>

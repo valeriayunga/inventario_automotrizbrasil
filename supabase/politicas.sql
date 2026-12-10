@@ -26,6 +26,8 @@ create policy "editar con sesion" on public.productos
 
 revoke insert, update, delete on public.productos from anon, authenticated;
 grant update (descripcion, imagen_url) on public.productos to authenticated;
+-- La columna fotos (fotos.sql) también se puede editar; correr fotos.sql después de este archivo.
+grant update (fotos) on public.productos to authenticated;
 
 -- 3. Fotos: con sesión se pueden subir y reemplazar. Verlas sigue siendo público (bucket público).
 create policy "ver fotos con sesion" on storage.objects

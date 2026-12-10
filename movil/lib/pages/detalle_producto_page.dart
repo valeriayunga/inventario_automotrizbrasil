@@ -23,7 +23,11 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
 
   // Se actualiza al guardar; al volver atrás se entrega a la lista.
   late Producto _p = widget.producto;
-  XFile? _fotoPendiente;
+  // Al editar: fotos ya subidas (String con la URL) o nuevas sin subir (XFile).
+  // La primera es la portada (la que sale en la lista y en el catálogo web).
+  List<Object> _fotosEdit = [];
+  int _pagina = 0; // foto que se está viendo en la ficha
+  static const _maxFotos = 5;
   bool _editando = false;
   bool _guardando = false;
   bool _conDescuento = false;
@@ -63,12 +67,35 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
       imageQuality: 75,
     );
     if (archivo == null || !mounted) return;
-    setState(() => _fotoPendiente = archivo);
+    setState(() => _fotosEdit.add(archivo));
+  }
+
+  void _empezarEdicion() => setState(() {
+        _fotosEdit = [..._p.todasLasFotos];
+        _editando = true;
+      });
+
+  Future<void> _quitarFoto(int i) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Quitar esta foto?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Quitar')),
+        ],
+      ),
+    );
+    if (ok == true) setState(() => _fotosEdit.removeAt(i));
   }
 
   void _cancelar() => setState(() {
         _editando = false;
-        _fotoPendiente = null;
+        _fotosEdit = [];
         _descController.text = _p.descripcion ?? '';
       });
 
@@ -76,26 +103,27 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     setState(() => _guardando = true);
 
     try {
-      String? urlFinal = _p.imagenUrl;
-
-      if (_fotoPendiente != null) {
-        final bytes = await _fotoPendiente!.readAsBytes();
-        urlFinal = await _service.subirImagenProducto(
-          codigo: _p.codigo,
-          bytes: bytes,
-        );
+      // Se suben solo las nuevas, en orden; las que ya tenían URL quedan igual.
+      // shortcut: las fotos quitadas siguen en Storage (pesan ~60 KB); borrarlas si un día falta espacio.
+      final urls = <String>[];
+      for (final f in _fotosEdit) {
+        urls.add(f is XFile
+            ? await _service.subirImagenProducto(
+                codigo: _p.codigo, bytes: await f.readAsBytes())
+            : f as String);
       }
 
       final actualizado = await _service.actualizarDetalleProducto(
         productoActual: _p,
         nuevaDescripcion: _descController.text,
-        nuevaImagenUrl: urlFinal,
+        fotos: urls,
       );
 
       if (!mounted) return;
       setState(() {
         _p = actualizado;
-        _fotoPendiente = null;
+        _fotosEdit = [];
+        _pagina = 0;
         _editando = false;
         _guardando = false;
       });
@@ -126,28 +154,145 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         visualDensity: VisualDensity.compact,
       );
 
-  Widget _foto() {
-    final Widget imagen;
-    if (_fotoPendiente != null) {
-      imagen = FutureBuilder(
-        future: _fotoPendiente!.readAsBytes(),
-        builder: (context, snap) => snap.hasData
-            ? Image.memory(snap.data!, fit: BoxFit.contain)
-            : const Center(child: CircularProgressIndicator()),
-      );
-    } else if (_p.imagenUrl != null) {
-      imagen = Image.network(
-        _p.imagenUrl!,
+  Widget _imagenRed(String url) => Image.network(
+        url,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) =>
             const Center(child: Icon(Icons.broken_image_outlined, size: 48)),
       );
-    } else {
-      imagen = Center(
-          child: Icon(Icons.inventory_2_outlined,
-              size: 64, color: Colors.grey.shade400));
+
+  // Fotos de la ficha: se deslizan con el dedo; los puntitos dicen cuántas hay.
+  Widget _foto() {
+    final fotos = _p.todasLasFotos;
+    if (fotos.isEmpty) {
+      return AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Center(
+              child: Icon(Icons.inventory_2_outlined,
+                  size: 64, color: Colors.grey.shade400)));
     }
-    return AspectRatio(aspectRatio: 4 / 3, child: imagen);
+    return Column(children: [
+      AspectRatio(
+        aspectRatio: 4 / 3,
+        child: PageView(
+          onPageChanged: (i) => setState(() => _pagina = i),
+          children: [for (final url in fotos) _imagenRed(url)],
+        ),
+      ),
+      if (fotos.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 6,
+            children: [
+              for (var i = 0; i < fotos.length; i++)
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == _pagina
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey.shade300,
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  // Editor: miniaturas con ✕ para quitar; tocar una la vuelve portada ★.
+  Widget _editorFotos() {
+    final marca = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text('Fotos (${_fotosEdit.length} de $_maxFotos)',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (i, f) in _fotosEdit.indexed)
+            GestureDetector(
+              onTap: _guardando
+                  ? null
+                  : () => setState(
+                      () => _fotosEdit.insert(0, _fotosEdit.removeAt(i))),
+              child: Stack(children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: i == 0 ? marca : Colors.grey.shade300,
+                        width: i == 0 ? 3 : 1),
+                  ),
+                  child: f is XFile
+                      ? FutureBuilder(
+                          future: f.readAsBytes(),
+                          builder: (_, snap) => snap.hasData
+                              ? Image.memory(snap.data!, fit: BoxFit.cover)
+                              : const Center(
+                                  child: CircularProgressIndicator()))
+                      : _imagenRed(f as String),
+                ),
+                if (i == 0)
+                  const Positioned(
+                      left: 4,
+                      top: 4,
+                      child: Icon(Icons.star, color: Colors.amber, size: 22)),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: IconButton(
+                    visualDensity: VisualDensity.compact,
+                    style:
+                        IconButton.styleFrom(backgroundColor: Colors.black54),
+                    icon:
+                        const Icon(Icons.close, color: Colors.white, size: 16),
+                    tooltip: 'Quitar foto',
+                    onPressed: _guardando ? null : () => _quitarFoto(i),
+                  ),
+                ),
+              ]),
+            ),
+        ]),
+        if (_fotosEdit.length > 1)
+          Text('Toca una foto para hacerla portada ★',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+        if (_fotosEdit.length < _maxFotos)
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _guardando
+                      ? null
+                      : () => _seleccionarFoto(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: const Text('Cámara'),
+                ),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _guardando
+                      ? null
+                      : () => _seleccionarFoto(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Galería'),
+                ),
+              ),
+            ],
+          )
+        else
+          Text('Llegaste al máximo de $_maxFotos fotos.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+      ],
+    );
   }
 
   Widget _titulo(String t) => Padding(
@@ -359,34 +504,7 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
       ];
 
   List<Widget> _formulario() => [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: ColoredBox(color: Colors.grey.shade100, child: _foto()),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _guardando
-                    ? null
-                    : () => _seleccionarFoto(ImageSource.camera),
-                icon: const Icon(Icons.camera_alt_outlined),
-                label: const Text('Cámara'),
-              ),
-            ),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _guardando
-                    ? null
-                    : () => _seleccionarFoto(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Galería'),
-              ),
-            ),
-          ],
-        ),
+        _editorFotos(),
         const SizedBox(height: 20),
         TextField(
           controller: _descController,
@@ -436,8 +554,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             if (!_editando)
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Editar descripción y foto',
-                onPressed: () => setState(() => _editando = true),
+                tooltip: 'Editar descripción y fotos',
+                onPressed: _empezarEdicion,
               ),
           ],
         ),
