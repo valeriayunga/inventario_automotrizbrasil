@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { COLUMNAS, supabase } from '../supabase'
 import { alternarDescuento, cambiar, dinero, precio, tieneDescuento, total } from '../carrito'
-import { Etiquetas } from '../etiquetas'
+import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
 
 const POR_PAGINA = 24
@@ -26,10 +26,9 @@ export default function Catalogo() {
   async function buscar(desde = 0) {
     setCargando(true)
     // Con texto se usa la misma función que el celular (supabase/buscar.sql): tolera errores y ordena por parecido.
-    const columnas = 'codigo,nombre,descripcion,imagen_url,stock,precio_1,precio_3,etiquetas'
     let q = texto.trim()
-      ? supabase.rpc('buscar_productos', { q: texto.trim() }).select(columnas)
-      : supabase.from('productos').select(columnas).order('nombre')
+      ? supabase.rpc('buscar_productos', { q: texto.trim() }).select(COLUMNAS)
+      : supabase.from('productos').select(COLUMNAS).order('nombre')
     const etiquetas = Object.entries(elegidos).filter(([, v]) => v).map(([g, v]) => `"${g}:${v}"`)
     if (etiquetas.length) q = q.filter('etiquetas', 'cs', `{${etiquetas.join(',')}}`)
     const { data, error } = await q.range(desde, desde + POR_PAGINA - 1)
@@ -76,6 +75,7 @@ export default function Catalogo() {
                 ? <img src={p.imagen_url} alt="" loading="lazy" />
                 : <div className="sin-imagen">Sin imagen</div>}
               <Stock n={p.stock} />
+              <span className="card-posicion"><Posicion nombre={p.nombre} /></span>
             </button>
             <div className="card-body">
               <small>{p.codigo}</small>
@@ -102,7 +102,7 @@ export default function Catalogo() {
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
     <Carrito carrito={carrito} setCarrito={setCarrito} />
-    {ficha && <Ficha p={ficha} onCerrar={() => setFicha(null)}
+    {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha}
       onAgregar={descuento => setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
     </div>
   )

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/carrito.dart';
 import '../models/filtros.dart';
+import '../models/posicion.dart';
 import '../models/producto.dart';
 import '../services/inventario_service.dart';
 
@@ -28,6 +29,26 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
   bool _conDescuento = false;
 
   static const _texto = Color(0xDD000000); // casi negro, como en las tiendas
+
+  // Pareja del repuesto (el posterior del delantero...), igual que en la web.
+  Producto? _par;
+
+  @override
+  void initState() {
+    super.initState();
+    _buscarPar();
+  }
+
+  Future<void> _buscarPar() async {
+    final q = busquedaPar(_p.nombre);
+    if (q == null) return;
+    try {
+      final candidatos = await _service.buscarProductos(q);
+      if (mounted) setState(() => _par = elegirPar(_p, candidatos));
+    } catch (_) {
+      // Sin internet no se muestra el botón; la ficha sigue funcionando.
+    }
+  }
 
   @override
   void dispose() {
@@ -228,6 +249,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         const SizedBox(height: 12),
         Text('Cód. ${_p.codigo}',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+        const SizedBox(height: 6),
+        chipsPosicion(_p.nombre),
         const SizedBox(height: 4),
         Text(_p.nombre,
             style: const TextStyle(
@@ -301,6 +324,30 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             },
           ),
         ),
+        if (_par != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.all(12),
+                alignment: Alignment.centerLeft),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => DetalleProductoPage(producto: _par!))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    '${posicionesInfo[posiciones(_par!.nombre).first]!.flecha} '
+                    'Ver el ${posicionesInfo[posiciones(_par!.nombre).first]!.texto.toLowerCase()} →',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(_par!.nombre,
+                    style:
+                        TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+              ],
+            ),
+          ),
+        ],
         _titulo('Descripción'),
         if (_p.descripcion != null)
           _descripcion(_p.descripcion!)

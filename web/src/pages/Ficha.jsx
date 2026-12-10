@@ -1,14 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { dinero, tieneDescuento } from '../carrito'
-import { Etiquetas } from '../etiquetas'
+import { Etiquetas, Posicion } from '../etiquetas'
+import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
+import { COLUMNAS, supabase } from '../supabase'
 
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
-export default function Ficha({ p, onCerrar, onAgregar }) {
+export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
   const ref = useRef(null)
   const [descuento, setDescuento] = useState(false)
   const [agregado, setAgregado] = useState(false)
 
   useEffect(() => { ref.current.showModal() }, [])
+
+  // Pareja del repuesto (el posterior del delantero...): se busca con el nombre cambiado y se elige la del mismo carro.
+  const [par, setPar] = useState(null)
+  useEffect(() => {
+    const q = busquedaPar(p.nombre)
+    if (q) supabase.rpc('buscar_productos', { q }).select(COLUMNAS).limit(200)
+      .then(({ data }) => setPar(elegirPar(p, data ?? [])))
+  }, [p])
+
+  const posPar = par && POSICIONES[posiciones(par.nombre)[0]]
 
   function agregar() {
     onAgregar(descuento)
@@ -31,6 +43,7 @@ export default function Ficha({ p, onCerrar, onAgregar }) {
             : <div className="ficha-foto sin-imagen">Sin imagen</div>}
           <div className="ficha-info">
             <small>Cód. {p.codigo}</small>
+            <div className="etiquetas"><Posicion nombre={p.nombre} /></div>
             <h2>{p.nombre}</h2>
             <Etiquetas etiquetas={p.etiquetas} />
             {descuento && <s className="precio-antes">{dinero(p.precio_1)}</s>}
@@ -49,6 +62,12 @@ export default function Ficha({ p, onCerrar, onAgregar }) {
             <button className="ficha-agregar" onClick={agregar}>
               {agregado ? '✓ Agregado al carrito' : '🛒 Agregar al carrito'}
             </button>
+            {par && (
+              <button className="ver-par" onClick={() => onVerPar(par)}>
+                <b>{posPar.flecha} Ver el {posPar.texto.toLowerCase()} →</b>
+                <span>{par.nombre}</span>
+              </button>
+            )}
           </div>
         </div>
         <h3>Descripción</h3>

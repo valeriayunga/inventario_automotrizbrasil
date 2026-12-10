@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'models/posicion.dart';
 import 'models/carrito.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
@@ -421,6 +422,10 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              if (posiciones(p.nombre).isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                chipsPosicion(p.nombre),
+                              ],
                               if (p.descripcion != null) ...[
                                 const SizedBox(height: 4),
                                 Text(

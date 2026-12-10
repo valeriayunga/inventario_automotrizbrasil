@@ -1,3 +1,5 @@
+import { POSICIONES, posiciones } from './posicion'
+
 // Etiquetas que calcula Supabase a partir del nombre (supabase/filtros.sql): 'carro:Scania', 'marca:Sabo'...
 
 // Nombres de un grupo: deGrupo(['carro:Scania', 'marca:Sabo'], 'carro') -> ['Scania'].
@@ -25,4 +27,11 @@ export function Etiquetas({ etiquetas }) {
       {deGrupo(etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
     </div>
   )
+}
+
+// "⬆ Delantero" / "⬇ Posterior"... sacado del nombre, para distinguir de un vistazo las parejas.
+export function Posicion({ nombre }) {
+  return posiciones(nombre).map(k => (
+    <span key={k} className={`posicion pos-${k}`}>{POSICIONES[k].flecha} {POSICIONES[k].texto}</span>
+  ))
 }

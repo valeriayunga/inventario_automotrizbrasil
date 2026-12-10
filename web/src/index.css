@@ -37,6 +37,16 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .etiquetas .carro { background: #dbeafe; color: #1e40af; display: inline-flex; align-items: center; gap: 4px; }
 .etiquetas .carro img { height: 14px; max-width: 40px; object-fit: contain; }
 .etiquetas .original { background: #dcfce7; color: #166534; font-weight: 600; }
+.etiquetas .posicion, .card-posicion .posicion { font-weight: 700; }
+/* Parejas en dos colores: delantero/izquierdo/superior verde azulado, posterior/derecho/inferior naranja */
+.posicion.pos-del, .posicion.pos-izq, .posicion.pos-sup { background: #ccfbf1; color: #115e59; }
+.posicion.pos-post, .posicion.pos-der, .posicion.pos-inf { background: #ffedd5; color: #9a3412; }
+.card-posicion { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: end; gap: 4px; }
+.card-posicion .posicion { font-size: 11px; padding: 3px 8px; border-radius: 999px; box-shadow: 0 1px 3px #0f172a26; }
+.ver-par { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px dashed var(--brand); border-radius: 10px; background: var(--brand-soft); font: inherit; text-align: left; cursor: pointer; }
+.ver-par b { color: var(--brand); font-size: 14px; }
+.ver-par span { font-size: 12px; color: var(--muted); }
+.ver-par:hover { background: #e0e7ff; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
 .card { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
 .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px #0f172a17; }
