@@ -72,13 +72,20 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ficha-agregar { margin-top: 8px; padding: 13px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .ficha-agregar:hover { filter: brightness(1.1); }
 .ficha h3 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: #111827; }
-.caracteristicas { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; font-size: 14px; }
-.caracteristicas tr:nth-child(odd) { background: #f3f4f6; }
-.caracteristicas th { width: 160px; padding: 10px 12px; text-align: left; font-weight: 600; color: #111827; vertical-align: top; }
-.caracteristicas td { padding: 10px 12px; color: #1f2937; }
 /* pre-line respeta los saltos de línea de la descripción */
 .ficha-desc { margin: 0; font-size: 15px; line-height: 1.6; color: #1f2937; white-space: pre-line; }
 .ficha-desc.vacia { color: #6b7280; }
+.ficha-desc.tarjeta { padding: 18px 20px; border: 1px solid #c7d2fe; border-left: 5px solid var(--brand); border-radius: 10px; background: var(--brand-soft); white-space: normal; }
+.tarjeta h4 { margin: 0 0 12px; font-size: 18px; color: #111827; }
+.tarjeta dl { margin: 0; display: grid; gap: 2px; }
+.tarjeta dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 8px 10px; border-radius: 6px; background: #fff; }
+.tarjeta dt { font-weight: 600; color: var(--brand); }
+.tarjeta dd { margin: 0; }
+.tarjeta ul { margin: 6px 0 0; padding-left: 18px; }
+.tarjeta li { margin: 3px 0; }
+.tarjeta .dato-util { background: #fef9c3; }
+.tarjeta .dato-util dt { color: #a16207; }
+@media (max-width: 640px) { .tarjeta dl > div { grid-template-columns: 1fr; gap: 2px; } }
 .precios { display: flex; justify-content: space-between; align-items: end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
 .precios b { display: block; font-size: 17px; color: var(--text); }
 .precios span:last-child { text-align: right; }

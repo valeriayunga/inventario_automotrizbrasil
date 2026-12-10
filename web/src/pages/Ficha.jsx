@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { dinero, tieneDescuento } from '../carrito'
-import { carrosDe, deGrupo, Etiquetas } from '../etiquetas'
+import { Etiquetas } from '../etiquetas'
 
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
 export default function Ficha({ p, onCerrar, onAgregar }) {
@@ -19,15 +19,6 @@ export default function Ficha({ p, onCerrar, onAgregar }) {
   const [claseStock, textoStock] = p.stock <= 0 ? ['agotado', '✕ Agotado']
     : p.stock <= 3 ? ['bajo', `⚠ ¡Últimas ${p.stock} unidades!`]
     : ['ok', `✓ Disponible · ${p.stock} unidades`]
-
-  const filas = [
-    ['Código', p.codigo],
-    ['Marca', deGrupo(p.etiquetas, 'marca').join(', ')],
-    ['Compatible con', carrosDe(p.etiquetas).join(', ')],
-    ['Sistema', deGrupo(p.etiquetas, 'sistema').join(', ')],
-    ['Tipo de pieza', deGrupo(p.etiquetas, 'tipo').join(', ')],
-    deGrupo(p.etiquetas, 'original').length > 0 && ['Original', 'Sí'],
-  ].filter(f => f && f[1])
 
   return (
     <dialog ref={ref} className="ficha" onClose={onCerrar}
@@ -60,15 +51,41 @@ export default function Ficha({ p, onCerrar, onAgregar }) {
             </button>
           </div>
         </div>
-        <h3>Características</h3>
-        <table className="caracteristicas">
-          <tbody>{filas.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody>
-        </table>
         <h3>Descripción</h3>
-        <p className={p.descripcion ? 'ficha-desc' : 'ficha-desc vacia'}>
-          {p.descripcion ?? 'Sin descripción. Se puede agregar desde el celular.'}
-        </p>
+        {p.descripcion
+          ? <Descripcion texto={p.descripcion} />
+          : <p className="ficha-desc vacia">Sin descripción. Se puede agregar desde el celular.</p>}
       </div>
     </dialog>
+  )
+}
+
+// Las descripciones en lista ("Título" + "• Dato: valor" + "   ◦ detalle") se muestran como tarjeta;
+// las escritas a mano en el celular se muestran tal cual.
+function Descripcion({ texto }) {
+  const [titulo, ...lineas] = texto.split('\n')
+  if (!lineas.some(l => l.startsWith('• '))) return <p className="ficha-desc">{texto}</p>
+  const datos = []
+  for (const l of lineas) {
+    if (l.startsWith('• ')) {
+      const [k, ...v] = l.slice(2).split(':')
+      datos.push({ k, v: v.join(':').trim(), sub: [] })
+    } else if (l.trim().startsWith('◦') && datos.length) datos.at(-1).sub.push(l.trim().slice(1).trim())
+  }
+  return (
+    <div className="ficha-desc tarjeta">
+      <h4>{titulo}</h4>
+      <dl>
+        {datos.map(({ k, v, sub }, i) => (
+          <div key={i} className={k === 'Dato útil' ? 'dato-util' : undefined}>
+            <dt>{k}</dt>
+            <dd>
+              {v}
+              {sub.length > 0 && <ul>{sub.map((s, j) => <li key={j}>{s}</li>)}</ul>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

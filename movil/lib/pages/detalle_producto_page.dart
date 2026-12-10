@@ -136,39 +136,70 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 fontSize: 18, fontWeight: FontWeight.w600, color: _texto)),
       );
 
-  // Tabla de características con filas alternadas, como en Mercado Libre.
-  Widget _caracteristicas() {
-    final filas = [
-      ('Código', _p.codigo),
-      ('Marca', deGrupo(_p.etiquetas, 'marca').join(', ')),
-      ('Compatible con', carrosDe(_p.etiquetas).join(', ')),
-      ('Sistema', deGrupo(_p.etiquetas, 'sistema').join(', ')),
-      ('Tipo de pieza', deGrupo(_p.etiquetas, 'tipo').join(', ')),
-      if (deGrupo(_p.etiquetas, 'original').isNotEmpty) ('Original', 'Sí'),
-    ].where((f) => f.$2.isNotEmpty).toList();
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Column(children: [
-        for (final (i, f) in filas.indexed)
-          Container(
-            color: i.isEven ? Colors.grey.shade100 : Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 120,
-                  child: Text(f.$1,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, color: _texto)),
-                ),
-                Expanded(
-                    child: Text(f.$2, style: const TextStyle(color: _texto))),
-              ],
-            ),
+  // Igual que en la web: las descripciones en lista ("Título" + "• Dato: valor" +
+  // "   ◦ detalle") se ven como tarjeta; las escritas a mano, como texto normal.
+  Widget _descripcion(String texto) {
+    final lineas = texto.split('\n');
+    if (!lineas.skip(1).any((l) => l.startsWith('• '))) {
+      return Text(texto,
+          style: const TextStyle(fontSize: 15, height: 1.5, color: _texto));
+    }
+    final datos = <(String, String, List<String>)>[];
+    for (final l in lineas.skip(1)) {
+      if (l.startsWith('• ')) {
+        final i = l.indexOf(':');
+        datos.add(i < 0
+            ? (l.substring(2), '', [])
+            : (l.substring(2, i), l.substring(i + 1).trim(), []));
+      } else if (l.trim().startsWith('◦') && datos.isNotEmpty) {
+        datos.last.$3.add(l.trim().substring(1).trim());
+      }
+    }
+    final marca = Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: marca.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(10),
+        border: Border(left: BorderSide(color: marca, width: 5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(lineas.first,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w600, color: _texto)),
           ),
-      ]),
+          for (final (k, v, sub) in datos)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: k == 'Dato útil' ? Colors.yellow.shade100 : Colors.white,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(k,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: k == 'Dato útil'
+                              ? Colors.amber.shade900
+                              : marca)),
+                  if (v.isNotEmpty)
+                    Text(v, style: const TextStyle(height: 1.4, color: _texto)),
+                  for (final s in sub)
+                    Text('•  $s',
+                        style: const TextStyle(height: 1.4, color: _texto)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -270,18 +301,13 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             },
           ),
         ),
-        _titulo('Características'),
-        _caracteristicas(),
         _titulo('Descripción'),
-        Text(
-          _p.descripcion ??
-              'Sin descripción. Toca el lápiz de arriba para agregar una.',
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.5,
-            color: _p.descripcion == null ? Colors.grey.shade600 : _texto,
-          ),
-        ),
+        if (_p.descripcion != null)
+          _descripcion(_p.descripcion!)
+        else
+          Text('Sin descripción. Toca el lápiz de arriba para agregar una.',
+              style: TextStyle(
+                  fontSize: 15, height: 1.5, color: Colors.grey.shade600)),
         const SizedBox(height: 24),
       ];
 
