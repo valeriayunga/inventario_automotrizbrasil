@@ -1,7 +1,7 @@
 """Ayuda a llenar descripciones de productos que no tienen.
 
-Uso:  python descripciones.py pendientes 100           -> muestra (JSON) los próximos 100 sin descripción
-      python descripciones.py subir archivo.json      -> sube {"codigo": "descripción", ...}
+Uso:  python descripciones.py pendientes 100           -> muestra "codigo|nombre" de los próximos 100 sin descripción
+      python descripciones.py subir archivo.json      -> sube {"codigo": "descripción", ...} (con - lee de la entrada)
 
 Nunca reemplaza una descripción que ya exista (por ejemplo, las escritas desde la app).
 """
@@ -19,12 +19,15 @@ supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 def pendientes(cantidad):
     filas = (supabase.table("productos").select("codigo,nombre")
              .is_("descripcion", "null").order("codigo").limit(cantidad).execute().data)
-    print(json.dumps(filas, ensure_ascii=False, indent=1))
+    print("\n".join(f"{f['codigo']}|{f['nombre']}" for f in filas))
 
 
 def subir(archivo):
-    with open(archivo, encoding="utf-8") as f:
-        descripciones = json.load(f)
+    if archivo == "-":
+        descripciones = json.load(sys.stdin)
+    else:
+        with open(archivo, encoding="utf-8") as f:
+            descripciones = json.load(f)
     ok = 0
     for codigo, texto in descripciones.items():
         # is_ null: si alguien escribió una descripción mientras tanto, no se pisa.
