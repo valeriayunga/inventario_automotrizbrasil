@@ -86,7 +86,7 @@ function MasVendidos({ filas }) {
   )
 }
 
-function Kpi({ titulo, valor, tono = '' }) {
+export function Kpi({ titulo, valor, tono = '' }) {
   return <div className={`kpi ${tono}`}><span>{titulo}</span><b>{valor}</b></div>
 }
 

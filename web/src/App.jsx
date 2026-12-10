@@ -4,11 +4,14 @@ import Catalogo from './pages/Catalogo.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Login from './pages/Login.jsx'
 import { supabase } from './supabase'
+import PorCobrar from './pages/PorCobrar.jsx'
 
 // Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
 const paginas = [
   { ruta: '/', nombre: 'Catálogo' },
   { ruta: '/dashboard', nombre: 'Dashboard' },
+  {ruta: '/porcobrar', nombre: 'Por Cobrar' }
+
 ]
 
 export default function App() {
@@ -37,6 +40,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Catalogo />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/PorCobrar" element={<PorCobrar />} />
         </Routes>
       </main>
     </BrowserRouter>
