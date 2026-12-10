@@ -19,7 +19,7 @@ h2 { font-size: 22px; margin: 0 0 18px; }
 .topbar h1 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px; }
 .topbar h1::before { content: ""; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #06b6d4); }
 .topbar nav { display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
-.topbar a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 7px; font-size: 14px; font-weight: 500; }
+.topbar a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 7px; font-size: 14px; font-weight: 500; }
 .topbar a:hover { color: var(--text); }
 .topbar a.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px #0f172a1a; }
 main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }

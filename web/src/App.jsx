@@ -8,10 +8,9 @@ import PorCobrar from './pages/PorCobrar.jsx'
 
 // Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
 const paginas = [
-  { ruta: '/', nombre: 'Catálogo' },
-  { ruta: '/dashboard', nombre: 'Dashboard' },
-  {ruta: '/porcobrar', nombre: 'Por Cobrar' }
-
+  { ruta: '/', nombre: 'Catálogo', icono: '📦' },
+  { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊' },
+  { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵' },
 ]
 
 export default function App() {
@@ -32,7 +31,7 @@ export default function App() {
       <header className="topbar">
         <h1>Inventario</h1>
         <nav>
-          {paginas.map(p => <NavLink key={p.ruta} to={p.ruta} end>{p.nombre}</NavLink>)}
+          {paginas.map(p => <NavLink key={p.ruta} to={p.ruta} end><span aria-hidden="true">{p.icono}</span>{p.nombre}</NavLink>)}
         </nav>
         <button className="salir" onClick={() => supabase.auth.signOut()}>Salir</button>
       </header>
