@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COLUMNAS, supabase } from '../supabase'
 import { alternarDescuento, cambiar, dinero, precio, tieneDescuento, total } from '../carrito'
 import { Etiquetas, Posicion } from '../etiquetas'
@@ -112,6 +112,7 @@ export default function Catalogo() {
 function Carrito({ carrito, setCarrito }) {
   const unidades = carrito.reduce((s, i) => s + i.cant, 0)
   const [copiado, setCopiado] = useState(null)
+  const ref = useRef(null) // panel que se desliza desde la derecha; se cierra con ✕, Esc o clic afuera
 
   // Copia el código para pegarlo en el sistema de facturación con Ctrl+V.
   async function copiar(codigo) {
@@ -121,10 +122,20 @@ function Carrito({ carrito, setCarrito }) {
   }
 
   return (
-    <aside className={`carrito${carrito.length ? '' : ' vacio'}`}>
+    <>
+    {/* key={unidades}: el botón se vuelve a crear al cambiar la cantidad, así repite el saltito */}
+    {carrito.length > 0 && (
+      <button key={unidades} className="boton-carrito" onClick={() => ref.current.showModal()}
+        aria-label={`Abrir carrito: ${unidades} unidades, total ${dinero(total(carrito))}`}>
+        🛒 <span className="contador">{unidades}</span> · {dinero(total(carrito))}
+      </button>
+    )}
+    <dialog ref={ref} className="carrito" onClick={e => e.target === ref.current && ref.current.close()}>
+      <div className="carrito-contenido">
       <header>
         <h2>Carrito {unidades > 0 && <span className="contador">{unidades}</span>}</h2>
         {carrito.length > 0 && <button className="vaciar" onClick={() => setCarrito([])}>Vaciar</button>}
+        <button className="cerrar" onClick={() => ref.current.close()} aria-label="Cerrar carrito">✕</button>
       </header>
       {carrito.length === 0
         ? <p className="aviso">Agrega repuestos con el botón “+ Agregar”.</p>
@@ -155,7 +166,9 @@ function Carrito({ carrito, setCarrito }) {
           ))}
         </ul>}
       <div className="total"><span>Total</span><b>{dinero(total(carrito))}</b></div>
-    </aside>
+      </div>
+    </dialog>
+    </>
   )
 }
 

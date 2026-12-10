@@ -147,11 +147,22 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .mas:disabled { opacity: .6; cursor: wait; }
 
 /* Carrito */
-.catalogo { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
 .agregar { margin-top: 6px; padding: 8px; border: 0; border-radius: 9px; background: var(--brand-soft); color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; transition: background .15s; }
 .agregar:hover { background: #e0e7ff; }
-.carrito { position: sticky; top: 76px; max-height: calc(100vh - 96px); display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-.carrito header { display: flex; justify-content: space-between; align-items: center; }
+/* Botón flotante abajo a la derecha; el carrito es un panel que entra desde la derecha */
+.boton-carrito { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 13px 20px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 8px 24px #4f46e566; cursor: pointer; animation: salto .35s ease-out; }
+.boton-carrito:hover { filter: brightness(1.1); }
+.boton-carrito .contador { background: #fff; color: var(--brand); }
+@keyframes salto { 40% { transform: scale(1.12); } }
+.catalogo { padding-bottom: 80px; } /* que el botón flotante no tape la última tarjeta */
+.carrito { position: fixed; inset: 0 0 0 auto; width: min(440px, 100vw); height: 100vh; max-height: 100vh; margin: 0; padding: 0; border: 0; background: var(--card); color: var(--text); box-shadow: -10px 0 40px #0f172a33; animation: entrar .2s ease-out; }
+.carrito-contenido { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.carrito::backdrop { background: #0f172a66; }
+@keyframes entrar { from { transform: translateX(100%); } }
+.carrito header { display: flex; align-items: center; gap: 12px; }
+.carrito header h2 { flex: 1; }
+.carrito .cerrar { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 16px; cursor: pointer; }
+.carrito .cerrar:hover { background: #e2e8f0; }
 .carrito h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
 .contador { background: var(--brand); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
 .vaciar { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
@@ -175,11 +186,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .total span { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 13px; color: var(--muted); }
 .total b { font-size: 26px; letter-spacing: -.02em; }
 
-@media (max-width: 900px) {
-  .catalogo { grid-template-columns: 1fr; }
-  .carrito { position: static; max-height: none; order: -1; }
-  .carrito.vacio { display: none; }
-}
 
 .ver-descuento { font-size: 12px; color: var(--muted); }
 .ver-descuento summary { cursor: pointer; width: fit-content; text-decoration: underline; }
