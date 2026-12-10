@@ -69,8 +69,9 @@ export default function Catalogo() {
       {error && <p className="error">Error: {error}</p>}
       <div className="grid">
         {productos.map(p => (
-          <article key={p.codigo} className="card">
-            <button className="card-img" onClick={() => setFicha(p)} aria-label={`Ver ficha de ${p.nombre}`}>
+          // Clic en cualquier parte de la tarjeta abre la ficha; el botón de la foto la abre con el teclado.
+          <article key={p.codigo} className="card" onClick={() => setFicha(p)}>
+            <button className="card-img" aria-label={`Ver ficha de ${p.nombre}`}>
               {p.imagen_url
                 ? <img src={p.imagen_url} alt="" loading="lazy" />
                 : <div className="sin-imagen">Sin imagen</div>}
@@ -81,17 +82,16 @@ export default function Catalogo() {
               <small>{p.codigo}</small>
               <h3>{p.nombre}</h3>
               <Etiquetas etiquetas={p.etiquetas} />
-              <button className="ver-ficha" onClick={() => setFicha(p)}>Ver ficha</button>
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>
               </div>
               {tieneDescuento(p) && (
-                <details className="ver-descuento">
+                <details className="ver-descuento" onClick={e => e.stopPropagation()}>
                   <summary>Ver descuento</summary>
                   <b>{dinero(p.precio_3)}</b>
                 </details>
               )}
-              <button className="agregar" onClick={() => setCarrito(c => cambiar(c, p, 1))}
+              <button className="agregar" onClick={e => { e.stopPropagation(); setCarrito(c => cambiar(c, p, 1)) }}
                 aria-label={`Agregar ${p.nombre} al carrito`}>+ Agregar</button>
             </div>
           </article>
