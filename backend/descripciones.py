@@ -2,8 +2,9 @@
 
 Uso:  python descripciones.py pendientes 100           -> muestra "codigo|nombre" de los próximos 100 sin descripción
       python descripciones.py subir archivo.json      -> sube {"codigo": "descripción", ...} (con - lee de la entrada)
+      python descripciones.py mejorar archivo.json    -> reemplaza solo descripciones generadas (las que tienen "• Qué es:")
 
-Nunca reemplaza una descripción que ya exista (por ejemplo, las escritas desde la app).
+Nunca reemplaza una descripción escrita a mano (por ejemplo, desde la app).
 """
 import json
 import os
@@ -22,7 +23,7 @@ def pendientes(cantidad):
     print("\n".join(f"{f['codigo']}|{f['nombre']}" for f in filas))
 
 
-def subir(archivo):
+def subir(archivo, mejorar=False):
     if archivo == "-":
         descripciones = json.load(sys.stdin)
     else:
@@ -31,12 +32,15 @@ def subir(archivo):
     ok = 0
     for codigo, texto in descripciones.items():
         # is_ null: si alguien escribió una descripción mientras tanto, no se pisa.
-        filas = (supabase.table("productos").update({"descripcion": texto.strip()})
-                 .eq("codigo", codigo).is_("descripcion", "null").execute().data)
+        q = supabase.table("productos").update({"descripcion": texto.strip()}).eq("codigo", codigo)
+        # Al mejorar solo se tocan las generadas, nunca las escritas a mano en la app.
+        q = q.like("descripcion", "%• Qué es:%") if mejorar else q.is_("descripcion", "null")
+        filas = q.execute().data
         ok += len(filas)
     print(f"Subidas {ok} de {len(descripciones)} descripciones.")
 
 
 if __name__ == "__main__":
     {"pendientes": lambda: pendientes(int(sys.argv[2])),
-     "subir": lambda: subir(sys.argv[2])}[sys.argv[1]]()
+     "subir": lambda: subir(sys.argv[2]),
+     "mejorar": lambda: subir(sys.argv[2], mejorar=True)}[sys.argv[1]]()
