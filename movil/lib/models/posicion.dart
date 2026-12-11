@@ -83,7 +83,7 @@ String? medida(String nombre) {
   final m = RegExp(r'(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.00)(?=[\s)]|$)')
       .firstMatch(nombre.toUpperCase());
   if (m == null) return null;
-  return m[1] == 'STD' ? 'STD · Estándar' : 'Medida ${m[1]}';
+  return m[1];
 }
 
 const _verdes = ['del', 'izq', 'sup', 'adm'];

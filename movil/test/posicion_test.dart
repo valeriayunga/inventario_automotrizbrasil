@@ -17,10 +17,8 @@ void main() {
     expect(posiciones('BOCIN MARTILLO DELANTERO/POSTERIOR VW17210'),
         ['del', 'post']);
     expect(posiciones('SELLO VALVULA ADMISION/ESCAPE VW17210'), ['adm', 'esc']);
-    expect(medida('CHAPA BANCADA 366 0.75 KS BRASIL/ALEMAN 77596630'),
-        'Medida 0.75');
-    expect(medida('RIN COMPRESOR 94MM STD MAHLE BRASIL A48030 (STD)'),
-        'STD · Estándar');
+    expect(medida('CHAPA BANCADA 366 0.75 KS BRASIL/ALEMAN 77596630'), '0.75');
+    expect(medida('RIN COMPRESOR 94MM STD MAHLE BRASIL A48030 (STD)'), 'STD');
     expect(medida('FIJADOR ROSCAS 0.20 FL. OZ. LOCTITE 487232'), isNull);
     expect(medida('JGO PIN BOCIN FRONTAL 31.75 VW 9/150 VANNUCCI VA011 STD137'),
         isNull);

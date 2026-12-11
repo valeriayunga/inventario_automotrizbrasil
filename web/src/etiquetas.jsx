@@ -36,6 +36,6 @@ export function Posicion({ nombre }) {
     {posiciones(nombre).map(k => (
       <span key={k} className={`posicion pos-${k}`}>{POSICIONES[k].flecha} {POSICIONES[k].texto}</span>
     ))}
-    {m && <span className="posicion pos-med">📏 {m}</span>}
+    {m && <span className="posicion pos-med" title={m === 'STD' ? 'Medida estándar' : `Medida ${m} (motor rectificado)`}>📏 {m}</span>}
   </>
 }

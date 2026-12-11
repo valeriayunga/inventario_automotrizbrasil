@@ -14,7 +14,7 @@ export const POSICIONES = {
 // Medida de motor: STD (estándar) o 0.10/0.25/0.50/0.75/1.00 mm (cigüeñal o cilindro rectificado). Igual que en posicion.dart.
 export function medida(nombre) {
   const m = nombre.toUpperCase().match(/(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.00)(?=[\s)]|$)/)
-  return m && (m[1] === 'STD' ? 'STD · Estándar' : `Medida ${m[1]}`)
+  return m && m[1]
 }
 
 const palabras = nombre => nombre.toUpperCase().split(/[\s/.,*-]+/).filter(Boolean)
