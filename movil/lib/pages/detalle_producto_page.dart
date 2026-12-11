@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:image_picker/image_picker.dart';
 import '../models/carrito.dart';
+import '../models/descripcion.dart';
 import '../models/filtros.dart';
 import '../models/posicion.dart';
 import '../models/producto.dart';
 import '../services/inventario_service.dart';
+import 'editar_descripcion_page.dart';
+import 'editar_fotos_page.dart';
 
 class DetalleProductoPage extends StatefulWidget {
   final Producto producto;
@@ -17,19 +19,11 @@ class DetalleProductoPage extends StatefulWidget {
 
 class _DetalleProductoPageState extends State<DetalleProductoPage> {
   final _service = InventarioService();
-  final _picker = ImagePicker();
-  late final _descController =
-      TextEditingController(text: widget.producto.descripcion ?? '');
 
   // Se actualiza al guardar; al volver atrás se entrega a la lista.
   late Producto _p = widget.producto;
-  // Al editar: fotos ya subidas (String con la URL) o nuevas sin subir (XFile).
-  // La primera es la portada (la que sale en la lista y en el catálogo web).
-  List<Object> _fotosEdit = [];
   int _pagina = 0; // foto que se está viendo en la ficha
   static const _maxFotos = 5;
-  bool _editando = false;
-  bool _guardando = false;
   bool _conDescuento = false;
 
   static const _texto = Color(0xDD000000); // casi negro, como en las tiendas
@@ -54,108 +48,15 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     }
   }
 
-  @override
-  void dispose() {
-    _descController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _seleccionarFoto(ImageSource origen) async {
-    final archivo = await _picker.pickImage(
-      source: origen,
-      maxWidth: 1024,
-      imageQuality: 75,
-    );
-    if (archivo == null || !mounted) return;
-    setState(() => _fotosEdit.add(archivo));
-  }
-
-  // Al tocar ＋: pregunta si la foto sale de la cámara o de la galería.
-  Future<void> _agregarFoto() async {
-    final origen = await showModalBottomSheet<ImageSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.camera_alt_outlined),
-            title: const Text('Tomar foto con la cámara'),
-            onTap: () => Navigator.pop(c, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Elegir de la galería'),
-            onTap: () => Navigator.pop(c, ImageSource.gallery),
-          ),
-        ]),
-      ),
-    );
-    if (origen != null) await _seleccionarFoto(origen);
-  }
-
-  void _empezarEdicion() => setState(() {
-        _fotosEdit = [..._p.todasLasFotos];
-        _editando = true;
-      });
-
-  Future<void> _quitarFoto(int i) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('¿Quitar esta foto?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Quitar')),
-        ],
-      ),
-    );
-    if (ok == true) setState(() => _fotosEdit.removeAt(i));
-  }
-
-  void _cancelar() => setState(() {
-        _editando = false;
-        _fotosEdit = [];
-        _descController.text = _p.descripcion ?? '';
-      });
-
-  Future<void> _guardarCambios() async {
-    setState(() => _guardando = true);
-
-    try {
-      // Se suben solo las nuevas, en orden; las que ya tenían URL quedan igual.
-      // shortcut: las fotos quitadas siguen en Storage (pesan ~60 KB); borrarlas si un día falta espacio.
-      final urls = <String>[];
-      for (final f in _fotosEdit) {
-        urls.add(f is XFile
-            ? await _service.subirImagenProducto(
-                codigo: _p.codigo, bytes: await f.readAsBytes())
-            : f as String);
-      }
-
-      final actualizado = await _service.actualizarDetalleProducto(
-        productoActual: _p,
-        nuevaDescripcion: _descController.text,
-        fotos: urls,
-      );
-
-      if (!mounted) return;
+  // Abre la pantalla de fotos o de descripción; si se guardó, la ficha se actualiza.
+  Future<void> _editar(Widget pantalla) async {
+    final editado = await Navigator.push<Producto>(
+        context, MaterialPageRoute(builder: (_) => pantalla));
+    if (editado != null && mounted) {
       setState(() {
-        _p = actualizado;
-        _fotosEdit = [];
+        _p = editado;
         _pagina = 0;
-        _editando = false;
-        _guardando = false;
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$e')),
-      );
     }
   }
 
@@ -226,173 +127,12 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     ]);
   }
 
-  // Editor: miniaturas con ✕ para quitar; tocar una la vuelve portada ★.
-  Widget _editorFotos() {
-    final marca = Theme.of(context).colorScheme.primary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        Text('Fotos (${_fotosEdit.length} de $_maxFotos)',
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final (i, f) in _fotosEdit.indexed)
-            GestureDetector(
-              onTap: _guardando
-                  ? null
-                  : () => setState(
-                      () => _fotosEdit.insert(0, _fotosEdit.removeAt(i))),
-              child: Stack(children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: i == 0 ? marca : Colors.grey.shade300,
-                        width: i == 0 ? 3 : 1),
-                  ),
-                  child: f is XFile
-                      ? FutureBuilder(
-                          future: f.readAsBytes(),
-                          builder: (_, snap) => snap.hasData
-                              ? Image.memory(snap.data!, fit: BoxFit.cover)
-                              : const Center(
-                                  child: CircularProgressIndicator()))
-                      : _imagenRed(f as String),
-                ),
-                if (i == 0)
-                  const Positioned(
-                      left: 4,
-                      top: 4,
-                      child: Icon(Icons.star, color: Colors.amber, size: 22)),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: IconButton(
-                    visualDensity: VisualDensity.compact,
-                    style:
-                        IconButton.styleFrom(backgroundColor: Colors.black54),
-                    icon:
-                        const Icon(Icons.close, color: Colors.white, size: 16),
-                    tooltip: 'Quitar foto',
-                    onPressed: _guardando ? null : () => _quitarFoto(i),
-                  ),
-                ),
-              ]),
-            ),
-          if (_fotosEdit.length < _maxFotos)
-            Material(
-              color: marca.withValues(alpha: 0.08),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(color: marca, width: 1.5),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: _guardando ? null : _agregarFoto,
-                child: SizedBox(
-                  width: 96,
-                  height: 96,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 4,
-                    children: [
-                      Icon(Icons.add_a_photo_outlined, color: marca, size: 30),
-                      Text('Agregar',
-                          style: TextStyle(
-                              color: marca, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ]),
-        if (_fotosEdit.length > 1)
-          Text('Toca una foto para hacerla portada ★',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-        if (_fotosEdit.length >= _maxFotos)
-          Text('Llegaste al máximo de $_maxFotos fotos.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-      ],
-    );
-  }
-
   Widget _titulo(String t) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 10),
         child: Text(t,
             style: const TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w600, color: _texto)),
       );
-
-  // Igual que en la web: las descripciones en lista ("Título" + "• Dato: valor" +
-  // "   ◦ detalle") se ven como tarjeta; las escritas a mano, como texto normal.
-  Widget _descripcion(String texto) {
-    final lineas = texto.split('\n');
-    if (!lineas.skip(1).any((l) => l.startsWith('• '))) {
-      return Text(texto,
-          style: const TextStyle(fontSize: 15, height: 1.5, color: _texto));
-    }
-    final datos = <(String, String, List<String>)>[];
-    for (final l in lineas.skip(1)) {
-      if (l.startsWith('• ')) {
-        final i = l.indexOf(':');
-        datos.add(i < 0
-            ? (l.substring(2), '', [])
-            : (l.substring(2, i), l.substring(i + 1).trim(), []));
-      } else if (l.trim().startsWith('◦') && datos.isNotEmpty) {
-        datos.last.$3.add(l.trim().substring(1).trim());
-      }
-    }
-    final marca = Theme.of(context).colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: marca.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
-        border: Border(left: BorderSide(color: marca, width: 5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(lineas.first,
-                style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w600, color: _texto)),
-          ),
-          for (final (k, v, sub) in datos)
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: k == 'Dato útil' ? Colors.yellow.shade100 : Colors.white,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(k,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: k == 'Dato útil'
-                              ? Colors.amber.shade900
-                              : marca)),
-                  if (v.isNotEmpty)
-                    Text(v, style: const TextStyle(height: 1.4, color: _texto)),
-                  for (final s in sub)
-                    Text('•  $s',
-                        style: const TextStyle(height: 1.4, color: _texto)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _stock() {
     final (icono, texto, color) = _p.stock <= 0
@@ -419,10 +159,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         if (_p.todasLasFotos.length < _maxFotos)
           Align(
             child: TextButton.icon(
-              onPressed: () {
-                _empezarEdicion();
-                _agregarFoto();
-              },
+              onPressed: () =>
+                  _editar(EditarFotosPage(producto: _p, abrirAgregar: true)),
               icon: const Icon(Icons.add_a_photo_outlined),
               label: Text(_p.todasLasFotos.isEmpty
                   ? 'Agregar foto'
@@ -531,48 +269,24 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             ),
           ),
         ],
-        _titulo('Descripción'),
+        Row(children: [
+          Expanded(child: _titulo('Descripción')),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: TextButton.icon(
+              onPressed: () => _editar(EditarDescripcionPage(producto: _p)),
+              icon: const Icon(Icons.edit_note),
+              label: Text(_p.descripcion == null ? 'Escribir' : 'Editar'),
+            ),
+          ),
+        ]),
         if (_p.descripcion != null)
-          _descripcion(_p.descripcion!)
+          tarjetaDescripcion(context, _p.descripcion!)
         else
-          Text('Sin descripción. Toca el lápiz de arriba para agregar una.',
+          Text('Sin descripción todavía.',
               style: TextStyle(
                   fontSize: 15, height: 1.5, color: Colors.grey.shade600)),
         const SizedBox(height: 24),
-      ];
-
-  List<Widget> _formulario() => [
-        _editorFotos(),
-        const SizedBox(height: 20),
-        TextField(
-          controller: _descController,
-          minLines: 4,
-          maxLines: null,
-          decoration: const InputDecoration(
-            labelText: 'Descripción / Aplicación / Ubicación',
-            hintText: 'Ej. Base motor posterior - Percha A2',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: _guardando ? null : _guardarCambios,
-            icon: _guardando
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-            label: Text(_guardando ? 'Guardando...' : 'Guardar cambios'),
-          ),
-        ),
-        TextButton(
-          onPressed: _guardando ? null : _cancelar,
-          child: const Text('Cancelar'),
-        ),
       ];
 
   @override
@@ -587,19 +301,31 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         backgroundColor: Colors.white,
         appBar: AppBar(
           backgroundColor: Colors.white,
-          title: Text(_editando ? 'Editar repuesto' : ''),
           actions: [
-            if (!_editando)
-              IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Editar descripción y fotos',
-                onPressed: _empezarEdicion,
-              ),
+            PopupMenuButton<Widget>(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Editar',
+              onSelected: _editar,
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: EditarFotosPage(producto: _p),
+                  child: const ListTile(
+                      leading: Icon(Icons.photo_library_outlined),
+                      title: Text('Editar fotos')),
+                ),
+                PopupMenuItem(
+                  value: EditarDescripcionPage(producto: _p),
+                  child: const ListTile(
+                      leading: Icon(Icons.edit_note),
+                      title: Text('Editar descripción')),
+                ),
+              ],
+            ),
           ],
         ),
         body: ListView(
           padding: const EdgeInsets.all(16),
-          children: _editando ? _formulario() : _ficha(),
+          children: _ficha(),
         ),
       ),
     );

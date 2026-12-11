@@ -10,8 +10,11 @@ void main() {
   test('carros para mostrar', () {
     expect(
         carrosDe([
-          'carro:Mercedes 1721', 'carro:Mercedes (todos)',
-          'carro:VW 17210', 'carro:VW (todos)', 'marca:Stahl',
+          'carro:Mercedes 1721',
+          'carro:Mercedes (todos)',
+          'carro:VW 17210',
+          'carro:VW (todos)',
+          'marca:Stahl',
         ]),
         ['Mercedes 1721', 'VW 17210']);
     expect(carrosDe(['carro:Mercedes (todos)']), ['Mercedes']);

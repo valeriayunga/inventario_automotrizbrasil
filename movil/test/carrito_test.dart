@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventario_app/models/carrito.dart';
 import 'package:inventario_app/models/producto.dart';
 
-Producto prod(String codigo, double p1, double p3) =>
-    Producto(codigo: codigo, nombre: codigo, stock: 1, precio1: p1, precio3: p3);
+Producto prod(String codigo, double p1, double p3) => Producto(
+    codigo: codigo, nombre: codigo, stock: 1, precio1: p1, precio3: p3);
 
 void main() {
   final filtro = prod('A1', 10, 8);
@@ -23,7 +23,8 @@ void main() {
     c = alternarDescuento(c, 'A1');
     expect(precio(c[0]), 8);
     c = alternarDescuento(c, 'B2');
-    expect(precio(c[1]), 3.5); // la bujía no tiene descuento: se queda el precio normal
+    expect(precio(c[1]),
+        3.5); // la bujía no tiene descuento: se queda el precio normal
     expect(total(c), 19.5);
     expect(unidades(c), 3);
   });
