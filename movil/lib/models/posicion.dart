@@ -10,6 +10,8 @@ const posicionesInfo = {
   'der': (re: r'^DERECH', texto: 'Derecho', flecha: '➡', opuesto: 'izq'),
   'sup': (re: r'^SUPE', texto: 'Superior', flecha: '⬆', opuesto: 'inf'),
   'inf': (re: r'^INFE', texto: 'Inferior', flecha: '⬇', opuesto: 'sup'),
+  'adm': (re: r'^ADMIS', texto: 'Admisión', flecha: '⤵', opuesto: 'esc'),
+  'esc': (re: r'^ESCAP', texto: 'Escape', flecha: '⤴', opuesto: 'adm'),
 };
 
 List<String> _palabras(String nombre) => nombre
@@ -76,15 +78,26 @@ Producto? elegirPar(Producto p, List<Producto> candidatos) {
 }
 
 // Etiquetas "⬆ Delantero" / "⬇ Posterior"...: verde azulado una, naranja su pareja (igual que la web).
+// Medida de motor: STD (estándar) o 0.10/0.25/0.50/0.75/1.00 mm. Igual que medida() en posicion.js.
+String? medida(String nombre) {
+  final m = RegExp(r'(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.00)(?=[\s)]|$)')
+      .firstMatch(nombre.toUpperCase());
+  if (m == null) return null;
+  return m[1] == 'STD' ? 'STD · Estándar' : 'Medida ${m[1]}';
+}
+
+const _verdes = ['del', 'izq', 'sup', 'adm'];
+
 Widget chipsPosicion(String nombre) {
   final ps = posiciones(nombre);
-  if (ps.isEmpty) return const SizedBox.shrink();
+  final med = medida(nombre);
+  if (ps.isEmpty && med == null) return const SizedBox.shrink();
   return Wrap(spacing: 4, runSpacing: 4, children: [
     for (final k in ps)
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: ['del', 'izq', 'sup'].contains(k)
+          color: _verdes.contains(k)
               ? const Color(0xFFCCFBF1)
               : const Color(0xFFFFEDD5),
           borderRadius: BorderRadius.circular(20),
@@ -93,9 +106,22 @@ Widget chipsPosicion(String nombre) {
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: ['del', 'izq', 'sup'].contains(k)
+                color: _verdes.contains(k)
                     ? const Color(0xFF115E59)
                     : const Color(0xFF9A3412))),
+      ),
+    if (med != null)
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEDE9FE),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text('📏 $med',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF5B21B6))),
       ),
   ]);
 }

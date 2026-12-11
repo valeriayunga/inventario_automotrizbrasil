@@ -7,6 +7,14 @@ export const POSICIONES = {
   der: { re: /^DERECH/, texto: 'Derecho', flecha: '➡', opuesto: 'izq' },
   sup: { re: /^SUPE/, texto: 'Superior', flecha: '⬆', opuesto: 'inf' },
   inf: { re: /^INFE/, texto: 'Inferior', flecha: '⬇', opuesto: 'sup' },
+  adm: { re: /^ADMIS/, texto: 'Admisión', flecha: '⤵', opuesto: 'esc' },
+  esc: { re: /^ESCAP/, texto: 'Escape', flecha: '⤴', opuesto: 'adm' },
+}
+
+// Medida de motor: STD (estándar) o 0.10/0.25/0.50/0.75/1.00 mm (cigüeñal o cilindro rectificado). Igual que en posicion.dart.
+export function medida(nombre) {
+  const m = nombre.toUpperCase().match(/(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.00)(?=[\s)]|$)/)
+  return m && (m[1] === 'STD' ? 'STD · Estándar' : `Medida ${m[1]}`)
 }
 
 const palabras = nombre => nombre.toUpperCase().split(/[\s/.,*-]+/).filter(Boolean)
