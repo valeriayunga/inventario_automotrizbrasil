@@ -6,6 +6,7 @@ create extension if not exists unaccent with schema extensions;
 create extension if not exists fuzzystrmatch with schema extensions;
 
 -- Cada palabra escrita debe estar en el nombre, igual o parecida (word_similarity >= 0.4).
+-- Menos las de relleno (de, del, para...), que se saltan.
 -- Números y palabras de menos de 4 letras van exactos: 1721 no debe traer 1712.
 -- Sin índice: con ~2.000 productos recorrer la tabla es instantáneo.
 -- Es security invoker (por defecto): respeta las reglas de politicas.sql.
@@ -21,6 +22,8 @@ as $$
      or not exists (
        select 1 from regexp_split_to_table(unaccent(trim(q)), '\s+') t
        where t <> ''
+         -- Palabras de relleno que nadie pone en el nombre: "camisa del motor" = "camisa motor".
+         and lower(t) not in ('de', 'del', 'la', 'el', 'los', 'las', 'lo', 'para', 'con', 'y', 'e', 'o', 'en', 'a', 'al', 'por', 'un', 'una')
          and p.nombre not ilike '%' || t || '%'
          and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
      )
