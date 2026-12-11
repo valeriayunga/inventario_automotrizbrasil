@@ -10,6 +10,8 @@ class Producto {
   final List<String> etiquetas;
   // Fotos además de la portada (imagenUrl); hasta 4 (supabase/fotos.sql).
   final List<String> fotos;
+  // Código de barras del Excel (supabase/cbarras.sql); algunos no tienen.
+  final String? cbarras;
 
   Producto({
     required this.codigo,
@@ -21,6 +23,7 @@ class Producto {
     this.imagenUrl,
     this.etiquetas = const [],
     this.fotos = const [],
+    this.cbarras,
   });
 
   // Portada primero y después las demás: lo que se ve en la ficha.
@@ -42,6 +45,7 @@ class Producto {
       imagenUrl: (imgCruda != null && imgCruda.isNotEmpty) ? imgCruda : null,
       etiquetas: List<String>.from(map['etiquetas'] ?? const []),
       fotos: List<String>.from(map['fotos'] ?? const []),
+      cbarras: map['cbarras'] as String?,
     );
   }
   Producto copyWith({
@@ -67,6 +71,7 @@ class Producto {
       imagenUrl: limpiarImagen ? null : (imagenUrl ?? this.imagenUrl),
       etiquetas: etiquetas,
       fotos: fotos ?? this.fotos,
+      cbarras: cbarras,
     );
   }
 }

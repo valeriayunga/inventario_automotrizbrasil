@@ -16,7 +16,7 @@ def limpiar_texto(val):
     return re.sub(r"[\x00-\x1f\x7f-\x9f]", "", str(val)).strip()
 
 # 2. Leer y filtrar el archivo sucio
-df = pd.read_excel("inventario.xls", header=0, engine="xlrd", dtype={"carticulo": str})
+df = pd.read_excel("inventario.xls", header=0, engine="xlrd", dtype={"carticulo": str, "cbarras": str})
 
 columnas = {
     "carticulo": "codigo",
@@ -24,7 +24,8 @@ columnas = {
     "existencia": "stock",
     "promedio": "costo_promedio",
     "precioci1": "precio_1",
-    "precioci3": "precio_3"
+    "precioci3": "precio_3",
+    "cbarras": "cbarras"
 }
 df_limpio = df[list(columnas.keys())].rename(columns=columnas)
 
@@ -36,6 +37,8 @@ df_limpio["stock"] = df_limpio["stock"].fillna(0).astype(int)
 df_limpio["costo_promedio"] = df_limpio["costo_promedio"].fillna(0.0).astype(float).round(4)
 df_limpio["precio_1"] = df_limpio["precio_1"].fillna(0.0).astype(float).round(2)
 df_limpio["precio_3"] = df_limpio["precio_3"].fillna(0.0).astype(float).round(2)
+# Código de barras: vacío = None (algunos productos no tienen).
+df_limpio["cbarras"] = df_limpio["cbarras"].apply(lambda v: limpiar_texto(v) or None)
 
 # 4. Evitar códigos duplicados
 df_limpio = df_limpio.groupby(["codigo"], as_index=False).agg({
@@ -43,8 +46,12 @@ df_limpio = df_limpio.groupby(["codigo"], as_index=False).agg({
     "stock": "sum",
     "costo_promedio": "first",
     "precio_1": "first",
-    "precio_3": "first"
+    "precio_3": "first",
+    "cbarras": "first"
 })
+
+# Sin código de barras va None (pandas deja NaN, que no se puede mandar).
+df_limpio["cbarras"] = df_limpio["cbarras"].astype(object).where(df_limpio["cbarras"].notna(), None)
 
 # 5. Subir directo a Supabase en lotes de 500
 registros = df_limpio.to_dict(orient="records")

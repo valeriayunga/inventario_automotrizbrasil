@@ -168,7 +168,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             ),
           ),
         const SizedBox(height: 12),
-        Text('Cód. ${_p.codigo}',
+        Text(
+            'Cód. ${_p.codigo}${_p.cbarras == null ? '' : '  ·  Barras ${_p.cbarras}'}',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
         const SizedBox(height: 6),
         chipsPosicion(_p.nombre),

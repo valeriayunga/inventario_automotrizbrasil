@@ -73,7 +73,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado }) {
             </button>
           </div>
           <div className="ficha-info">
-            <small>Cód. {p.codigo}</small>
+            <small>Cód. {p.codigo}{p.cbarras && <> · Barras {p.cbarras}</>}</small>
             <div className="etiquetas"><Posicion nombre={p.nombre} /></div>
             <h2>{p.nombre}</h2>
             <Etiquetas etiquetas={p.etiquetas} />

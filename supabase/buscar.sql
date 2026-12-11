@@ -17,6 +17,7 @@ as $$
   select p.*
   from public.productos p
   where p.codigo ilike '%' || trim(q) || '%'
+     or p.cbarras ilike '%' || trim(q) || '%' -- código de barras (cbarras.sql)
      or not exists (
        select 1 from regexp_split_to_table(unaccent(trim(q)), '\s+') t
        where t <> ''
@@ -24,7 +25,9 @@ as $$
          and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
      )
   order by
-    -- 1. Código exacto, aunque falten los ceros de adelante (2442 = 02442).
+    -- 1. Código de barras exacto (la máquina lo escribe completo) o código exacto,
+    --    aunque falten los ceros de adelante (2442 = 02442).
+    p.cbarras ilike trim(q) desc,
     ltrim(p.codigo, '0') ilike ltrim(trim(q), '0') desc,
     p.codigo ilike '%' || trim(q) || '%' desc,
     -- 2. Menos letras cambiadas primero: cruzeta está a 1 de CRUCETA y a 3 de CRUZ.
