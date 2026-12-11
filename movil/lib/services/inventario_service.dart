@@ -6,9 +6,41 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/producto.dart';
 
 class InventarioService {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  // Cotizaciones (supabase/cotizaciones.sql), la más nueva primero.
+  Future<List<Map<String, dynamic>>> cotizaciones() =>
+      _db.from('cotizaciones').select().order('fecha', ascending: false);
+
+  Future<void> guardarCotizacion(Map<String, Object> fila) =>
+      _db.from('cotizaciones').insert(fila);
+
+  Future<void> borrarCotizacion(int id) =>
+      _db.from('cotizaciones').delete().eq('id', id);
+
+  // Clientes ya usados en cotizaciones y fiados, para no escribir el mismo de dos formas.
+  Future<List<String>> clientes() async {
+    final r = await Future.wait([
+      _db.from('cotizaciones').select('cliente'),
+      _db.from('fiados').select('cliente'),
+    ]);
+    return {
+      for (final l in r)
+        for (final x in l) x['cliente'] as String
+    }.toList()
+      ..sort();
+  }
+
   String get _urlBase => dotenv.env['SUPABASE_URL']!;
   String get _anonKey => dotenv.env['SUPABASE_ANON_KEY']!;
   // Token del usuario con sesión: las reglas de Supabase solo dejan pasar a usuarios logueados.
+  // Al abrir la app la sesión guardada puede estar vencida (dura 1 hora) y Supabase la
+  // renueva en segundo plano; sin esperar, la primera búsqueda fallaba con "JWT expired".
+  Future<void> _sesionVigente() async {
+    final auth = Supabase.instance.client.auth;
+    if (auth.currentSession?.isExpired ?? false) await auth.refreshSession();
+  }
+
   String get _token =>
       Supabase.instance.client.auth.currentSession?.accessToken ?? _anonKey;
 
@@ -21,6 +53,7 @@ class InventarioService {
 
   // Listas de filtros por grupo ('carro', 'sistema', 'tipo'...), de supabase/filtros.sql.
   Future<Map<String, List<String>>> cargarFiltros() async {
+    await _sesionVigente();
     final uri = Uri.parse('$_urlBase/rest/v1/filtros')
         .replace(queryParameters: {'select': 'grupo,nombre', 'order': 'orden'});
     final res = await http.get(uri, headers: {
@@ -40,6 +73,7 @@ class InventarioService {
   // etiquetas: las elegidas en los filtros ('carro:Scania'...), se cumplen todas a la vez.
   Future<List<Producto>> buscarProductos(String query,
       {List<String> etiquetas = const []}) async {
+    await _sesionVigente();
     final textoBusqueda = query.trim();
 
     final params = <String, String>{
@@ -83,6 +117,7 @@ class InventarioService {
 
   // Cuenta sin descargar los productos: Supabase devuelve el total en Content-Range.
   Future<int> contarProductos([Map<String, String> filtro = const {}]) async {
+    await _sesionVigente();
     final uri = Uri.parse('$_urlBase/rest/v1/productos')
         .replace(queryParameters: {'select': 'codigo', ...filtro});
     final res = await http.head(uri, headers: {
@@ -101,6 +136,7 @@ class InventarioService {
     required String codigo,
     required Uint8List bytes,
   }) async {
+    await _sesionVigente();
     // Cada foto con su propio nombre ({codigo}/{hora}.jpg): una nueva ya no reemplaza a otra.
     final version = DateTime.now().millisecondsSinceEpoch;
     final rutaArchivo = '$codigo/$version.jpg';
@@ -128,6 +164,7 @@ class InventarioService {
     String? nuevaDescripcion,
     required List<String> fotos, // portada primero; vacía = sin foto
   }) async {
+    await _sesionVigente();
     final descLimpia = nuevaDescripcion?.trim();
     final valorDesc =
         (descLimpia != null && descLimpia.isNotEmpty) ? descLimpia : null;

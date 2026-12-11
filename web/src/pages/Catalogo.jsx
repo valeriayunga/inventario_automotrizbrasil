@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLUMNAS, supabase } from '../supabase'
-import { alternarDescuento, cambiar, dinero, precio, tieneDescuento, total } from '../carrito'
+import { aCotizacion, alternarDescuento, cambiar, clientes, dinero, precio, tieneDescuento, total } from '../carrito'
 import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
 
@@ -108,7 +108,7 @@ export default function Catalogo() {
   )
 }
 
-// Solo para ver precios y total: no factura ni guarda nada en Supabase.
+// No factura ni toca el stock; solo se puede guardar como cotización para un cliente.
 function Carrito({ carrito, setCarrito }) {
   const unidades = carrito.reduce((s, i) => s + i.cant, 0)
   const [copiado, setCopiado] = useState(null)
@@ -166,9 +166,36 @@ function Carrito({ carrito, setCarrito }) {
           ))}
         </ul>}
       <div className="total"><span>Total</span><b>{dinero(total(carrito))}</b></div>
+      {carrito.length > 0 && <GuardarCotizacion carrito={carrito} />}
       </div>
     </dialog>
     </>
+  )
+}
+
+function GuardarCotizacion({ carrito }) {
+  const [nombres, setNombres] = useState([])
+  const [estado, setEstado] = useState(null) // null | 'guardando' | 'ok' | mensaje de error
+  useEffect(() => { clientes(supabase).then(setNombres) }, [])
+
+  async function guardar(e) {
+    e.preventDefault()
+    setEstado('guardando')
+    const { error } = await supabase.from('cotizaciones').insert(aCotizacion(e.target.cliente.value, carrito))
+    setEstado(error ? error.message : 'ok')
+    if (!error) e.target.reset()
+  }
+
+  return (
+    <form className="guardar-cotizacion" onSubmit={guardar}>
+      <label>Cliente
+        <input name="cliente" list="clientes-cot" required placeholder="Taller Don Luis" autoComplete="off" onChange={() => setEstado(null)} />
+      </label>
+      <datalist id="clientes-cot">{nombres.map(c => <option key={c} value={c} />)}</datalist>
+      <button className="mas" disabled={estado === 'guardando'}>{estado === 'guardando' ? 'Guardando…' : '🧾 Guardar cotización'}</button>
+      {estado === 'ok' && <p className="nota">✓ Guardada. La ves en la pestaña Cotizaciones.</p>}
+      {estado && estado !== 'ok' && estado !== 'guardando' && <p className="nota error">Error: {estado}</p>}
+    </form>
   )
 }
 

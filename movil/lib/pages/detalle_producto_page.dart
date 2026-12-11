@@ -70,6 +70,29 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     setState(() => _fotosEdit.add(archivo));
   }
 
+  // Al tocar ＋: pregunta si la foto sale de la cámara o de la galería.
+  Future<void> _agregarFoto() async {
+    final origen = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.camera_alt_outlined),
+            title: const Text('Tomar foto con la cámara'),
+            onTap: () => Navigator.pop(c, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Elegir de la galería'),
+            onTap: () => Navigator.pop(c, ImageSource.gallery),
+          ),
+        ]),
+      ),
+    );
+    if (origen != null) await _seleccionarFoto(origen);
+  }
+
   void _empezarEdicion() => setState(() {
         _fotosEdit = [..._p.todasLasFotos];
         _editando = true;
@@ -260,35 +283,37 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 ),
               ]),
             ),
+          if (_fotosEdit.length < _maxFotos)
+            Material(
+              color: marca.withValues(alpha: 0.08),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: marca, width: 1.5),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _guardando ? null : _agregarFoto,
+                child: SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 4,
+                    children: [
+                      Icon(Icons.add_a_photo_outlined, color: marca, size: 30),
+                      Text('Agregar',
+                          style: TextStyle(
+                              color: marca, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ]),
         if (_fotosEdit.length > 1)
           Text('Toca una foto para hacerla portada ★',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-        if (_fotosEdit.length < _maxFotos)
-          Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _guardando
-                      ? null
-                      : () => _seleccionarFoto(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Cámara'),
-                ),
-              ),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _guardando
-                      ? null
-                      : () => _seleccionarFoto(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Galería'),
-                ),
-              ),
-            ],
-          )
-        else
+        if (_fotosEdit.length >= _maxFotos)
           Text('Llegaste al máximo de $_maxFotos fotos.',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
       ],
@@ -391,6 +416,19 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
 
   List<Widget> _ficha() => [
         _foto(),
+        if (_p.todasLasFotos.length < _maxFotos)
+          Align(
+            child: TextButton.icon(
+              onPressed: () {
+                _empezarEdicion();
+                _agregarFoto();
+              },
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(_p.todasLasFotos.isEmpty
+                  ? 'Agregar foto'
+                  : 'Agregar más fotos'),
+            ),
+          ),
         const SizedBox(height: 12),
         Text('Cód. ${_p.codigo}',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),

@@ -32,4 +32,13 @@ void main() {
     final c = cambiar([], filtro, 1, descuento: true);
     expect(precio(c.single), 8);
   });
+
+  test('la cotización guarda el precio usado y el total', () {
+    final c = cambiar(cambiar([], filtro, 2, descuento: true), bujia, 3);
+    final f = aCotizacion('  Taller Luis ', c);
+    expect(f['cliente'], 'Taller Luis');
+    expect(f['total'], 26.5);
+    expect((f['items'] as List).first,
+        {'codigo': 'A1', 'nombre': 'A1', 'cant': 2, 'precio': 8.0});
+  });
 }

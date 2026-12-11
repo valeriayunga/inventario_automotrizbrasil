@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'producto.dart';
 
-// Igual que web/src/carrito.js: solo para ver precios y total, no guarda nada en Supabase.
+// Igual que web/src/carrito.js: no toca el stock; solo se puede guardar como cotización.
 class ItemCarrito {
   final Producto producto;
   final int cant;
@@ -48,3 +48,18 @@ double total(List<ItemCarrito> c) =>
     c.fold(0, (s, i) => s + precio(i) * i.cant);
 
 int unidades(List<ItemCarrito> c) => c.fold(0, (s, i) => s + i.cant);
+
+// Fila para la tabla cotizaciones (supabase/cotizaciones.sql), igual que aCotizacion() de la web.
+Map<String, Object> aCotizacion(String cliente, List<ItemCarrito> c) => {
+      'cliente': cliente.trim(),
+      'items': [
+        for (final i in c)
+          {
+            'codigo': i.producto.codigo,
+            'nombre': i.producto.nombre,
+            'cant': i.cant,
+            'precio': precio(i),
+          }
+      ],
+      'total': (total(c) * 100).round() / 100,
+    };

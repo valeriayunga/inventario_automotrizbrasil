@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/carrito.dart';
+import '../services/inventario_service.dart';
+import 'cotizaciones_page.dart';
 
 class CarritoPage extends StatelessWidget {
   const CarritoPage({super.key});
@@ -13,6 +15,57 @@ class CarritoPage extends StatelessWidget {
     );
   }
 
+  // Pide el cliente (sugiere los que ya existen) y guarda el carrito como cotización.
+  Future<void> _guardarCotizacion(
+      BuildContext context, List<ItemCarrito> items) async {
+    final service = InventarioService();
+    final nombres = await service.clientes().catchError((_) => <String>[]);
+    if (!context.mounted) return;
+    var cliente = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Guardar cotización'),
+        content: Autocomplete<String>(
+          optionsBuilder: (v) => nombres.where(
+              (n) => n.toLowerCase().contains(v.text.toLowerCase().trim())),
+          onSelected: (n) => cliente = n,
+          fieldViewBuilder: (_, controller, foco, __) => TextField(
+            controller: controller,
+            focusNode: foco,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+                labelText: 'Cliente', hintText: 'Taller Don Luis'),
+            onChanged: (t) => cliente = t,
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: const Text('Guardar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final aviso = ScaffoldMessenger.of(context);
+    if (cliente.trim().isEmpty) {
+      aviso.showSnackBar(
+          const SnackBar(content: Text('Escribe el nombre del cliente.')));
+      return;
+    }
+    try {
+      await service.guardarCotizacion(aCotizacion(cliente, items));
+      aviso.showSnackBar(SnackBar(
+          content: Text('Cotización de ${cliente.trim()} guardada ✓')));
+    } catch (e) {
+      aviso.showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
@@ -21,6 +74,12 @@ class CarritoPage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Carrito'),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.receipt_long_outlined),
+              tooltip: 'Ver cotizaciones',
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const CotizacionesPage())),
+            ),
             if (items.isNotEmpty)
               TextButton(
                 onPressed: () => carrito.value = [],
@@ -109,14 +168,28 @@ class CarritoPage extends StatelessWidget {
             : Container(
                 padding: const EdgeInsets.all(16),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
                   children: [
-                    const Text('Total', style: TextStyle(fontSize: 18)),
-                    const Spacer(),
-                    Text(
-                      '\$${total(items).toStringAsFixed(2)}',
-                      style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.bold),
+                    Row(
+                      children: [
+                        const Text('Total', style: TextStyle(fontSize: 18)),
+                        const Spacer(),
+                        Text(
+                          '\$${total(items).toStringAsFixed(2)}',
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _guardarCotizacion(context, items),
+                        icon: const Icon(Icons.receipt_long),
+                        label: const Text('Guardar cotización'),
+                      ),
                     ),
                   ],
                 ),

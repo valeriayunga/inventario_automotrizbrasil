@@ -14,7 +14,10 @@ List<String> carrosDe(List<String> etiquetas) {
   final r = [
     for (final c in deGrupo(etiquetas, 'carro')) c.replaceAll(' (todos)', ''),
   ];
-  return [for (final c in r) if (!r.any((o) => o.startsWith('$c '))) c];
+  return [
+    for (final c in r)
+      if (!r.any((o) => o.startsWith('$c '))) c
+  ];
 }
 
 // Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.

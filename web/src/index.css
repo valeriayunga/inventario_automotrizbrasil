@@ -216,3 +216,15 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .pagar-todo .mas { margin: 0; background: #059669; }
 .pagar-todo .mas:hover { background: #047857; }
 @media (max-width: 700px) { .anotar { grid-template-columns: 1fr 1fr; } }
+
+/* Guardar cotización (al pie del carrito) y página Cotizaciones */
+.guardar-cotizacion { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
+.guardar-cotizacion label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.guardar-cotizacion input { padding: 9px 12px; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 9px; }
+.guardar-cotizacion .mas { margin: 0; }
+.guardar-cotizacion .nota { flex-basis: 100%; margin: 0; font-size: 13px; color: #166534; }
+.guardar-cotizacion .nota.error { color: #991b1b; }
+.cotizacion { padding: 12px 18px; border-top: 1px solid var(--line); }
+.cotizacion header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.cotizacion header span { flex: 1; color: var(--muted); font-size: 13px; }
+.cotizacion .borrar { border: 0; background: none; color: #991b1b; cursor: pointer; font: inherit; font-size: 13px; }

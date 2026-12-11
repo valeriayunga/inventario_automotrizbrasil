@@ -23,3 +23,16 @@ export const tieneDescuento = i => i.precio_3 > 0
 export const precio = i => i.descuento && tieneDescuento(i) ? i.precio_3 : i.precio_1
 
 export const total = carrito => carrito.reduce((s, i) => s + precio(i) * i.cant, 0)
+
+// Fila para la tabla cotizaciones (supabase/cotizaciones.sql): guarda el precio que se usó, con o sin descuento.
+export const aCotizacion = (cliente, carrito) => ({
+  cliente: cliente.trim(),
+  items: carrito.map(i => ({ codigo: i.codigo, nombre: i.nombre, cant: i.cant, precio: precio(i) })),
+  total: Math.round(total(carrito) * 100) / 100,
+})
+
+// Nombres de clientes ya usados en cotizaciones y fiados, para no escribir el mismo de dos formas.
+export async function clientes(supabase) {
+  const [c, f] = await Promise.all([supabase.from('cotizaciones').select('cliente'), supabase.from('fiados').select('cliente')])
+  return [...new Set([...(c.data ?? []), ...(f.data ?? [])].map(x => x.cliente))].sort()
+}
