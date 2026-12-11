@@ -4,3 +4,4 @@ supabase
 python-dotenv
 ddgs
 pillow
+openpyxl

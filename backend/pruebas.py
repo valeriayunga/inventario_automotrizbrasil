@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 import re
 import pandas as pd
@@ -16,7 +17,9 @@ def limpiar_texto(val):
     return re.sub(r"[\x00-\x1f\x7f-\x9f]", "", str(val)).strip()
 
 # 2. Leer y filtrar el archivo sucio
-df = pd.read_excel("inventario.xls", header=0, engine="xlrd", dtype={"carticulo": str, "cbarras": str})
+# Uso: python pruebas.py inventario2.xls  (sin nombre usa inventario.xls). Sirve .xls o .xlsx.
+archivo = sys.argv[1] if len(sys.argv) > 1 else "inventario.xls"
+df = pd.read_excel(archivo, header=0, dtype={"carticulo": str, "cbarras": str})
 
 columnas = {
     "carticulo": "codigo",
