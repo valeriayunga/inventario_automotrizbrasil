@@ -76,6 +76,10 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado }) {
             <small>Cód. {p.codigo}{p.cbarras && <> · Barras {p.cbarras}</>}</small>
             <div className="etiquetas"><Posicion nombre={p.nombre} /></div>
             <h2>{p.nombre}</h2>
+            <div className="copiar-fila">
+              <Copiar texto={p.codigo} que="código" />
+              <Copiar texto={p.nombre} que="nombre" />
+            </div>
             <Etiquetas etiquetas={p.etiquetas} />
             {descuento && <s className="precio-antes">{dinero(p.precio_1)}</s>}
             <div className="precio-grande">
@@ -111,6 +115,17 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado }) {
       </div>
     </dialog>
   )
+}
+
+// Copia al portapapeles (para pegar con Ctrl+V en la facturación o en WhatsApp).
+function Copiar({ texto, que }) {
+  const [listo, setListo] = useState(false)
+  async function copiar() {
+    await navigator.clipboard.writeText(texto)
+    setListo(true)
+    setTimeout(() => setListo(false), 1500)
+  }
+  return <button className="copiar" onClick={copiar}>{listo ? '✓ Copiado' : `📋 Copiar ${que}`}</button>
 }
 
 // Las descripciones en lista se muestran como tarjeta; las escritas a mano, tal cual.
