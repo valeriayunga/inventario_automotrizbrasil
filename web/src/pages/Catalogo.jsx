@@ -103,6 +103,7 @@ export default function Catalogo() {
     </section>
     <Carrito carrito={carrito} setCarrito={setCarrito} />
     {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha}
+      onEditado={nuevo => { setFicha(nuevo); setProductos(ps => ps.map(x => x.codigo === nuevo.codigo ? nuevo : x)) }}
       onAgregar={descuento => setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
     </div>
   )

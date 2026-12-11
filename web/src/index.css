@@ -228,3 +228,37 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cotizacion header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
 .cotizacion header span { flex: 1; color: var(--muted); font-size: 13px; }
 .cotizacion .borrar { border: 0; background: none; color: #991b1b; cursor: pointer; font: inherit; font-size: 13px; }
+
+/* Editar fotos y descripción dentro de la ficha */
+.editar-boton { align-self: flex-start; margin-top: 10px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.editar-boton:hover { border-color: var(--brand); color: var(--brand); }
+.ficha h3.con-boton { display: flex; align-items: center; gap: 12px; }
+.ficha h3.con-boton .editar-boton { margin: 0; font-weight: 400; }
+.editar { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.editar h3 { display: flex; align-items: center; gap: 12px; margin: 0 40px 4px 0; }
+.editar h3 small { color: var(--muted); font-weight: 400; font-size: 14px; }
+.editar .nota { margin: 0; color: var(--muted); font-size: 14px; }
+.editar-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.editar-fotos > div { position: relative; aspect-ratio: 1; }
+.editar-fotos .foto { width: 100%; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #f8fafc; cursor: pointer; }
+.editar-fotos .portada .foto { border: 3px solid var(--brand); }
+.editar-fotos img { width: 100%; height: 100%; object-fit: cover; }
+.etiqueta-portada { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; }
+.editar-fotos .quitar { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #000a; color: #fff; cursor: pointer; }
+.agregar-foto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 1; border: 2px dashed var(--brand); border-radius: 10px; background: var(--brand-soft); color: var(--brand); font-weight: 600; cursor: pointer; }
+.agregar-foto span { font-size: 30px; }
+.agregar-foto input { display: none; }
+.caja { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 9px; background: #fff; resize: vertical; }
+.caja:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px #4f46e51f; }
+.caja.titulo { font-size: 18px; font-weight: 600; }
+.editar-dato { padding: 6px 12px 12px; border-left: 4px solid var(--brand); border-radius: 10px; background: var(--brand-soft); }
+.editar-dato.dato-util { border-left-color: #b45309; background: #fef9c3; }
+.editar-dato-cabeza { display: flex; align-items: center; justify-content: space-between; color: var(--brand); }
+.editar-dato.dato-util .editar-dato-cabeza { color: #92400e; }
+.editar-dato-cabeza button { border: 0; background: none; font-size: 15px; cursor: pointer; color: #64748b; }
+.agregar-dato { align-self: flex-start; padding: 9px 12px; font: inherit; border: 1px dashed var(--brand); border-radius: 9px; background: #fff; color: var(--brand); cursor: pointer; }
+.vista-previa { padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; }
+.editar-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.editar-pie .error { flex-basis: 100%; margin: 0; }
+.editar-pie .ficha-agregar { margin: 0; padding: 11px 22px; }
+.editar-pie .cancelar { padding: 11px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; cursor: pointer; }

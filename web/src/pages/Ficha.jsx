@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { dinero, tieneDescuento } from '../carrito'
 import { Etiquetas, Posicion } from '../etiquetas'
+import { leerDescripcion } from '../descripcion'
+import { EditarDescripcion, EditarFotos } from './EditarFicha'
 import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
 import { COLUMNAS, supabase } from '../supabase'
 
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
-export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
+export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado }) {
   const ref = useRef(null)
   const [descuento, setDescuento] = useState(false)
   const [agregado, setAgregado] = useState(false)
   // Portada primero y después las demás (supabase/fotos.sql); se elige cuál ver en grande.
   const fotos = [p.imagen_url, ...(p.fotos ?? [])].filter(Boolean)
   const [vista, setVista] = useState(0)
+  const [editando, setEditando] = useState(null) // null | 'fotos' | 'descripcion'
+
+  // Al guardar se avisa al catálogo (que actualiza la tarjeta); al cancelar llega null.
+  function alTerminar(nuevo) {
+    if (nuevo) { onEditado(nuevo); setVista(0) }
+    setEditando(null)
+  }
 
   useEffect(() => { ref.current.showModal() }, [])
 
@@ -40,6 +49,9 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
       onClick={e => e.target === ref.current && ref.current.close()}>
       <div className="ficha-contenido">
         <button className="cerrar" onClick={() => ref.current.close()} aria-label="Cerrar ficha">✕</button>
+        {editando === 'fotos' && <EditarFotos p={p} onListo={alTerminar} />}
+        {editando === 'descripcion' && <EditarDescripcion p={p} onListo={alTerminar} />}
+        {!editando && <>
         <div className="ficha-arriba">
           <div>
             {fotos.length
@@ -56,6 +68,9 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
                 ))}
               </div>
             )}
+            <button className="editar-boton" onClick={() => setEditando('fotos')}>
+              📷 {fotos.length ? 'Editar o agregar fotos' : 'Agregar fotos'}
+            </button>
           </div>
           <div className="ficha-info">
             <small>Cód. {p.codigo}</small>
@@ -86,32 +101,27 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar }) {
             )}
           </div>
         </div>
-        <h3>Descripción</h3>
+        <h3 className="con-boton">Descripción
+          <button className="editar-boton" onClick={() => setEditando('descripcion')}>✏️ {p.descripcion ? 'Editar' : 'Escribir'}</button>
+        </h3>
         {p.descripcion
           ? <Descripcion texto={p.descripcion} />
-          : <p className="ficha-desc vacia">Sin descripción. Se puede agregar desde el celular.</p>}
+          : <p className="ficha-desc vacia">Sin descripción todavía.</p>}
+        </>}
       </div>
     </dialog>
   )
 }
 
-// Las descripciones en lista ("Título" + "• Dato: valor" + "   ◦ detalle") se muestran como tarjeta;
-// las escritas a mano en el celular se muestran tal cual.
-function Descripcion({ texto }) {
-  const [titulo, ...lineas] = texto.split('\n')
-  if (!lineas.some(l => l.startsWith('• '))) return <p className="ficha-desc">{texto}</p>
-  const datos = []
-  for (const l of lineas) {
-    if (l.startsWith('• ')) {
-      const [k, ...v] = l.slice(2).split(':')
-      datos.push({ k, v: v.join(':').trim(), sub: [] })
-    } else if (l.trim().startsWith('◦') && datos.length) datos.at(-1).sub.push(l.trim().slice(1).trim())
-  }
+// Las descripciones en lista se muestran como tarjeta; las escritas a mano, tal cual.
+export function Descripcion({ texto }) {
+  const d = leerDescripcion(texto)
+  if (!d) return <p className="ficha-desc">{texto}</p>
   return (
     <div className="ficha-desc tarjeta">
-      <h4>{titulo}</h4>
+      <h4>{d.titulo}</h4>
       <dl>
-        {datos.map(({ k, v, sub }, i) => (
+        {d.datos.map(({ clave: k, valor: v, sub }, i) => (
           <div key={i} className={k === 'Dato útil' ? 'dato-util' : undefined}>
             <dt>{k}</dt>
             <dd>
