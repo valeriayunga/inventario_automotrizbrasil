@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aCotizacion, agregarLinea, totalLineas, alternarDescuento, cambiar, precio, total } from './carrito.js'
+import { aCotizacion, agregarItem, conDescuento, totalItems, alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -35,14 +35,19 @@ test('la cotización guarda el precio usado (con descuento) y el total', () => {
   const c = cambiar(cambiar([], filtro, 2, true), { codigo: 'B2', nombre: 'Rin', precio_1: 1.1, precio_3: 0 }, 3)
   assert.deepEqual(aCotizacion('  Taller Luis ', c), {
     cliente: 'Taller Luis',
-    items: [{ codigo: 'A1', nombre: 'Filtro', cant: 2, precio: 4 }, { codigo: 'B2', nombre: 'Rin', cant: 3, precio: 1.1 }],
+    items: [{ codigo: 'A1', nombre: 'Filtro', cant: 2, precio: 4, descuento: true }, { codigo: 'B2', nombre: 'Rin', cant: 3, precio: 1.1, descuento: false }],
     total: 11.3,
   })
 })
 
 test('fiado: repetir un repuesto suma 1 y el total multiplica cantidad por precio', () => {
-  let l = agregarLinea([], filtro)
-  l = agregarLinea(agregarLinea(l, bujia), filtro)
-  assert.deepEqual(l.map(x => [x.codigo, x.cantidad]), [['A1', 2], ['B2', 1]])
-  assert.equal(totalLineas(l), 2 * filtro.precio_1 + bujia.precio_1)
+  let l = agregarItem([], filtro)
+  l = agregarItem(agregarItem(l, bujia), filtro)
+  assert.deepEqual(l.map(x => [x.codigo, x.cant]), [['A1', 2], ['B2', 1]])
+  assert.equal(totalItems(l), 2 * filtro.precio_1 + bujia.precio_1)
+  assert.equal(agregarItem([], filtro, true)[0].precio, filtro.precio_3)
+  assert.equal(agregarItem([], bujia, true)[0].precio, bujia.precio_1) // sin precio 3 se queda el normal
+  const conD = conDescuento(l[0], filtro, true)
+  assert.deepEqual([conD.precio, conD.descuento, conD.cant], [filtro.precio_3, true, 2])
+  assert.equal(conDescuento(conD, filtro, false).precio, filtro.precio_1)
 })

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import { agregarLinea, dinero, totalLineas } from './carrito'
+import { agregarItem, dinero, totalItems } from './carrito'
 import ElegirCliente from './ElegirCliente'
+import VerCatalogo from './VerCatalogo'
 
 const hoy = () => new Date().toLocaleDateString('en-CA') // AAAA-MM-DD en la hora local
 
@@ -28,8 +29,8 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
     return () => { vigente = false; clearTimeout(espera) }
   }, [q])
 
-  function agregar(p) {
-    setLineas(l => agregarLinea(l, p))
+  function agregar(p, descuento = false) {
+    setLineas(l => agregarItem(l, p, descuento))
     setQ('')
     setResultados([])
     setError(null)
@@ -44,12 +45,13 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
     if (p) agregar(p)
   }
 
-  const cambiar = (i, campo, valor) => setLineas(l => l.map((x, j) => j === i ? { ...x, [campo]: valor } : x))
+  // Solo la cantidad se puede cambiar; el precio es el del producto.
+  const cambiarCant = (i, cant) => setLineas(l => l.map((x, j) => j === i ? { ...x, cant } : x))
 
   async function guardar() {
     if (!cliente) return setError('Primero elige el cliente.')
     if (!lineas.length) return setError('Agrega al menos un repuesto.')
-    if (lineas.some(l => !(Number.isInteger(l.cantidad) && l.cantidad > 0) || !(l.precio >= 0))) return setError('Revisa las cantidades y los precios.')
+    if (lineas.some(l => !(Number.isInteger(l.cant) && l.cant > 0))) return setError('Revisa las cantidades.')
     setGuardando(true)
     // Hoy: la hora exacta. Otro día: el mediodía de ese día, para que no cambie de fecha por la zona horaria.
     const cuando = fecha === hoy() ? {} : { fecha: new Date(`${fecha}T12:00`).toISOString() }
@@ -74,8 +76,11 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
       </div>
 
       <div className="pedido-buscar">
+        <div className="pedido-buscar-fila">
         <input type="search" value={q} onChange={e => setQ(e.target.value)} onKeyDown={alPresionar}
           placeholder="🔍 Agregar repuesto: nombre, código o código de barras…" autoComplete="off" />
+          <VerCatalogo alAgregar={agregar} />
+        </div>
         {resultados.length > 0 && (
           <div className="pedido-resultados">
             {resultados.map(p => (
@@ -95,9 +100,9 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
             <tr key={l.codigo}>
               <td><code>{l.codigo}</code></td>
               <td>{l.nombre}</td>
-              <td><input type="number" min="1" step="1" value={l.cantidad} onChange={e => cambiar(i, 'cantidad', Number(e.target.value))} /></td>
-              <td><input type="number" min="0" step="0.01" value={l.precio} onChange={e => cambiar(i, 'precio', Number(e.target.value))} /></td>
-              <td><b>{dinero(l.cantidad * l.precio)}</b></td>
+              <td><input type="number" min="1" step="1" value={l.cant} onChange={e => cambiarCant(i, Number(e.target.value))} /></td>
+              <td>{dinero(l.precio)}</td>
+              <td><b>{dinero(l.cant * l.precio)}</b></td>
               <td><button type="button" className="quitar" onClick={() => setLineas(ls => ls.filter((_, j) => j !== i))} aria-label={`Quitar ${l.codigo}`}>✕</button></td>
             </tr>
           ))}
@@ -106,7 +111,7 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
 
       <div className="pedido-pie">
         {error && <p className="nota error">{error}</p>}
-        <span>Total <b>{dinero(totalLineas(lineas))}</b></span>
+        <span>Total <b>{dinero(totalItems(lineas))}</b></span>
         <button type="button" className="mas" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : boton}</button>
       </div>
     </section>

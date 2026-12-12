@@ -207,7 +207,17 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .pedido-cabecera { display: grid; grid-template-columns: 160px 1fr auto; gap: 12px; align-items: start; }
 .tipo-pago { padding: 9px 12px; border-radius: 9px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 14px; font-weight: 600; }
 .pedido-buscar { position: relative; }
-.pedido-buscar input { width: 100%; }
+.pedido-buscar-fila { display: flex; gap: 8px; }
+.pedido-buscar-fila input { flex: 1; }
+.ver-catalogo { padding: 0 14px; border: 1px solid #c7d2fe; border-radius: 9px; background: var(--brand-soft); color: var(--brand); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ver-catalogo:hover { background: #e0e7ff; }
+.catalogo-dialogo { width: 96vw; max-width: 1300px; height: 92vh; max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--bg); color: var(--text); box-shadow: 0 20px 60px #0f172a40; }
+.catalogo-dialogo::backdrop { background: #0f172a80; }
+.catalogo-dialogo > header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+.catalogo-dialogo > header h2 { margin: 0; font-size: 18px; }
+.catalogo-dialogo > header span { flex: 1; color: #047857; font-size: 14px; font-weight: 600; }
+.catalogo-dialogo > header .mas { margin: 0; }
+.catalogo-dialogo .catalogo { padding: 16px 18px; }
 .pedido-resultados { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px #0f172a26; overflow: hidden; }
 .pedido-resultados button { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border: 0; border-top: 1px solid #f1f5f9; background: none; font: inherit; font-size: 14px; color: inherit; text-align: left; cursor: pointer; }
 .pedido-resultados button:hover, .pedido-resultados button:focus-visible { background: var(--brand-soft); outline: none; }
@@ -217,7 +227,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .pedido-lineas td { padding: 8px 10px; border-top: 1px solid #f1f5f9; }
 .pedido-lineas input { width: 90px; padding: 6px 8px; }
 .pedido-lineas .vacio { padding: 18px 10px; text-align: center; color: var(--muted); }
-.pedido-lineas .quitar { border: 0; background: none; color: #991b1b; font-size: 15px; cursor: pointer; }
+.pedido-lineas .quitar, .cotizacion .quitar { border: 0; background: none; color: #991b1b; font-size: 15px; cursor: pointer; }
 .pedido-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pedido-pie span { font-size: 15px; color: var(--muted); }
 .pedido-pie b { font-size: 20px; color: var(--text); }
@@ -312,3 +322,17 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cliente-opcion { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .cliente-opcion:hover, .cliente-opcion:focus-visible { border-color: var(--brand); background: var(--brand-soft); outline: none; }
 .anotar-cliente .elegir-cliente, .anotar-cliente .cliente-elegido { flex: none; }
+
+/* Catálogo dentro de una cotización: tarjetas y ficha más pequeñas */
+.catalogo-dialogo .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.catalogo-dialogo .card-body { padding: 8px 10px 10px; }
+.catalogo-dialogo .card-body h3 { font-size: 12.5px; }
+.catalogo-dialogo .card-img img, .catalogo-dialogo .sin-imagen { aspect-ratio: 4 / 3; }
+.catalogo-dialogo .agregar { font-size: 12px; line-height: 1.25; }
+.catalogo-dialogo .ficha { width: min(680px, 94vw); }
+.catalogo-dialogo .ficha-contenido { padding: 18px; }
+.catalogo-dialogo .ficha-arriba { gap: 16px; }
+.catalogo-dialogo .ficha-foto { max-height: 260px; }
+.cotizacion .cantidad { display: inline-flex; gap: 6px; }
+.cotizacion .cantidad button:disabled { opacity: .4; cursor: default; }
+.con-descuento { display: inline-flex; align-items: center; gap: 6px; color: #059669; font-weight: 600; cursor: pointer; }

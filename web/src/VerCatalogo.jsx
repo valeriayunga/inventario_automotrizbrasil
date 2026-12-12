@@ -1,0 +1,28 @@
+import { useRef, useState } from 'react'
+import Catalogo from './pages/Catalogo'
+
+// Botón que abre el catálogo completo (tarjetas más pequeñas, filtros, ficha) en una ventana grande.
+// Al tocar "Agregar" llama a alAgregar(producto, descuento) y la ventana se cierra.
+export default function VerCatalogo({ alAgregar, texto = '📚 Ver catálogo', textoAgregar = 'Agregar' }) {
+  const ref = useRef()
+  const [abierto, setAbierto] = useState(false) // el catálogo solo carga mientras la ventana está abierta
+
+  function agregar(p, descuento) {
+    alAgregar(p, descuento)
+    ref.current.close()
+  }
+
+  return (
+    <>
+      <button type="button" className="ver-catalogo" onClick={() => { setAbierto(true); ref.current.showModal() }}>{texto}</button>
+      <dialog ref={ref} className="catalogo-dialogo" onClose={() => setAbierto(false)}>
+        <header>
+          <h2>📚 Catálogo</h2>
+          <span>Toca “{textoAgregar}” en el repuesto que quieras</span>
+          <button type="button" className="mas" onClick={() => ref.current.close()}>Cerrar</button>
+        </header>
+        {abierto && <Catalogo alAgregar={agregar} textoAgregar={textoAgregar} />}
+      </dialog>
+    </>
+  )
+}

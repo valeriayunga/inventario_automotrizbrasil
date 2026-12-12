@@ -36,7 +36,7 @@ export default function PorCobrar() {
   useEffect(() => { cargar() }, [])
 
   async function fiar(cuando, cliente, lineas) {
-    const { error } = await supabase.from('fiados').insert(lineas.map(l => ({ ...cuando, cliente: cliente.nombre, codigo: l.codigo, cantidad: l.cantidad, precio: l.precio })))
+    const { error } = await supabase.from('fiados').insert(lineas.map(l => ({ ...cuando, cliente: cliente.nombre, codigo: l.codigo, cantidad: l.cant, precio: l.precio })))
     if (error) return error.message
     cargar()
     return null

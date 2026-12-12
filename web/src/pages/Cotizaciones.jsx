@@ -1,20 +1,27 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { dinero, totalLineas } from '../carrito'
-import Pedido from '../Pedido'
+import { agregarItem, conDescuento, dinero, tieneDescuento, totalItems } from '../carrito'
+import VerCatalogo from '../VerCatalogo'
 
 const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
-// Cotizaciones (supabase/cotizaciones.sql): se arman aquí o desde el carrito, y se ven agrupadas por cliente.
+// Cotizaciones (supabase/cotizaciones.sql): se arman en el carrito del Catálogo y aquí se ven por cliente.
+// Se puede cambiar la cantidad, el descuento, quitar repuestos o agregar más desde el catálogo.
+// El precio es siempre el del producto (precio 1, o precio 3 con descuento).
 export default function Cotizaciones() {
   const [lista, setLista] = useState(null)
   const [buscar, setBuscar] = useState('')
   const [error, setError] = useState(null)
+  const [precios, setPrecios] = useState({}) // precios actuales de los productos, para el descuento
 
   async function cargar() {
     const { data, error } = await supabase.from('cotizaciones').select('*').order('fecha', { ascending: false })
     if (error) return setError(error.message)
     setLista(data)
+    const codigos = [...new Set(data.flatMap(c => c.items.map(i => i.codigo)))]
+    if (!codigos.length) return
+    const p = await supabase.from('productos').select('codigo,precio_1,precio_3').in('codigo', codigos)
+    setPrecios(Object.fromEntries((p.data ?? []).map(x => [x.codigo, x])))
   }
   useEffect(() => { cargar() }, [])
 
@@ -25,16 +32,11 @@ export default function Cotizaciones() {
     cargar()
   }
 
-  async function guardar(cuando, cliente, lineas) {
-    const { error } = await supabase.from('cotizaciones').insert({
-      ...cuando,
-      cliente: cliente.nombre,
-      items: lineas.map(l => ({ codigo: l.codigo, nombre: l.nombre, cant: l.cantidad, precio: l.precio })),
-      total: Math.round(totalLineas(lineas) * 100) / 100,
-    })
-    if (error) return error.message
-    cargar()
-    return null
+  // Guarda los repuestos nuevos de una cotización (y su total) y la actualiza en la lista.
+  async function cambiarItems(c, items) {
+    const { data, error } = await supabase.from('cotizaciones').update({ items, total: totalItems(items) }).eq('id', c.id).select().single()
+    if (error) return setError(error.message)
+    setLista(l => l.map(x => x.id === c.id ? data : x))
   }
 
   if (!lista) return error ? <p className="error">Error: {error}</p> : <p className="aviso">Cargando…</p>
@@ -48,9 +50,8 @@ export default function Cotizaciones() {
     <>
       <h2>Cotizaciones</h2>
       {error && <p className="error">Error: {error}</p>}
-      <Pedido titulo="🧾 Nueva cotización" boton="Guardar cotización" guardar={guardar} />
       <input className="buscador" style={{ marginBottom: 16 }} type="search" placeholder="Buscar cliente…" value={buscar} onChange={e => setBuscar(e.target.value)} />
-      {lista.length === 0 && <p className="aviso">Todavía no hay cotizaciones. Arma una arriba, o desde el carrito del Catálogo.</p>}
+      {lista.length === 0 && <p className="aviso">Todavía no hay cotizaciones. Arma el carrito en el Catálogo y toca “Guardar cotización”.</p>}
       {Object.entries(porCliente).map(([cliente, cots]) => (
         <details key={cliente} className="tabla">
           <summary className="deudor">
@@ -63,13 +64,32 @@ export default function Cotizaciones() {
                 <b>{fecha(c.fecha)}</b>
                 <span>{c.items.length} repuestos</span>
                 <b>{dinero(c.total)}</b>
+                <VerCatalogo texto="➕ Agregar repuestos" textoAgregar={`Agregar a la cotización de ${c.cliente}`}
+                  alAgregar={(p, descuento) => {
+                    setPrecios(ps => ({ ...ps, [p.codigo]: p }))
+                    cambiarItems(c, agregarItem(c.items, p, descuento))
+                  }} />
                 <button className="borrar" onClick={() => borrar(c)}>Borrar</button>
               </header>
               <div className="scroll"><table>
-                <thead><tr><th>Código</th><th>Repuesto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
+                <thead><tr><th>Código</th><th>Repuesto</th><th>Cant.</th><th>Descuento</th><th>Precio</th><th>Subtotal</th><th></th></tr></thead>
                 <tbody>
                   {c.items.map(i => (
-                    <tr key={i.codigo}><td>{i.codigo}</td><td>{i.nombre}</td><td>{i.cant}</td><td>{dinero(i.precio)}</td><td><b>{dinero(i.precio * i.cant)}</b></td></tr>
+                    <tr key={i.codigo}><td>{i.codigo}</td><td>{i.nombre}</td>
+                      <td><span className="cantidad">
+                        <button aria-label="Uno menos" disabled={i.cant <= 1} onClick={() => cambiarItems(c, c.items.map(x => x === i ? { ...x, cant: x.cant - 1 } : x))}>−</button>
+                        <b>{i.cant}</b>
+                        <button aria-label="Uno más" onClick={() => cambiarItems(c, c.items.map(x => x === i ? { ...x, cant: x.cant + 1 } : x))}>+</button>
+                      </span></td>
+                      <td>{precios[i.codigo] && tieneDescuento(precios[i.codigo])
+                        ? <label className="con-descuento"><input type="checkbox" checked={Boolean(i.descuento)}
+                            onChange={e => cambiarItems(c, c.items.map(x => x === i ? conDescuento(x, precios[i.codigo], e.target.checked) : x))} /> Sí</label>
+                        : <small>—</small>}</td>
+                      <td>{dinero(i.precio)}</td><td><b>{dinero(i.precio * i.cant)}</b></td>
+                      <td>{c.items.length > 1 && (
+                        <button className="quitar" aria-label={`Quitar ${i.codigo}`} title="Quitar de la cotización"
+                          onClick={() => confirm(`¿Quitar ${i.nombre} de la cotización?`) && cambiarItems(c, c.items.filter(x => x.codigo !== i.codigo))}>✕</button>
+                      )}</td></tr>
                   ))}
                 </tbody>
               </table></div>

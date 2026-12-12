@@ -17,10 +17,14 @@ alter table public.cotizaciones enable row level security;
 drop policy if exists "leer con sesion" on public.cotizaciones;
 drop policy if exists "guardar con sesion" on public.cotizaciones;
 drop policy if exists "borrar con sesion" on public.cotizaciones;
+drop policy if exists "editar con sesion" on public.cotizaciones;
 create policy "leer con sesion" on public.cotizaciones for select to authenticated using (true);
 create policy "guardar con sesion" on public.cotizaciones for insert to authenticated with check (true);
 create policy "borrar con sesion" on public.cotizaciones for delete to authenticated using (true);
+-- Editar: quitar o agregar repuestos (la web recalcula el total). Cliente y fecha no se cambian.
+create policy "editar con sesion" on public.cotizaciones for update to authenticated using (true) with check (true);
 
 revoke all on public.cotizaciones from anon, authenticated;
 grant select, insert, delete on public.cotizaciones to authenticated;
+grant update (items, total) on public.cotizaciones to authenticated;
 grant all on public.cotizaciones to service_role;

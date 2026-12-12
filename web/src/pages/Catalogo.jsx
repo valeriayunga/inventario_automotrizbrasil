@@ -8,7 +8,9 @@ import ElegirCliente from '../ElegirCliente'
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
 
-export default function Catalogo() {
+// alAgregar: cuando se abre desde una cotización o fiado (VerCatalogo.jsx), "Agregar" manda el repuesto
+// allá en vez de al carrito, y el carrito no se muestra. textoAgregar: lo que dice ese botón.
+export default function Catalogo({ alAgregar, textoAgregar }) {
   const [texto, setTexto] = useState('')
   const [productos, setProductos] = useState([])
   const [hayMas, setHayMas] = useState(false)
@@ -92,8 +94,8 @@ export default function Catalogo() {
                   <b>{dinero(p.precio_3)}</b>
                 </details>
               )}
-              <button className="agregar" onClick={e => { e.stopPropagation(); setCarrito(c => cambiar(c, p, 1)) }}
-                aria-label={`Agregar ${p.nombre} al carrito`}>+ Agregar</button>
+              <button className="agregar" onClick={e => { e.stopPropagation(); alAgregar ? alAgregar(p) : setCarrito(c => cambiar(c, p, 1)) }}
+                aria-label={`Agregar ${p.nombre} al carrito`}>{textoAgregar ? `+ ${textoAgregar}` : '+ Agregar'}</button>
             </div>
           </article>
         ))}
@@ -102,10 +104,11 @@ export default function Catalogo() {
       {cargando && <p className="aviso">Cargando…</p>}
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
-    <Carrito carrito={carrito} setCarrito={setCarrito} />
+    {!alAgregar && <Carrito carrito={carrito} setCarrito={setCarrito} />}
     {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha}
       onEditado={nuevo => { setFicha(nuevo); setProductos(ps => ps.map(x => x.codigo === nuevo.codigo ? nuevo : x)) }}
-      onAgregar={descuento => setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
+      textoAgregar={textoAgregar && `➕ ${textoAgregar}`}
+      onAgregar={descuento => alAgregar ? alAgregar(ficha, descuento) : setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
     </div>
   )
 }
