@@ -336,3 +336,40 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cotizacion .cantidad { display: inline-flex; gap: 6px; }
 .cotizacion .cantidad button:disabled { opacity: .4; cursor: default; }
 .con-descuento { display: inline-flex; align-items: center; gap: 6px; color: #059669; font-weight: 600; cursor: pointer; }
+
+/* Cotización en PDF (DocumentoCotizacion.jsx) */
+.whatsapp { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+.whatsapp:hover { background: #dcfce7; }
+.cotizacion header .ver-catalogo { padding: 6px 12px; font-size: 13px; }
+.documento-fondo { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: #e2e8f0; }
+.documento-barra { position: sticky; top: 0; display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+.documento-barra span { flex: 1; color: var(--muted); font-size: 14px; }
+.documento-barra .mas { margin: 0; }
+.documento-barra .cerrar { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 16px; cursor: pointer; }
+.documento { width: min(210mm, 100%); min-height: 297mm; margin: 24px auto; padding: 18mm 16mm; background: #fff; color: #0f172a; box-shadow: 0 10px 40px #0f172a26; font-size: 13px; }
+.documento header { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 3px solid var(--brand); }
+.documento h1 { margin: 0 0 4px; font-size: 24px; color: var(--brand); letter-spacing: .02em; }
+.documento header p { margin: 2px 0; color: #475569; }
+.documento-titulo { text-align: right; }
+.documento-titulo h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: .08em; }
+.documento-cliente { display: flex; flex-direction: column; gap: 3px; margin: 20px 0; padding: 12px 16px; border-radius: 10px; background: #f1f5f9; }
+.documento-cliente small { color: #64748b; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.documento-cliente b { font-size: 16px; }
+.documento-cliente span { color: #475569; }
+.documento table { width: 100%; border-collapse: collapse; }
+.documento th { padding: 8px 10px; background: var(--brand); color: #fff; text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.documento td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+.documento tbody tr:nth-child(even) td { background: #f8fafc; }
+.documento th:nth-child(n+3), .documento td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+.documento em { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #dcfce7; color: #15803d; font-size: 11px; font-style: normal; font-weight: 600; }
+.documento-total { display: flex; justify-content: flex-end; align-items: baseline; gap: 18px; margin-top: 16px; padding: 12px 16px; border-top: 2px solid #0f172a; }
+.documento-total span { font-weight: 700; letter-spacing: .08em; }
+.documento-total b { font-size: 24px; }
+.documento footer { margin-top: 40px; color: #64748b; font-size: 12px; text-align: center; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body:has(.documento-fondo) > #root, .documento-barra { display: none !important; }
+  .documento-fondo { position: static; overflow: visible; background: #fff; }
+  .documento { margin: 0; box-shadow: none; min-height: auto; }
+  .documento th, .documento tbody tr:nth-child(even) td, .documento-cliente, .documento em { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

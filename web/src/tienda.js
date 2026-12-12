@@ -1,0 +1,17 @@
+// Datos de la tienda para el encabezado de la cotización en PDF.
+// Llena lo que falte entre las comillas; lo que quede vacío no se muestra.
+export const TIENDA = {
+  nombre: 'AUTOMOTRIZ BRASIL',
+  ciudad: 'Loja',
+  direccion: '',
+  telefono: '',
+  ruc: '',
+}
+
+// Enlace de WhatsApp con el mensaje listo. Celulares de Ecuador (09…) van con el número;
+// si no hay celular, WhatsApp deja elegir el contacto.
+export function enlaceWhatsapp(telefono, texto) {
+  const n = (telefono ?? '').replace(/\D/g, '')
+  const cel = /^09\d{8}$/.test(n) ? '593' + n.slice(1) : /^5939\d{8}$/.test(n) ? n : ''
+  return `https://wa.me/${cel}?text=${encodeURIComponent(texto)}`
+}

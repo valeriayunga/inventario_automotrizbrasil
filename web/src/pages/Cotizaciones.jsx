@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { agregarItem, conDescuento, dinero, tieneDescuento, totalItems } from '../carrito'
 import VerCatalogo from '../VerCatalogo'
+import DocumentoCotizacion from '../DocumentoCotizacion'
+import { enlaceWhatsapp } from '../tienda'
 
 const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -13,6 +15,7 @@ export default function Cotizaciones() {
   const [buscar, setBuscar] = useState('')
   const [error, setError] = useState(null)
   const [precios, setPrecios] = useState({}) // precios actuales de los productos, para el descuento
+  const [documento, setDocumento] = useState(null) // { c, cliente } abierto como PDF
 
   async function cargar() {
     const { data, error } = await supabase.from('cotizaciones').select('*').order('fecha', { ascending: false })
@@ -24,6 +27,22 @@ export default function Cotizaciones() {
     setPrecios(Object.fromEntries((p.data ?? []).map(x => [x.codigo, x])))
   }
   useEffect(() => { cargar() }, [])
+
+  // Datos del cliente (cédula, ciudad, teléfono) de la tabla clientes, por su nombre.
+  async function datosCliente(nombre) {
+    const { data } = await supabase.from('clientes').select('ruc,ciudad,telefono').eq('nombre', nombre).limit(1)
+    return data?.[0] ?? null
+  }
+
+  async function verPdf(c) {
+    setDocumento({ c, cliente: await datosCliente(c.cliente) })
+  }
+
+  async function whatsapp(c) {
+    const cli = await datosCliente(c.cliente)
+    const texto = `Hola ${c.cliente}, le saluda Automotriz Brasil. Le envío su cotización N° ${c.id} por ${dinero(c.total)}.`
+    window.open(enlaceWhatsapp(cli?.telefono, texto), '_blank', 'noopener')
+  }
 
   async function borrar(c) {
     if (!confirm(`¿Borrar la cotización de ${c.cliente} del ${fecha(c.fecha)} (${dinero(c.total)})?`)) return
@@ -69,6 +88,8 @@ export default function Cotizaciones() {
                     setPrecios(ps => ({ ...ps, [p.codigo]: p }))
                     cambiarItems(c, agregarItem(c.items, p, descuento))
                   }} />
+                <button className="ver-catalogo" onClick={() => verPdf(c)}>📄 Ver PDF</button>
+                <button className="ver-catalogo whatsapp" onClick={() => whatsapp(c)}>💬 WhatsApp</button>
                 <button className="borrar" onClick={() => borrar(c)}>Borrar</button>
               </header>
               <div className="scroll"><table>
@@ -97,6 +118,7 @@ export default function Cotizaciones() {
           ))}
         </details>
       ))}
+      {documento && <DocumentoCotizacion c={documento.c} cliente={documento.cliente} onCerrar={() => setDocumento(null)} />}
     </>
   )
 }

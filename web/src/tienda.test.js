@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { enlaceWhatsapp } from './tienda.js'
+
+test('WhatsApp: celular de Ecuador con 593; fijo o vacío deja elegir contacto', () => {
+  assert.equal(enlaceWhatsapp('099 179-7714', 'Hola'), 'https://wa.me/593991797714?text=Hola')
+  assert.equal(enlaceWhatsapp('593991797714', 'a b'), 'https://wa.me/593991797714?text=a%20b')
+  assert.equal(enlaceWhatsapp('2676463', 'Hola'), 'https://wa.me/?text=Hola')
+  assert.equal(enlaceWhatsapp(null, 'Hola'), 'https://wa.me/?text=Hola')
+})
