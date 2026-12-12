@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { Stock } from './Catalogo.jsx'
+import Cargando from '../Cargando'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -30,7 +31,7 @@ export default function Dashboard() {
   }, [])
 
   if (error) return <p className="error">Error: {error}</p>
-  if (!productos) return <p className="aviso">Cargando…</p>
+  if (!productos) return <Cargando />
 
   const conStock = productos.filter(p => p.stock > 0)
   const valor = p => p.stock * p.costo_promedio

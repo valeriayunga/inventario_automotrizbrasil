@@ -4,6 +4,7 @@ import { agregarItem, conDescuento, dinero, tieneDescuento, totalItems } from '.
 import VerCatalogo from '../VerCatalogo'
 import DocumentoCotizacion from '../DocumentoCotizacion'
 import { enlaceWhatsapp } from '../tienda'
+import Cargando from '../Cargando'
 
 const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -58,7 +59,7 @@ export default function Cotizaciones() {
     setLista(l => l.map(x => x.id === c.id ? data : x))
   }
 
-  if (!lista) return error ? <p className="error">Error: {error}</p> : <p className="aviso">Cargando…</p>
+  if (!lista) return error ? <p className="error">Error: {error}</p> : <Cargando />
 
   const q = buscar.trim().toLowerCase()
   const visibles = lista.filter(c => c.cliente.toLowerCase().includes(q))

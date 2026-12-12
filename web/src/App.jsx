@@ -6,6 +6,7 @@ import Login from './pages/Login.jsx'
 import { supabase } from './supabase'
 import PorCobrar from './pages/PorCobrar.jsx'
 import Cotizaciones from './pages/Cotizaciones.jsx'
+import Cargando from './Cargando'
 
 // Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
 const paginas = [
@@ -25,7 +26,7 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  if (sesion === undefined) return null
+  if (sesion === undefined) return <Cargando />
   if (!sesion) return <Login />
 
   return (

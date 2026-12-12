@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { dinero } from '../carrito'
 import Pedido from '../Pedido'
 import { Kpi } from './Dashboard.jsx'
+import Cargando from '../Cargando'
 
 const fecha = f => new Date(f).toLocaleDateString('es')
 const dias = f => Math.floor((Date.now() - new Date(f)) / 86400000)
@@ -48,7 +49,7 @@ export default function PorCobrar() {
     cargar()
   }
 
-  if (!deudas) return error ? <p className="error">Error: {error}</p> : <p className="aviso">Cargando…</p>
+  if (!deudas) return error ? <p className="error">Error: {error}</p> : <Cargando />
 
   const total = deudas.reduce((s, d) => s + Number(d.debe), 0)
   const masAntigua = deudas.length ? Math.max(...deudas.map(d => dias(d.desde))) : 0

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { clientes } from './carrito'
 import { supabase } from './supabase'
+import Cargando from './Cargando'
 
 const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
@@ -34,7 +35,7 @@ export default function ElegirCliente({ valor, alElegir }) {
           <input type="search" autoFocus placeholder="Escribe el nombre o la cédula…" value={q} onChange={e => setQ(e.target.value)} />
           <div className="clientes-lista">
             {error && <p className="nota error">No se pudo cargar los clientes: {error}</p>}
-            {!error && !lista && <p className="nota">Cargando clientes…</p>}
+            {!error && !lista && <Cargando texto="Cargando clientes…" />}
             {lista && t.length < 2 && <p className="nota">Escribe al menos 2 letras o números.</p>}
             {lista && t.length >= 2 && vistos.length === 0 && <p className="nota">No hay clientes con “{q}”.</p>}
             {vistos.map(c => (

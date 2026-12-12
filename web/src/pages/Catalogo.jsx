@@ -4,6 +4,7 @@ import { aCotizacion, alternarDescuento, cambiar, dinero, precio, tieneDescuento
 import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
 import ElegirCliente from '../ElegirCliente'
+import Cargando from '../Cargando'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -101,7 +102,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
         ))}
       </div>
       {!cargando && productos.length === 0 && !error && <p className="aviso">No se encontraron repuestos.</p>}
-      {cargando && <p className="aviso">Cargando…</p>}
+      {cargando && <Cargando />}
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
     {!alAgregar && <Carrito carrito={carrito} setCarrito={setCarrito} />}
