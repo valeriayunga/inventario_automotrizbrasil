@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLUMNAS, supabase } from '../supabase'
-import { aCotizacion, alternarDescuento, cambiar, clientes, dinero, elegirCliente, precio, tieneDescuento, total } from '../carrito'
+import { aCotizacion, alternarDescuento, cambiar, dinero, precio, tieneDescuento, total } from '../carrito'
 import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
+import ElegirCliente from '../ElegirCliente'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -175,26 +176,21 @@ function Carrito({ carrito, setCarrito }) {
 }
 
 function GuardarCotizacion({ carrito }) {
-  const [lista, setLista] = useState([])
+  const [cliente, setCliente] = useState(null)
   const [estado, setEstado] = useState(null) // null | 'guardando' | 'ok' | mensaje de error
-  useEffect(() => { clientes(supabase).then(setLista, e => setEstado(e.message)) }, [])
 
   async function guardar(e) {
     e.preventDefault()
-    const c = elegirCliente(lista, e.target.cliente.value)
-    if (!c) return setEstado('Elige un cliente de la lista (por nombre o cédula).')
+    if (!cliente) return setEstado('Primero elige el cliente.')
     setEstado('guardando')
-    const { error } = await supabase.from('cotizaciones').insert(aCotizacion(c.nombre, carrito))
+    const { error } = await supabase.from('cotizaciones').insert(aCotizacion(cliente.nombre, carrito))
     setEstado(error ? error.message : 'ok')
-    if (!error) e.target.reset()
+    if (!error) setCliente(null)
   }
 
   return (
     <form className="guardar-cotizacion" onSubmit={guardar}>
-      <label>Cliente
-        <input name="cliente" list="clientes-cot" required placeholder="Nombre o cédula" autoComplete="off" onChange={() => setEstado(null)} />
-      </label>
-      <datalist id="clientes-cot">{lista.map(c => <option key={c.ruc} value={c.nombre} label={[c.ruc, c.ciudad].filter(Boolean).join(' · ')} />)}</datalist>
+      <ElegirCliente valor={cliente} alElegir={c => { setCliente(c); setEstado(null) }} />
       <button className="mas" disabled={estado === 'guardando'}>{estado === 'guardando' ? 'Guardando…' : '🧾 Guardar cotización'}</button>
       {estado === 'ok' && <p className="nota">✓ Guardada. La ves en la pestaña Cotizaciones.</p>}
       {estado && estado !== 'ok' && estado !== 'guardando' && <p className="nota error">{estado}</p>}

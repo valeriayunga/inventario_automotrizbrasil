@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aCotizacion, elegirCliente, alternarDescuento, cambiar, precio, total } from './carrito.js'
+import { aCotizacion, alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -38,11 +38,4 @@ test('la cotización guarda el precio usado (con descuento) y el total', () => {
     items: [{ codigo: 'A1', nombre: 'Filtro', cant: 2, precio: 4 }, { codigo: 'B2', nombre: 'Rin', cant: 3, precio: 1.1 }],
     total: 11.3,
   })
-})
-
-test('solo se guarda un cliente de la lista, por nombre o cédula', () => {
-  const lista = [{ nombre: 'JUAN PEREZ', ruc: '1100606365001', ciudad: 'Loja' }]
-  assert.equal(elegirCliente(lista, ' juan perez ').nombre, 'JUAN PEREZ')
-  assert.equal(elegirCliente(lista, '1100606365001').nombre, 'JUAN PEREZ')
-  assert.equal(elegirCliente(lista, 'Juan'), undefined)
 })

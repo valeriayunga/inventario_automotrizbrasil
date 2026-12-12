@@ -35,15 +35,9 @@ export const aCotizacion = (cliente, carrito) => ({
 export async function clientes(supabase) {
   const todos = []
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await supabase.from('clientes').select('nombre,ruc,ciudad').order('nombre').range(desde, desde + 999)
+    const { data, error } = await supabase.from('clientes').select('nombre,ruc,ciudad,telefono').order('nombre').range(desde, desde + 999)
     if (error) throw error
     todos.push(...data)
     if (data.length < 1000) return todos
   }
-}
-
-// Lo escrito debe ser un cliente de la lista: por nombre exacto (sin importar mayúsculas) o por su cédula/RUC.
-export const elegirCliente = (lista, texto) => {
-  const t = texto.trim().toLowerCase()
-  return lista.find(c => c.nombre.toLowerCase() === t || c.ruc === t)
 }

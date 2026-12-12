@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { clientes, dinero, elegirCliente } from '../carrito'
+import { dinero } from '../carrito'
+import ElegirCliente from '../ElegirCliente'
 import { Kpi } from './Dashboard.jsx'
 
 const fecha = f => new Date(f).toLocaleDateString('es')
@@ -84,10 +85,9 @@ export default function PorCobrar() {
 }
 
 function Anotar({ alGuardar }) {
-  const [lista, setLista] = useState([])
+  const [cliente, setCliente] = useState(null)
   const [repuesto, setRepuesto] = useState(null)
   const [error, setError] = useState(null)
-  useEffect(() => { clientes(supabase).then(setLista, e => setError(e.message)) }, [])
   const [guardando, setGuardando] = useState(false)
 
   const buscar = codigo => supabase.from('productos').select('codigo,nombre,precio_1').eq('codigo', codigo.trim()).maybeSingle()
@@ -102,14 +102,13 @@ function Anotar({ alGuardar }) {
   async function anotar(e) {
     e.preventDefault()
     const f = e.target
-    const c = elegirCliente(lista, f.cliente.value)
-    if (!c) return setError('Elige un cliente de la lista (por nombre o cédula).')
+    if (!cliente) return setError('Primero elige el cliente.')
     // Se vuelve a buscar aquí: con Enter el campo código no alcanza a "salir".
     const { data } = await buscar(f.codigo.value)
     if (!data) return setError('Ese código no existe en el inventario.')
     setGuardando(true)
     const { error } = await supabase.from('fiados').insert({
-      cliente: c.nombre,
+      cliente: cliente.nombre,
       codigo: data.codigo,
       cantidad: Number(f.cantidad.value),
       precio: Number(f.precio.value),
@@ -118,17 +117,14 @@ function Anotar({ alGuardar }) {
     if (error) return setError(error.message)
     setError(null)
     setRepuesto(null)
+    setCliente(null)
     f.reset()
     alGuardar()
   }
 
   return (
     <form className="anotar" onSubmit={anotar}>
-      <label>Cliente
-        <input name="cliente" list="clientes" required placeholder="Nombre o cédula" autoComplete="off" />
-      </label>
-      {/* Clientes del sistema (supabase/contactos.sql), con cédula y ciudad para no confundirlos. */}
-      <datalist id="clientes">{lista.map(c => <option key={c.ruc} value={c.nombre} label={[c.ruc, c.ciudad].filter(Boolean).join(' · ')} />)}</datalist>
+      <div className="anotar-cliente"><span>Cliente</span><ElegirCliente valor={cliente} alElegir={c => { setCliente(c); setError(null) }} /></div>
       <label>Código
         <input name="codigo" required onBlur={alSalirDelCodigo} autoComplete="off" />
       </label>

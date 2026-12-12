@@ -266,3 +266,28 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .copiar-fila { display: flex; flex-wrap: wrap; gap: 8px; }
 .copiar { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .copiar:hover { border-color: var(--brand); color: var(--brand); }
+
+/* Elegir cliente: botón, cliente elegido y ventana con tarjetas */
+.elegir-cliente { flex: 1; padding: 10px 14px; border: 1px dashed #c7d2fe; border-radius: 10px; background: var(--brand-soft); color: var(--brand); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+.elegir-cliente:hover { background: #e0e7ff; }
+.cliente-elegido { flex: 1; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #c7d2fe; border-radius: 10px; background: var(--brand-soft); }
+.cliente-elegido > .cliente-tarjeta { flex: 1; }
+.cliente-elegido button { border: 0; background: none; color: var(--brand); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cliente-tarjeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cliente-tarjeta b { font-size: 14px; }
+.cliente-datos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); }
+.clientes { width: min(520px, 94vw); max-height: 80vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--card); color: var(--text); box-shadow: 0 20px 60px #0f172a40; }
+.clientes::backdrop { background: #0f172a66; }
+.clientes-contenido { display: flex; flex-direction: column; gap: 12px; padding: 18px; max-height: 80vh; }
+.clientes header { display: flex; align-items: center; gap: 12px; }
+.clientes h2 { flex: 1; margin: 0; font-size: 18px; }
+.clientes .cerrar { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 16px; cursor: pointer; }
+.clientes input { padding: 11px 14px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 10px; outline: none; }
+.clientes input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px #4f46e51f; }
+.clientes-lista { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 120px; }
+.clientes-lista .nota { margin: 8px 2px; font-size: 14px; color: var(--muted); }
+.clientes-lista .nota.error { color: #991b1b; }
+.cliente-opcion { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.cliente-opcion:hover, .cliente-opcion:focus-visible { border-color: var(--brand); background: var(--brand-soft); outline: none; }
+.anotar-cliente { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.anotar-cliente .elegir-cliente, .anotar-cliente .cliente-elegido { flex: none; }
