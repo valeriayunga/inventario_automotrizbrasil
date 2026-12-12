@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { dinero } from '../carrito'
+import { clientes, dinero, elegirCliente } from '../carrito'
 import { Kpi } from './Dashboard.jsx'
 
 const fecha = f => new Date(f).toLocaleDateString('es')
@@ -51,7 +51,7 @@ export default function PorCobrar() {
         <Kpi titulo="Deuda más antigua" valor={`${masAntigua} días`} tono={masAntigua > 30 ? 'rojo' : ''} />
       </div>
 
-      <Anotar clientes={deudas.map(d => d.cliente)} alGuardar={cargar} />
+      <Anotar alGuardar={cargar} />
 
       {deudas.length === 0 && <p className="aviso">Nadie debe nada.</p>}
       {deudas.map(d => (
@@ -83,9 +83,11 @@ export default function PorCobrar() {
   )
 }
 
-function Anotar({ clientes, alGuardar }) {
+function Anotar({ alGuardar }) {
+  const [lista, setLista] = useState([])
   const [repuesto, setRepuesto] = useState(null)
   const [error, setError] = useState(null)
+  useEffect(() => { clientes(supabase).then(setLista, e => setError(e.message)) }, [])
   const [guardando, setGuardando] = useState(false)
 
   const buscar = codigo => supabase.from('productos').select('codigo,nombre,precio_1').eq('codigo', codigo.trim()).maybeSingle()
@@ -100,12 +102,14 @@ function Anotar({ clientes, alGuardar }) {
   async function anotar(e) {
     e.preventDefault()
     const f = e.target
+    const c = elegirCliente(lista, f.cliente.value)
+    if (!c) return setError('Elige un cliente de la lista (por nombre o cédula).')
     // Se vuelve a buscar aquí: con Enter el campo código no alcanza a "salir".
     const { data } = await buscar(f.codigo.value)
     if (!data) return setError('Ese código no existe en el inventario.')
     setGuardando(true)
     const { error } = await supabase.from('fiados').insert({
-      cliente: f.cliente.value.trim(),
+      cliente: c.nombre,
       codigo: data.codigo,
       cantidad: Number(f.cantidad.value),
       precio: Number(f.precio.value),
@@ -121,10 +125,10 @@ function Anotar({ clientes, alGuardar }) {
   return (
     <form className="anotar" onSubmit={anotar}>
       <label>Cliente
-        <input name="cliente" list="clientes" required placeholder="Taller Don Luis" autoComplete="off" />
+        <input name="cliente" list="clientes" required placeholder="Nombre o cédula" autoComplete="off" />
       </label>
-      {/* Sugiere los clientes que ya existen, para no escribir el mismo de dos formas. */}
-      <datalist id="clientes">{clientes.map(c => <option key={c} value={c} />)}</datalist>
+      {/* Clientes del sistema (supabase/contactos.sql), con cédula y ciudad para no confundirlos. */}
+      <datalist id="clientes">{lista.map(c => <option key={c.ruc} value={c.nombre} label={[c.ruc, c.ciudad].filter(Boolean).join(' · ')} />)}</datalist>
       <label>Código
         <input name="codigo" required onBlur={alSalirDelCodigo} autoComplete="off" />
       </label>

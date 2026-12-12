@@ -40,22 +40,3 @@ where pagado_el is null
 group by cliente;
 
 grant select on public.deudas to authenticated, service_role;
-
--- 4. DATOS DE PRUEBA (clientes inventados) para ver la interfaz.
--- Usa repuestos reales de tu tabla productos. Para borrarlos antes de usarla de verdad:
---   delete from public.fiados where cliente like '% (prueba)';
-insert into public.fiados (cliente, codigo, cantidad, precio, fecha, pagado_el)
-select c.cliente, p.codigo, c.cantidad, p.precio_1, now() - c.dias * interval '1 day', c.pagado
-from (values
-  (1, 'Taller Don Luis (prueba)',   2,  3, null::timestamptz),
-  (2, 'Taller Don Luis (prueba)',   1, 10, null),
-  (3, 'Taller Don Luis (prueba)',   4, 20, null),
-  (4, 'Mecánica El Rayo (prueba)',  1,  5, null),
-  (5, 'Mecánica El Rayo (prueba)',  2, 15, now() - interval '2 days'),
-  (6, 'Carlos Pérez (prueba)',      1,  1, null),
-  (7, 'Transportes Andina (prueba)',6, 25, null),
-  (8, 'Transportes Andina (prueba)',2, 40, now() - interval '30 days')
-) as c(n, cliente, cantidad, dias, pagado)
-join (select codigo, precio_1, row_number() over (order by codigo) as n
-      from public.productos where precio_1 > 0 limit 8) as p using (n)
-where not exists (select 1 from public.fiados where cliente like '% (prueba)');
