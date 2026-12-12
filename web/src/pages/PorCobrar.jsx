@@ -1,38 +1,49 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { dinero } from '../carrito'
-import ElegirCliente from '../ElegirCliente'
+import Pedido from '../Pedido'
 import { Kpi } from './Dashboard.jsx'
 
 const fecha = f => new Date(f).toLocaleDateString('es')
 const dias = f => Math.floor((Date.now() - new Date(f)) / 86400000)
 
-// Fiados de supabase/fiados.sql: la vista deudas da el total por cliente, la tabla fiados el detalle.
+// Fiados (supabase/fiados.sql) y abonos (supabase/abonos.sql): se van sumando repuestos y el
+// cliente paga montos. La vista deudas da lo que debe cada uno; el detalle es su cuaderno de movimientos.
 export default function PorCobrar() {
   const [deudas, setDeudas] = useState(null)
-  const [fiados, setFiados] = useState([])
-  const [nombres, setNombres] = useState({})
+  const [movimientos, setMovimientos] = useState([])
   const [error, setError] = useState(null)
 
   async function cargar() {
-    const [d, f] = await Promise.all([
+    const [d, f, a] = await Promise.all([
       supabase.from('deudas').select('*').order('debe', { ascending: false }),
-      supabase.from('fiados').select('*').is('pagado_el', null).order('fecha'),
+      supabase.from('fiados').select('*').is('pagado_el', null),
+      supabase.from('abonos').select('*'),
     ])
-    if (d.error || f.error) return setError((d.error ?? f.error).message)
+    const e = d.error ?? f.error ?? a.error
+    if (e) return setError(e.message)
     // Los nombres de los repuestos están en productos.
     const codigos = [...new Set(f.data.map(x => x.codigo))]
     const p = codigos.length ? await supabase.from('productos').select('codigo,nombre').in('codigo', codigos) : { data: [] }
-    setNombres(Object.fromEntries((p.data ?? []).map(x => [x.codigo, x.nombre])))
-    setFiados(f.data)
+    const nombres = Object.fromEntries((p.data ?? []).map(x => [x.codigo, x.nombre]))
+    setMovimientos([
+      ...f.data.map(x => ({ id: 'f' + x.id, cliente: x.cliente, fecha: x.fecha, detalle: `${x.cantidad} × ${nombres[x.codigo] ?? x.codigo}`, codigo: x.codigo, cargo: x.cantidad * x.precio })),
+      ...a.data.map(x => ({ id: 'a' + x.id, cliente: x.cliente, fecha: x.fecha, detalle: '💵 Abono', abono: Number(x.monto) })),
+    ].sort((x, y) => new Date(x.fecha) - new Date(y.fecha)))
     setDeudas(d.data)
   }
 
   useEffect(() => { cargar() }, [])
 
-  async function pagar(ids, pregunta) {
-    if (!confirm(pregunta)) return
-    const { error } = await supabase.from('fiados').update({ pagado_el: new Date().toISOString() }).in('id', ids)
+  async function fiar(cuando, cliente, lineas) {
+    const { error } = await supabase.from('fiados').insert(lineas.map(l => ({ ...cuando, cliente: cliente.nombre, codigo: l.codigo, cantidad: l.cantidad, precio: l.precio })))
+    if (error) return error.message
+    cargar()
+    return null
+  }
+
+  async function abonar(cliente, monto) {
+    const { error } = await supabase.from('abonos').insert({ cliente, monto })
     if (error) return setError(error.message)
     cargar()
   }
@@ -52,90 +63,61 @@ export default function PorCobrar() {
         <Kpi titulo="Deuda más antigua" valor={`${masAntigua} días`} tono={masAntigua > 30 ? 'rojo' : ''} />
       </div>
 
-      <Anotar alGuardar={cargar} />
+      <Pedido titulo="🧾 Nuevo fiado" tipoPago="💳 Crédito (fiado)" boton="Guardar fiado" guardar={fiar} />
 
       {deudas.length === 0 && <p className="aviso">Nadie debe nada.</p>}
-      {deudas.map(d => (
-        <details key={d.cliente} className="tabla">
-          <summary className="deudor">
-            <span>{d.cliente}</span>
-            <small>{d.repuestos} repuestos · desde {fecha(d.desde)}</small>
-            <b>{dinero(d.debe)}</b>
-          </summary>
-          <div className="scroll"><table>
-            <thead><tr><th>Fecha</th><th>Código</th><th>Repuesto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th><th></th></tr></thead>
-            <tbody>
-              {fiados.filter(f => f.cliente === d.cliente).map(f => (
-                <tr key={f.id}>
-                  <td>{fecha(f.fecha)}</td><td>{f.codigo}</td><td>{nombres[f.codigo]}</td><td>{f.cantidad}</td>
-                  <td>{dinero(f.precio)}</td><td><b>{dinero(f.cantidad * f.precio)}</b></td>
-                  <td><button className="pagado" onClick={() => pagar([f.id], `¿${d.cliente} pagó ${f.codigo}?`)}>Pagado</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-          <div className="pagar-todo">
-            <button className="mas" onClick={() => pagar(fiados.filter(f => f.cliente === d.cliente).map(f => f.id),
-              `¿${d.cliente} pagó todo (${dinero(d.debe)})?`)}>Pagó todo · {dinero(d.debe)}</button>
-          </div>
-        </details>
-      ))}
+      {deudas.map(d => {
+        let saldo = 0
+        return (
+          <details key={d.cliente} className="tabla">
+            <summary className="deudor">
+              <span>{d.cliente}</span>
+              <small>Fiado {dinero(d.fiado)} · abonó {dinero(d.abonado)} · desde {fecha(d.desde)}</small>
+              <b>{dinero(d.debe)}</b>
+            </summary>
+            <div className="scroll"><table>
+              <thead><tr><th>Fecha</th><th>Detalle</th><th>Fiado</th><th>Abono</th><th>Debe</th></tr></thead>
+              <tbody>
+                {movimientos.filter(m => m.cliente === d.cliente).map(m => {
+                  saldo += (m.cargo ?? 0) - (m.abono ?? 0)
+                  return (
+                    <tr key={m.id} className={m.abono ? 'fila-abono' : ''}>
+                      <td>{fecha(m.fecha)}</td>
+                      <td>{m.codigo && <code>{m.codigo}</code>} {m.detalle}</td>
+                      <td>{m.cargo ? dinero(m.cargo) : ''}</td>
+                      <td>{m.abono ? dinero(m.abono) : ''}</td>
+                      <td><b>{dinero(saldo)}</b></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table></div>
+            <Abonar debe={Number(d.debe)} alAbonar={monto => abonar(d.cliente, monto)} />
+          </details>
+        )
+      })}
     </>
   )
 }
 
-function Anotar({ alGuardar }) {
-  const [cliente, setCliente] = useState(null)
-  const [repuesto, setRepuesto] = useState(null)
-  const [error, setError] = useState(null)
-  const [guardando, setGuardando] = useState(false)
+// Anotar lo que el cliente pagó: un monto cualquiera o todo lo que debe.
+function Abonar({ debe, alAbonar }) {
+  const [monto, setMonto] = useState('')
+  const n = Number(monto)
+  const valido = n > 0 && n <= debe + 0.001
 
-  const buscar = codigo => supabase.from('productos').select('codigo,nombre,precio_1').eq('codigo', codigo.trim()).maybeSingle()
-
-  // Al salir del campo código: muestra el nombre y pone el precio 1 (se puede cambiar).
-  async function alSalirDelCodigo(e) {
-    const { data } = await buscar(e.target.value)
-    setRepuesto(data)
-    if (data) e.target.form.precio.value = data.precio_1
-  }
-
-  async function anotar(e) {
+  function anotar(e) {
     e.preventDefault()
-    const f = e.target
-    if (!cliente) return setError('Primero elige el cliente.')
-    // Se vuelve a buscar aquí: con Enter el campo código no alcanza a "salir".
-    const { data } = await buscar(f.codigo.value)
-    if (!data) return setError('Ese código no existe en el inventario.')
-    setGuardando(true)
-    const { error } = await supabase.from('fiados').insert({
-      cliente: cliente.nombre,
-      codigo: data.codigo,
-      cantidad: Number(f.cantidad.value),
-      precio: Number(f.precio.value),
-    })
-    setGuardando(false)
-    if (error) return setError(error.message)
-    setError(null)
-    setRepuesto(null)
-    setCliente(null)
-    f.reset()
-    alGuardar()
+    if (!valido) return
+    alAbonar(Math.round(n * 100) / 100)
+    setMonto('')
   }
 
   return (
-    <form className="anotar" onSubmit={anotar}>
-      <div className="anotar-cliente"><span>Cliente</span><ElegirCliente valor={cliente} alElegir={c => { setCliente(c); setError(null) }} /></div>
-      <label>Código
-        <input name="codigo" required onBlur={alSalirDelCodigo} autoComplete="off" />
-      </label>
-      <label>Cantidad
-        <input name="cantidad" type="number" min="1" defaultValue="1" required />
-      </label>
-      <label>Precio c/u
-        <input name="precio" type="number" min="0" step="0.01" required />
-      </label>
-      <button className="mas" disabled={guardando}>{guardando ? 'Anotando…' : 'Anotar fiado'}</button>
-      {error ? <p className="nota error">{error}</p> : repuesto && <p className="nota">{repuesto.nombre}</p>}
+    <form className="pagar-todo" onSubmit={anotar}>
+      <input type="number" min="0.01" max={debe} step="0.01" placeholder="Monto que pagó" value={monto} onChange={e => setMonto(e.target.value)} />
+      <button className="mas abonar" disabled={!valido}>💵 Anotar abono</button>
+      <button type="button" className="mas" onClick={() => confirm(`¿Pagó todo (${dinero(debe)})?`) && alAbonar(debe)}>Pagó todo · {dinero(debe)}</button>
     </form>
   )
 }

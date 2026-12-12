@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aCotizacion, alternarDescuento, cambiar, precio, total } from './carrito.js'
+import { aCotizacion, agregarLinea, totalLineas, alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -38,4 +38,11 @@ test('la cotización guarda el precio usado (con descuento) y el total', () => {
     items: [{ codigo: 'A1', nombre: 'Filtro', cant: 2, precio: 4 }, { codigo: 'B2', nombre: 'Rin', cant: 3, precio: 1.1 }],
     total: 11.3,
   })
+})
+
+test('fiado: repetir un repuesto suma 1 y el total multiplica cantidad por precio', () => {
+  let l = agregarLinea([], filtro)
+  l = agregarLinea(agregarLinea(l, bujia), filtro)
+  assert.deepEqual(l.map(x => [x.codigo, x.cantidad]), [['A1', 2], ['B2', 1]])
+  assert.equal(totalLineas(l), 2 * filtro.precio_1 + bujia.precio_1)
 })

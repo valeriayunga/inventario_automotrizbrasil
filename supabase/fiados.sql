@@ -29,14 +29,4 @@ grant select, insert on public.fiados to authenticated;
 grant update (pagado_el) on public.fiados to authenticated; -- solo se puede cambiar si está pagado
 grant all on public.fiados to service_role;
 
--- 3. Cuánto debe cada cliente (lo que todavía no pagó).
-create or replace view public.deudas with (security_invoker = true) as
-select cliente,
-       count(*) as repuestos,
-       sum(cantidad * precio) as debe,
-       min(fecha) as desde
-from public.fiados
-where pagado_el is null
-group by cliente;
-
-grant select on public.deudas to authenticated, service_role;
+-- 3. Cuánto debe cada cliente: la vista deudas está en supabase/abonos.sql (fiados menos abonos).

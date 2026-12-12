@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { dinero } from '../carrito'
+import { dinero, totalLineas } from '../carrito'
+import Pedido from '../Pedido'
 
 const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
-// Cotizaciones guardadas desde el carrito (supabase/cotizaciones.sql), agrupadas por cliente.
+// Cotizaciones (supabase/cotizaciones.sql): se arman aquí o desde el carrito, y se ven agrupadas por cliente.
 export default function Cotizaciones() {
   const [lista, setLista] = useState(null)
   const [buscar, setBuscar] = useState('')
@@ -24,6 +25,18 @@ export default function Cotizaciones() {
     cargar()
   }
 
+  async function guardar(cuando, cliente, lineas) {
+    const { error } = await supabase.from('cotizaciones').insert({
+      ...cuando,
+      cliente: cliente.nombre,
+      items: lineas.map(l => ({ codigo: l.codigo, nombre: l.nombre, cant: l.cantidad, precio: l.precio })),
+      total: Math.round(totalLineas(lineas) * 100) / 100,
+    })
+    if (error) return error.message
+    cargar()
+    return null
+  }
+
   if (!lista) return error ? <p className="error">Error: {error}</p> : <p className="aviso">Cargando…</p>
 
   const q = buscar.trim().toLowerCase()
@@ -35,8 +48,9 @@ export default function Cotizaciones() {
     <>
       <h2>Cotizaciones</h2>
       {error && <p className="error">Error: {error}</p>}
+      <Pedido titulo="🧾 Nueva cotización" boton="Guardar cotización" guardar={guardar} />
       <input className="buscador" style={{ marginBottom: 16 }} type="search" placeholder="Buscar cliente…" value={buscar} onChange={e => setBuscar(e.target.value)} />
-      {lista.length === 0 && <p className="aviso">Todavía no hay cotizaciones. Arma el carrito en el Catálogo y toca “Guardar cotización”.</p>}
+      {lista.length === 0 && <p className="aviso">Todavía no hay cotizaciones. Arma una arriba, o desde el carrito del Catálogo.</p>}
       {Object.entries(porCliente).map(([cliente, cots]) => (
         <details key={cliente} className="tabla">
           <summary className="deudor">

@@ -41,3 +41,10 @@ export async function clientes(supabase) {
     if (data.length < 1000) return todos
   }
 }
+
+// Líneas de un fiado (Por cobrar): si el repuesto ya está, suma 1 en vez de repetirlo.
+export const agregarLinea = (lineas, p) => lineas.some(l => l.codigo === p.codigo)
+  ? lineas.map(l => l.codigo === p.codigo ? { ...l, cantidad: l.cantidad + 1 } : l)
+  : [...lineas, { codigo: p.codigo, nombre: p.nombre, cantidad: 1, precio: Number(p.precio_1) }]
+
+export const totalLineas = lineas => lineas.reduce((s, l) => s + l.cantidad * l.precio, 0)
