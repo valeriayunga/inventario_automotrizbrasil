@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLUMNAS, supabase } from '../supabase'
-import { aCotizacion, alternarDescuento, cambiar, clientes, dinero, precio, tieneDescuento, total } from '../carrito'
+import { aCotizacion, alternarDescuento, cambiar, clientes, dinero, elegirCliente, precio, tieneDescuento, total } from '../carrito'
 import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
 
@@ -175,14 +175,16 @@ function Carrito({ carrito, setCarrito }) {
 }
 
 function GuardarCotizacion({ carrito }) {
-  const [nombres, setNombres] = useState([])
+  const [lista, setLista] = useState([])
   const [estado, setEstado] = useState(null) // null | 'guardando' | 'ok' | mensaje de error
-  useEffect(() => { clientes(supabase).then(setNombres) }, [])
+  useEffect(() => { clientes(supabase).then(setLista, e => setEstado(e.message)) }, [])
 
   async function guardar(e) {
     e.preventDefault()
+    const c = elegirCliente(lista, e.target.cliente.value)
+    if (!c) return setEstado('Elige un cliente de la lista (por nombre o cédula).')
     setEstado('guardando')
-    const { error } = await supabase.from('cotizaciones').insert(aCotizacion(e.target.cliente.value, carrito))
+    const { error } = await supabase.from('cotizaciones').insert(aCotizacion(c.nombre, carrito))
     setEstado(error ? error.message : 'ok')
     if (!error) e.target.reset()
   }
@@ -190,12 +192,12 @@ function GuardarCotizacion({ carrito }) {
   return (
     <form className="guardar-cotizacion" onSubmit={guardar}>
       <label>Cliente
-        <input name="cliente" list="clientes-cot" required placeholder="Taller Don Luis" autoComplete="off" onChange={() => setEstado(null)} />
+        <input name="cliente" list="clientes-cot" required placeholder="Nombre o cédula" autoComplete="off" onChange={() => setEstado(null)} />
       </label>
-      <datalist id="clientes-cot">{nombres.map(c => <option key={c} value={c} />)}</datalist>
+      <datalist id="clientes-cot">{lista.map(c => <option key={c.ruc} value={c.nombre} label={[c.ruc, c.ciudad].filter(Boolean).join(' · ')} />)}</datalist>
       <button className="mas" disabled={estado === 'guardando'}>{estado === 'guardando' ? 'Guardando…' : '🧾 Guardar cotización'}</button>
       {estado === 'ok' && <p className="nota">✓ Guardada. La ves en la pestaña Cotizaciones.</p>}
-      {estado && estado !== 'ok' && estado !== 'guardando' && <p className="nota error">Error: {estado}</p>}
+      {estado && estado !== 'ok' && estado !== 'guardando' && <p className="nota error">{estado}</p>}
     </form>
   )
 }

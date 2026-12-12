@@ -15,29 +15,70 @@ class CarritoPage extends StatelessWidget {
     );
   }
 
-  // Pide el cliente (sugiere los que ya existen) y guarda el carrito como cotización.
+  // Pide el cliente (de la lista del sistema, por nombre o cédula) y guarda el carrito como cotización.
   Future<void> _guardarCotizacion(
       BuildContext context, List<ItemCarrito> items) async {
     final service = InventarioService();
-    final nombres = await service.clientes().catchError((_) => <String>[]);
+    final List<Map<String, dynamic>> lista;
+    try {
+      lista = await service.clientes();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No se pudo cargar los clientes: $e')));
+      }
+      return;
+    }
     if (!context.mounted) return;
-    var cliente = '';
+    var texto = '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Guardar cotización'),
-        content: Autocomplete<String>(
-          optionsBuilder: (v) => nombres.where(
-              (n) => n.toLowerCase().contains(v.text.toLowerCase().trim())),
-          onSelected: (n) => cliente = n,
+        content: Autocomplete<Map<String, dynamic>>(
+          optionsBuilder: (v) {
+            final t = v.text.toLowerCase().trim();
+            if (t.length < 2) return const [];
+            return lista
+                .where((c) =>
+                    (c['nombre'] as String).toLowerCase().contains(t) ||
+                    (c['ruc'] ?? '').toString().contains(t))
+                .take(30);
+          },
+          displayStringForOption: (c) => c['nombre'],
+          onSelected: (c) => texto = c['nombre'],
+          optionsViewBuilder: (_, elegir, opciones) => Align(
+            alignment: Alignment.topLeft,
+            child: Material(
+              elevation: 4,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxHeight: 260, maxWidth: 280),
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  children: [
+                    for (final c in opciones)
+                      ListTile(
+                        dense: true,
+                        title: Text(c['nombre']),
+                        subtitle: Text([c['ruc'], c['ciudad']]
+                            .whereType<String>()
+                            .join(' · ')),
+                        onTap: () => elegir(c),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           fieldViewBuilder: (_, controller, foco, __) => TextField(
             controller: controller,
             focusNode: foco,
             autofocus: true,
-            textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
-                labelText: 'Cliente', hintText: 'Taller Don Luis'),
-            onChanged: (t) => cliente = t,
+                labelText: 'Cliente', hintText: 'Nombre o cédula'),
+            onChanged: (t) => texto = t,
           ),
         ),
         actions: [
@@ -52,11 +93,13 @@ class CarritoPage extends StatelessWidget {
     );
     if (ok != true || !context.mounted) return;
     final aviso = ScaffoldMessenger.of(context);
-    if (cliente.trim().isEmpty) {
-      aviso.showSnackBar(
-          const SnackBar(content: Text('Escribe el nombre del cliente.')));
+    final c = elegirCliente(lista, texto);
+    if (c == null) {
+      aviso.showSnackBar(const SnackBar(
+          content: Text('Elige un cliente de la lista (por nombre o cédula).')));
       return;
     }
+    final cliente = c['nombre'] as String;
     try {
       await service.guardarCotizacion(aCotizacion(cliente, items));
       aviso.showSnackBar(SnackBar(

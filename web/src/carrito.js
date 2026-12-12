@@ -31,8 +31,19 @@ export const aCotizacion = (cliente, carrito) => ({
   total: Math.round(total(carrito) * 100) / 100,
 })
 
-// Nombres de clientes ya usados en cotizaciones y fiados, para no escribir el mismo de dos formas.
+// Clientes del sistema (supabase/contactos.sql). Supabase entrega de a 1000 filas, por eso se pide por partes.
 export async function clientes(supabase) {
-  const [c, f] = await Promise.all([supabase.from('cotizaciones').select('cliente'), supabase.from('fiados').select('cliente')])
-  return [...new Set([...(c.data ?? []), ...(f.data ?? [])].map(x => x.cliente))].sort()
+  const todos = []
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase.from('clientes').select('nombre,ruc,ciudad').order('nombre').range(desde, desde + 999)
+    if (error) throw error
+    todos.push(...data)
+    if (data.length < 1000) return todos
+  }
+}
+
+// Lo escrito debe ser un cliente de la lista: por nombre exacto (sin importar mayúsculas) o por su cédula/RUC.
+export const elegirCliente = (lista, texto) => {
+  const t = texto.trim().toLowerCase()
+  return lista.find(c => c.nombre.toLowerCase() === t || c.ruc === t)
 }

@@ -63,3 +63,13 @@ Map<String, Object> aCotizacion(String cliente, List<ItemCarrito> c) => {
       ],
       'total': (total(c) * 100).round() / 100,
     };
+
+// Lo escrito debe ser un cliente de la lista: por nombre exacto (sin importar mayúsculas)
+// o por su cédula/RUC. Igual que elegirCliente() de la web.
+Map<String, dynamic>? elegirCliente(List<Map<String, dynamic>> lista, String texto) {
+  final t = texto.trim().toLowerCase();
+  for (final c in lista) {
+    if ((c['nombre'] as String).toLowerCase() == t || c['ruc'] == t) return c;
+  }
+  return null;
+}

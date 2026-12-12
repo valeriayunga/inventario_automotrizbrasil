@@ -18,17 +18,18 @@ class InventarioService {
   Future<void> borrarCotizacion(int id) =>
       _db.from('cotizaciones').delete().eq('id', id);
 
-  // Clientes ya usados en cotizaciones y fiados, para no escribir el mismo de dos formas.
-  Future<List<String>> clientes() async {
-    final r = await Future.wait([
-      _db.from('cotizaciones').select('cliente'),
-      _db.from('fiados').select('cliente'),
-    ]);
-    return {
-      for (final l in r)
-        for (final x in l) x['cliente'] as String
-    }.toList()
-      ..sort();
+  // Clientes del sistema (supabase/contactos.sql). Supabase entrega de a 1000 filas, por eso va por partes.
+  Future<List<Map<String, dynamic>>> clientes() async {
+    final todos = <Map<String, dynamic>>[];
+    for (var desde = 0;; desde += 1000) {
+      final lote = await _db
+          .from('clientes')
+          .select('nombre,ruc,ciudad')
+          .order('nombre')
+          .range(desde, desde + 999);
+      todos.addAll(lote);
+      if (lote.length < 1000) return todos;
+    }
   }
 
   String get _urlBase => dotenv.env['SUPABASE_URL']!;

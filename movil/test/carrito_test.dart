@@ -42,4 +42,13 @@ void main() {
     expect((f['items'] as List).first,
         {'codigo': 'A1', 'nombre': 'A1', 'cant': 2, 'precio': 8.0});
   });
+
+  test('solo se guarda un cliente de la lista, por nombre o cédula', () {
+    final lista = [
+      {'nombre': 'JUAN PEREZ', 'ruc': '1100606365001', 'ciudad': 'Loja'}
+    ];
+    expect(elegirCliente(lista, ' juan perez ')?['nombre'], 'JUAN PEREZ');
+    expect(elegirCliente(lista, '1100606365001')?['nombre'], 'JUAN PEREZ');
+    expect(elegirCliente(lista, 'Juan'), isNull);
+  });
 }
