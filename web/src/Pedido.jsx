@@ -79,7 +79,7 @@ export default function Pedido({ titulo, tipoPago, boton, textoAgregar, guardar:
         <div className="pedido-buscar-fila">
         <input type="search" value={q} onChange={e => setQ(e.target.value)} onKeyDown={alPresionar}
           placeholder="🔍 Agregar repuesto: nombre, código o código de barras…" autoComplete="off" />
-          <VerCatalogo alAgregar={agregar} textoAgregar={textoAgregar} />
+          <VerCatalogo alAgregar={agregar} textoAgregar={cliente ? `${textoAgregar} de ${cliente.nombre}` : textoAgregar} />
         </div>
         {resultados.length > 0 && (
           <div className="pedido-resultados">

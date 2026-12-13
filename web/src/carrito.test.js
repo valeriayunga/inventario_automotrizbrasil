@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aCotizacion, agregarItem, conDescuento, totalItems, alternarDescuento, cambiar, precio, total } from './carrito.js'
+import { aCotizacion, buscarClientes, agregarItem, conDescuento, totalItems, alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -50,4 +50,12 @@ test('fiado: repetir un repuesto suma 1 y el total multiplica cantidad por preci
   const conD = conDescuento(l[0], filtro, true)
   assert.deepEqual([conD.precio, conD.descuento, conD.cant], [filtro.precio_3, true, 2])
   assert.equal(conDescuento(conD, filtro, false).precio, filtro.precio_1)
+})
+
+test('buscar clientes: primero los que empiezan con lo escrito', () => {
+  const lista = [{ nombre: 'ABARCA LUIS', ruc: '110' }, { nombre: 'BRAVO ANA', ruc: '220' }, { nombre: 'CARLOS BENÍTEZ', ruc: '330' }]
+  assert.deepEqual(buscarClientes(lista, 'b').map(c => c.nombre), ['BRAVO ANA', 'CARLOS BENÍTEZ', 'ABARCA LUIS'])
+  assert.deepEqual(buscarClientes(lista, 'benitez').map(c => c.nombre), ['CARLOS BENÍTEZ'])
+  assert.deepEqual(buscarClientes(lista, '22').map(c => c.nombre), ['BRAVO ANA'])
+  assert.deepEqual(buscarClientes(lista, '  '), [])
 })

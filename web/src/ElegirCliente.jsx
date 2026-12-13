@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { clientes } from './carrito'
+import { buscarClientes, clientes } from './carrito'
 import { supabase } from './supabase'
 import Cargando from './Cargando'
-
-const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 // Botón que abre una ventana para buscar el cliente (por nombre o cédula) y verlo en tarjetas.
 export default function ElegirCliente({ valor, alElegir }) {
@@ -17,8 +15,8 @@ export default function ElegirCliente({ valor, alElegir }) {
   function abrir() { setQ(''); ref.current.showModal() }
   function elegir(c) { alElegir(c); ref.current.close() }
 
-  const t = simple(q.trim())
-  const vistos = t.length < 2 ? [] : (lista ?? []).filter(c => simple(c.nombre).includes(t) || c.ruc?.includes(t)).slice(0, 40)
+  const t = q.trim()
+  const vistos = buscarClientes(lista ?? [], t)
 
   return (
     <>
@@ -36,8 +34,8 @@ export default function ElegirCliente({ valor, alElegir }) {
           <div className="clientes-lista">
             {error && <p className="nota error">No se pudo cargar los clientes: {error}</p>}
             {!error && !lista && <Cargando texto="Cargando clientes…" />}
-            {lista && t.length < 2 && <p className="nota">Escribe al menos 2 letras o números.</p>}
-            {lista && t.length >= 2 && vistos.length === 0 && <p className="nota">No hay clientes con “{q}”.</p>}
+            {lista && !t && <p className="nota">Escribe el nombre o la cédula.</p>}
+            {lista && t && vistos.length === 0 && <p className="nota">No hay clientes con “{q}”.</p>}
             {vistos.map(c => (
               <button type="button" key={c.ruc ?? c.nombre} className="cliente-opcion" onClick={() => elegir(c)}><Tarjeta c={c} /></button>
             ))}
