@@ -425,3 +425,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .barras b { text-align: right; font-variant-numeric: tabular-nums; }
 .barras li.apagada .barras-barra { background: #c7d2fe; }
 .barras li.apagada { color: var(--muted); }
+
+.fiar-mas { display: flex; padding: 10px 18px 0; border-top: 1px solid var(--line); }
+.fiar-mas .ver-catalogo { padding: 8px 14px; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { dinero } from '../carrito'
+import { agregarItem, dinero } from '../carrito'
+import VerCatalogo from '../VerCatalogo'
 import Pedido from '../Pedido'
 import { Kpi } from './Dashboard.jsx'
 import Cargando from '../Cargando'
@@ -41,6 +42,14 @@ export default function PorCobrar() {
     if (error) return error.message
     cargar()
     return null
+  }
+
+  // Suma un repuesto más a la cuenta del cliente (desde el catálogo, con su precio; nunca editable).
+  async function fiarUno(cliente, p, descuento) {
+    const [i] = agregarItem([], p, descuento)
+    const { error } = await supabase.from('fiados').insert({ cliente, codigo: i.codigo, cantidad: 1, precio: i.precio })
+    if (error) return setError(error.message)
+    cargar()
   }
 
   async function abonar(cliente, monto) {
@@ -93,6 +102,10 @@ export default function PorCobrar() {
                 })}
               </tbody>
             </table></div>
+            <div className="fiar-mas">
+              <VerCatalogo texto="➕ Agregar repuestos" textoAgregar={`Agregar a la cuenta de ${d.cliente}`}
+                alAgregar={(p, descuento) => fiarUno(d.cliente, p, descuento)} />
+            </div>
             <Abonar debe={Number(d.debe)} alAbonar={monto => abonar(d.cliente, monto)} />
           </details>
         )
