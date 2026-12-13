@@ -32,7 +32,8 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
     // Con texto se usa la misma función que el celular (supabase/buscar.sql): tolera errores y ordena por parecido.
     let q = texto.trim()
       ? supabase.rpc('buscar_productos', { q: texto.trim() }).select(COLUMNAS)
-      : supabase.from('productos').select(COLUMNAS).order('nombre')
+      // Sin texto: primero los más vendidos (supabase/catalogo_orden.sql), y entre iguales por nombre.
+      : supabase.from('productos_por_venta').select(COLUMNAS).order('vendidos', { ascending: false }).order('nombre').order('codigo')
     const etiquetas = Object.entries(elegidos).filter(([, v]) => v).map(([g, v]) => `"${g}:${v}"`)
     if (etiquetas.length) q = q.filter('etiquetas', 'cs', `{${etiquetas.join(',')}}`)
     const { data, error } = await q.range(desde, desde + POR_PAGINA - 1)
