@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { agregarItem, conDescuento, dinero, tieneDescuento, totalItems } from '../carrito'
+import { agregarItem, apodos, conDescuento, dinero, tieneDescuento, totalItems } from '../carrito'
+import { NombreCliente } from '../ElegirCliente'
 import VerCatalogo from '../VerCatalogo'
 import DocumentoCotizacion from '../DocumentoCotizacion'
 import { enlaceWhatsapp } from '../tienda'
@@ -14,6 +15,7 @@ const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month:
 // El precio es siempre el del producto (precio 1, o precio 3 con descuento).
 export default function Cotizaciones() {
   const [lista, setLista] = useState(null)
+  const [apodo, setApodo] = useState({}) // { nombre: apodo }
   const [nueva, setNueva] = useState(false) // ventana "Nueva cotización" abierta
   const [error, setError] = useState(null)
   const [precios, setPrecios] = useState({}) // precios actuales de los productos, para el descuento
@@ -23,6 +25,7 @@ export default function Cotizaciones() {
     const { data, error } = await supabase.from('cotizaciones').select('*').order('fecha', { ascending: false })
     if (error) return setError(error.message)
     setLista(data)
+    apodos(supabase, [...new Set(data.map(c => c.cliente))]).then(setApodo)
     const codigos = [...new Set(data.flatMap(c => c.items.map(i => i.codigo)))]
     if (!codigos.length) return
     const p = await supabase.from('productos').select('codigo,precio_1,precio_3').in('codigo', codigos)
@@ -88,7 +91,7 @@ export default function Cotizaciones() {
       {Object.entries(porCliente).map(([cliente, cots]) => (
         <details key={cliente} className="tabla">
           <summary className="deudor">
-            <span>{cliente}</span>
+            <NombreCliente nombre={cliente} apodo={apodo[cliente]} />
             <small>{cots.length} {cots.length === 1 ? 'cotización' : 'cotizaciones'} · última {fecha(cots[0].fecha)}</small>
           </summary>
           {cots.map(c => (

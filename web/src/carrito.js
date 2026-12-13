@@ -35,7 +35,7 @@ export const aCotizacion = (cliente, carrito) => ({
 export async function clientes(supabase) {
   const todos = []
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await supabase.from('clientes').select('codigo,nombre,apodo,ruc,ciudad,telefono').order('nombre').range(desde, desde + 999)
+    const { data, error } = await supabase.from('clientes').select('codigo,nombre,apodo,ruc,ciudad,telefono,email,direccion').order('nombre').range(desde, desde + 999)
     if (error) throw error
     todos.push(...data)
     if (data.length < 1000) return todos
@@ -56,6 +56,13 @@ export const conDescuento = (item, p, descuento) => {
 }
 
 export const totalItems = items => Math.round(items.reduce((s, i) => s + i.cant * i.precio, 0) * 100) / 100
+
+// Apodos por nombre de cliente (cotizaciones y fiados guardan el nombre): { nombre: apodo }.
+export async function apodos(supabase, nombres) {
+  if (!nombres.length) return {}
+  const { data } = await supabase.from('clientes').select('nombre,apodo').in('nombre', nombres).not('apodo', 'is', null)
+  return Object.fromEntries((data ?? []).map(c => [c.nombre, c.apodo]))
+}
 
 const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 

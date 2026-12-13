@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { agregarItem, dinero } from '../carrito'
+import { agregarItem, apodos, dinero } from '../carrito'
+import { NombreCliente } from '../ElegirCliente'
 import VerCatalogo from '../VerCatalogo'
 import Pedido from '../Pedido'
 import { Kpi } from './Dashboard.jsx'
@@ -24,6 +25,7 @@ export default function PorCobrar() {
   const [deudas, setDeudas] = useState(null)
   const [movimientos, setMovimientos] = useState([])
   const [error, setError] = useState(null)
+  const [apodo, setApodo] = useState({}) // { nombre: apodo }
   const [nuevoFiado, setNuevoFiado] = useState(false) // casi siempre fían a los mismos: la ventana va cerrada
 
   async function cargar() {
@@ -43,6 +45,7 @@ export default function PorCobrar() {
       ...a.data.map(x => ({ id: 'a' + x.id, cliente: x.cliente, fecha: x.fecha, detalle: '💵 Abono', abono: Number(x.monto) })),
     ].sort((x, y) => new Date(x.fecha) - new Date(y.fecha)))
     setDeudas(d.data)
+    setApodo(await apodos(supabase, d.data.map(x => x.cliente)))
   }
 
   useEffect(() => { cargar() }, [])
@@ -97,7 +100,7 @@ export default function PorCobrar() {
         return (
           <details key={d.cliente} className="tabla">
             <summary className="deudor">
-              <span>{d.cliente}</span>
+              <NombreCliente nombre={d.cliente} apodo={apodo[d.cliente]} />
               <small>Fiado {dinero(d.fiado)} · abonó {dinero(d.abonado)} · desde {fecha(d.desde)}</small>
               <b>{dinero(d.debe)}</b>
             </summary>

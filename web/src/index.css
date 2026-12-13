@@ -477,6 +477,23 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cerrar-nuevo { position: absolute; top: 14px; right: 16px; z-index: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cerrar-nuevo:hover { color: var(--text); }
 .tabla .fila-mes td { padding-top: 14px; background: #f1f5f9; font-weight: 700; font-size: 13px; color: #334155; }
-.apodo { color: var(--brand); font-style: normal; font-weight: 600; }
 .editar-apodo { display: inline-flex; gap: 6px; }
 .editar-apodo input { width: 130px; padding: 5px 8px; font: inherit; font-size: 13px; border: 1px solid #c7d2fe; border-radius: 8px; }
+
+/* Apodos y página Clientes */
+.apodo { color: var(--brand); font-weight: 700; }
+.cliente-tarjeta .apodo { font-size: 15px; }
+.cliente-tarjeta .nombre-sec { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.nombre-cliente strong { font-size: 16px; }
+.nombre-cliente small { margin-left: 6px; }
+.boton-apodo, .editar-apodo button { border: 0; background: none; color: var(--brand); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.editar-apodo { align-items: center; flex-wrap: wrap; }
+.editar-apodo .error { color: #991b1b; }
+.nota-clientes { margin: -6px 0 14px; color: var(--muted); font-size: 13px; }
+.clientes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.cliente-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.cliente-estado { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--muted); }
+.cliente-estado .debe { color: #b45309; font-weight: 700; }
+.cliente-estado .al-dia { color: #047857; font-weight: 600; }
+.cliente-acciones { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.cliente-acciones .whatsapp { padding: 6px 12px; font-size: 13px; text-decoration: none; }

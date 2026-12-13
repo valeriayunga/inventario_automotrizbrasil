@@ -10,22 +10,11 @@ export default function ElegirCliente({ valor, alElegir }) {
   const [lista, setLista] = useState(null)
   const [error, setError] = useState(null)
   const [q, setQ] = useState('')
-  const [apodo, setApodo] = useState(null) // texto mientras se edita el apodo; null = no se está editando
 
   useEffect(() => { clientes(supabase).then(setLista, e => setError(e.message)) }, [])
 
   function abrir() { setQ(''); ref.current.showModal() }
-  function elegir(c) { setApodo(null); alElegir(c); ref.current.close() }
-
-  async function guardarApodo(e) {
-    e.preventDefault()
-    const nuevo = apodo.trim() || null
-    const { error } = await supabase.from('clientes').update({ apodo: nuevo }).eq('codigo', valor.codigo)
-    if (error) return setError(error.message)
-    setLista(l => l.map(c => c.codigo === valor.codigo ? { ...c, apodo: nuevo } : c))
-    alElegir({ ...valor, apodo: nuevo })
-    setApodo(null)
-  }
+  function elegir(c) { alElegir(c); ref.current.close() }
 
   const t = q.trim()
   const vistos = buscarClientes(lista ?? [], t)
@@ -35,13 +24,10 @@ export default function ElegirCliente({ valor, alElegir }) {
       {valor
         ? <div className="cliente-elegido">
             <Tarjeta c={valor} />
-            {apodo === null
-              ? <button type="button" onClick={() => setApodo(valor.apodo ?? '')}>✏️ Apodo</button>
-              : <span className="editar-apodo">
-                  <input value={apodo} onChange={e => setApodo(e.target.value)} placeholder="Ej: Don Lucho" autoFocus maxLength={40}
-                    onKeyDown={e => e.key === 'Enter' && guardarApodo(e)} aria-label="Apodo del cliente" />
-                  <button type="button" onClick={guardarApodo}>Guardar</button>
-                </span>}
+            <EditarApodo cliente={valor} alGuardar={apodo => {
+              setLista(l => l?.map(c => c.codigo === valor.codigo ? { ...c, apodo } : c))
+              alElegir({ ...valor, apodo })
+            }} />
             <button type="button" onClick={abrir}>Cambiar</button>
           </div>
         : <button type="button" className="elegir-cliente" onClick={abrir}>👤 Elegir cliente</button>}
@@ -68,15 +54,49 @@ export default function ElegirCliente({ valor, alElegir }) {
   )
 }
 
-function Tarjeta({ c }) {
+// Datos del cliente: el apodo primero (si tiene), luego el nombre, cédula, ciudad y teléfono.
+export function Tarjeta({ c }) {
   return (
     <span className="cliente-tarjeta">
-      <b>{c.nombre}{c.apodo && <em className="apodo"> “{c.apodo}”</em>}</b>
+      {c.apodo && <b className="apodo">{c.apodo}</b>}
+      <b className={c.apodo ? 'nombre-sec' : ''}>{c.nombre}</b>
       <span className="cliente-datos">
         {c.ruc && <span>🪪 {c.ruc}</span>}
         {c.ciudad && <span>📍 {c.ciudad}</span>}
         {c.telefono && <span>📞 {c.telefono}</span>}
       </span>
+    </span>
+  )
+}
+
+// Nombre del cliente para títulos (Por cobrar, Cotizaciones): el apodo primero y el nombre más chico.
+export const NombreCliente = ({ nombre, apodo }) => apodo
+  ? <span className="nombre-cliente"><strong className="apodo">{apodo}</strong> <small>{nombre}</small></span>
+  : <span className="nombre-cliente">{nombre}</span>
+
+// Botón "✏️ Apodo" que se vuelve una casilla para escribirlo. Con sesión solo se puede cambiar el apodo.
+export function EditarApodo({ cliente, alGuardar }) {
+  const [texto, setTexto] = useState(null) // null = no se está editando
+  const [error, setError] = useState(null)
+
+  async function guardar(e) {
+    e.preventDefault()
+    const nuevo = texto.trim() || null
+    const { error } = await supabase.from('clientes').update({ apodo: nuevo }).eq('codigo', cliente.codigo)
+    if (error) return setError(error.message)
+    setTexto(null)
+    setError(null)
+    alGuardar(nuevo)
+  }
+
+  if (texto === null) return <button type="button" className="boton-apodo" onClick={() => setTexto(cliente.apodo ?? '')}>✏️ {cliente.apodo ? 'Cambiar apodo' : 'Poner apodo'}</button>
+  return (
+    <span className="editar-apodo">
+      <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ej: Don Lucho" autoFocus maxLength={40}
+        onKeyDown={e => e.key === 'Enter' && guardar(e)} aria-label="Apodo del cliente" />
+      <button type="button" onClick={guardar}>Guardar</button>
+      <button type="button" onClick={() => setTexto(null)} aria-label="Cancelar">✕</button>
+      {error && <small className="error">{error}</small>}
     </span>
   )
 }
