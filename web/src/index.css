@@ -406,3 +406,22 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 @keyframes three-body-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 @keyframes three-body-wobble1 { 0%, 100% { transform: translateY(0%) scale(1); opacity: 1; } 50% { transform: translateY(-66%) scale(0.65); opacity: 0.8; } }
 @keyframes three-body-wobble2 { 0%, 100% { transform: translateY(0%) scale(1); opacity: 1; } 50% { transform: translateY(66%) scale(0.65); opacity: 0.8; } }
+
+/* Dashboard: repuestos por marca (barras horizontales hechas con HTML) */
+.por-marca { padding: 16px 18px; }
+.por-marca header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.por-marca h3 { flex: 1; margin: 0; font-size: 16px; }
+.por-marca select { padding: 8px 12px; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
+.por-marca h4 { margin: 4px 0 10px; font-size: 14px; color: var(--muted); }
+.marca-detalle { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.marca-detalle .kpis { margin-bottom: 18px; }
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.barras li > button, .barras li > div { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 12px; width: 100%; padding: 5px 6px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13.5px; color: var(--text); text-align: left; }
+.barras li > button { cursor: pointer; }
+.barras li > button:hover, .barras li > button:focus-visible { background: #f8fafc; outline: none; }
+.barras-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barras-pista { height: 14px; }
+.barras-barra { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--brand); transition: width .3s; }
+.barras b { text-align: right; font-variant-numeric: tabular-nums; }
+.barras li.apagada .barras-barra { background: #c7d2fe; }
+.barras li.apagada { color: var(--muted); }
