@@ -45,7 +45,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, tex
     : ['ok', `✓ Disponible · ${p.stock} unidades`]
 
   return (
-    <dialog ref={ref} className="ficha" onClose={onCerrar}
+    <dialog ref={ref} className="ficha" onClose={e => e.target === e.currentTarget && onCerrar()}
       onClick={e => e.target === ref.current && ref.current.close()}>
       <div className="ficha-contenido">
         <button className="cerrar" onClick={() => ref.current.close()} aria-label="Cerrar ficha">✕</button>

@@ -6,6 +6,7 @@ import Catalogo from './pages/Catalogo'
 export default function VerCatalogo({ alAgregar, texto = '📚 Ver catálogo', textoAgregar = 'Agregar' }) {
   const ref = useRef()
   const [abierto, setAbierto] = useState(false) // el catálogo solo carga mientras la ventana está abierta
+  // En React el "close" de la ficha (ventana dentro de esta) también llega aquí: solo cuenta el de esta ventana.
 
   function agregar(p, descuento) {
     alAgregar(p, descuento)
@@ -15,7 +16,7 @@ export default function VerCatalogo({ alAgregar, texto = '📚 Ver catálogo', t
   return (
     <>
       <button type="button" className="ver-catalogo" onClick={() => { setAbierto(true); ref.current.showModal() }}>{texto}</button>
-      <dialog ref={ref} className="catalogo-dialogo" onClose={() => setAbierto(false)}>
+      <dialog ref={ref} className="catalogo-dialogo" onClose={e => e.target === e.currentTarget && setAbierto(false)}>
         <header>
           <h2>📚 Catálogo</h2>
           <span>Toca “{textoAgregar}” en el repuesto que quieras</span>
