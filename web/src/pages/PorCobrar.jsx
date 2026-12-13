@@ -15,6 +15,7 @@ export default function PorCobrar() {
   const [deudas, setDeudas] = useState(null)
   const [movimientos, setMovimientos] = useState([])
   const [error, setError] = useState(null)
+  const [nuevoFiado, setNuevoFiado] = useState(false) // casi siempre fían a los mismos: la ventana va cerrada
 
   async function cargar() {
     const [d, f, a] = await Promise.all([
@@ -41,6 +42,7 @@ export default function PorCobrar() {
     const { error } = await supabase.from('fiados').insert(lineas.map(l => ({ ...cuando, cliente: cliente.nombre, codigo: l.codigo, cantidad: l.cant, precio: l.precio })))
     if (error) return error.message
     cargar()
+    setNuevoFiado(false)
     return null
   }
 
@@ -73,7 +75,12 @@ export default function PorCobrar() {
         <Kpi titulo="Deuda más antigua" valor={`${masAntigua} días`} tono={masAntigua > 30 ? 'rojo' : ''} />
       </div>
 
-      <Pedido titulo="🧾 Nuevo fiado" tipoPago="💳 Crédito (fiado)" boton="Guardar fiado" guardar={fiar} />
+      {nuevoFiado
+        ? <div className="nuevo-fiado-abierto">
+            <button className="cerrar-nuevo" onClick={() => setNuevoFiado(false)}>✕ Cerrar</button>
+            <Pedido titulo="🧾 Nuevo fiado (cliente nuevo)" tipoPago="💳 Crédito (fiado)" boton="Guardar fiado" guardar={fiar} />
+          </div>
+        : <button className="ver-catalogo abrir-nuevo" onClick={() => setNuevoFiado(true)}>🧾 Nuevo fiado</button>}
 
       {deudas.length === 0 && <p className="aviso">Nadie debe nada.</p>}
       {deudas.map(d => {

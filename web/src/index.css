@@ -472,3 +472,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cl-checkbox > input:disabled + span { color: rgba(0, 0, 0, 0.38); cursor: initial; }
 .cl-checkbox > input:disabled + span::before { border-color: currentColor; }
 .cl-checkbox > input:checked:disabled + span::before, .cl-checkbox > input:indeterminate:disabled + span::before { border-color: transparent; background-color: currentColor; }
+.abrir-nuevo { display: block; margin: 0 0 18px; padding: 10px 16px; }
+.nuevo-fiado-abierto { position: relative; }
+.cerrar-nuevo { position: absolute; top: 14px; right: 16px; z-index: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cerrar-nuevo:hover { color: var(--text); }
