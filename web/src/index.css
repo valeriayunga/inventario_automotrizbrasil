@@ -213,10 +213,10 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ver-catalogo:hover { background: #e0e7ff; }
 .catalogo-dialogo { width: 96vw; max-width: 1300px; height: 92vh; max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--bg); color: var(--text); box-shadow: 0 20px 60px #0f172a40; }
 .catalogo-dialogo::backdrop { background: #0f172a80; }
-.catalogo-dialogo > header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
-.catalogo-dialogo > header h2 { margin: 0; font-size: 18px; }
-.catalogo-dialogo > header span { flex: 1; color: #047857; font-size: 14px; font-weight: 600; }
-.catalogo-dialogo > header .mas { margin: 0; }
+.catalogo-dialogo-contenido > header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+.catalogo-dialogo-contenido > header h2 { margin: 0; font-size: 18px; }
+.catalogo-dialogo-contenido > header span { flex: 1; color: #047857; font-size: 14px; font-weight: 600; }
+.catalogo-dialogo-contenido > header .mas { margin: 0; }
 .catalogo-dialogo .catalogo { padding: 16px 18px; }
 .pedido-resultados { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px #0f172a26; overflow: hidden; }
 .pedido-resultados button { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border: 0; border-top: 1px solid #f1f5f9; background: none; font: inherit; font-size: 14px; color: inherit; text-align: left; cursor: pointer; }
@@ -428,3 +428,4 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 
 .fiar-mas { display: flex; padding: 10px 18px 0; border-top: 1px solid var(--line); }
 .fiar-mas .ver-catalogo { padding: 8px 14px; }
+.catalogo-dialogo-contenido { min-height: 100%; }

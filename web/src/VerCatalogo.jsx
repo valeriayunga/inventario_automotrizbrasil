@@ -16,13 +16,17 @@ export default function VerCatalogo({ alAgregar, texto = '📚 Ver catálogo', t
   return (
     <>
       <button type="button" className="ver-catalogo" onClick={() => { setAbierto(true); ref.current.showModal() }}>{texto}</button>
-      <dialog ref={ref} className="catalogo-dialogo" onClose={e => e.target === e.currentTarget && setAbierto(false)}>
+      {/* Clic afuera (en el fondo oscuro) cierra; el contenido llena la ventana para que un clic adentro no cuente como afuera. */}
+      <dialog ref={ref} className="catalogo-dialogo" onClose={e => e.target === e.currentTarget && setAbierto(false)}
+        onClick={e => e.target === ref.current && ref.current.close()}>
+        <div className="catalogo-dialogo-contenido">
         <header>
           <h2>📚 Catálogo</h2>
           <span>Toca “{textoAgregar}” en el repuesto que quieras</span>
           <button type="button" className="mas" onClick={() => ref.current.close()}>Cerrar</button>
         </header>
         {abierto && <Catalogo alAgregar={agregar} textoAgregar={textoAgregar} />}
+        </div>
       </dialog>
     </>
   )
