@@ -476,3 +476,4 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .nuevo-fiado-abierto { position: relative; }
 .cerrar-nuevo { position: absolute; top: 14px; right: 16px; z-index: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cerrar-nuevo:hover { color: var(--text); }
+.tabla .fila-mes td { padding-top: 14px; background: #f1f5f9; font-weight: 700; font-size: 13px; color: #334155; }

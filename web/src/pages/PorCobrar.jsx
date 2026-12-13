@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { agregarItem, dinero } from '../carrito'
 import VerCatalogo from '../VerCatalogo'
@@ -7,6 +7,15 @@ import { Kpi } from './Dashboard.jsx'
 import Cargando from '../Cargando'
 
 const fecha = f => new Date(f).toLocaleDateString('es')
+// Agrupa los movimientos (ya ordenados por fecha) por mes: [["Diciembre 2026", [...]], ...].
+const porMes = movs => {
+  const g = {}
+  for (const m of movs) {
+    const mes = new Date(m.fecha).toLocaleDateString('es', { month: 'long', year: 'numeric' }).replace(' de ', ' ')
+    ;(g[mes[0].toUpperCase() + mes.slice(1)] ??= []).push(m)
+  }
+  return Object.entries(g)
+}
 const dias = f => Math.floor((Date.now() - new Date(f)) / 86400000)
 
 // Fiados (supabase/fiados.sql) y abonos (supabase/abonos.sql): se van sumando repuestos y el
@@ -101,7 +110,14 @@ export default function PorCobrar() {
             <div className="scroll"><table>
               <thead><tr><th>Fecha</th><th>Detalle</th><th>Fiado</th><th>Abono</th><th>Debe</th></tr></thead>
               <tbody>
-                {movimientos.filter(m => m.cliente === d.cliente).map(m => {
+                {porMes(movimientos.filter(m => m.cliente === d.cliente)).map(([mes, movs]) => <Fragment key={mes}>
+                  <tr className="fila-mes">
+                    <td colSpan="2">📅 {mes}</td>
+                    <td>{dinero(movs.reduce((s, m) => s + (m.cargo ?? 0), 0))}</td>
+                    <td>{dinero(movs.reduce((s, m) => s + (m.abono ?? 0), 0))}</td>
+                    <td></td>
+                  </tr>
+                  {movs.map(m => {
                   saldo += (m.cargo ?? 0) - (m.abono ?? 0)
                   return (
                     <tr key={m.id} className={m.abono ? 'fila-abono' : ''}>
@@ -113,6 +129,7 @@ export default function PorCobrar() {
                     </tr>
                   )
                 })}
+                </Fragment>)}
               </tbody>
             </table></div>
             <Abonar debe={Number(d.debe)} alAbonar={monto => abonar(d.cliente, monto)} />
