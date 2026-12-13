@@ -8,7 +8,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA') // AAAA-MM-DD en la hor
 
 // Ventana tipo "Ventas" del sistema de facturación: fecha, cliente (y tipo de pago) arriba,
 // repuestos en celdas y total abajo. guardar(cuando, cliente, lineas) devuelve un error o null.
-export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) {
+export default function Pedido({ titulo, tipoPago, boton, textoAgregar, guardar: guardarEn }) {
   const [fecha, setFecha] = useState(hoy)
   const [cliente, setCliente] = useState(null)
   const [lineas, setLineas] = useState([])
@@ -79,7 +79,7 @@ export default function Pedido({ titulo, tipoPago, boton, guardar: guardarEn }) 
         <div className="pedido-buscar-fila">
         <input type="search" value={q} onChange={e => setQ(e.target.value)} onKeyDown={alPresionar}
           placeholder="🔍 Agregar repuesto: nombre, código o código de barras…" autoComplete="off" />
-          <VerCatalogo alAgregar={agregar} textoAgregar="Agregar al fiado" />
+          <VerCatalogo alAgregar={agregar} textoAgregar={textoAgregar} />
         </div>
         {resultados.length > 0 && (
           <div className="pedido-resultados">

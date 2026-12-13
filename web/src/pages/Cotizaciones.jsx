@@ -5,6 +5,7 @@ import VerCatalogo from '../VerCatalogo'
 import DocumentoCotizacion from '../DocumentoCotizacion'
 import { enlaceWhatsapp } from '../tienda'
 import Cargando from '../Cargando'
+import Pedido from '../Pedido'
 
 const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -13,7 +14,7 @@ const fecha = f => new Date(f).toLocaleDateString('es', { day: 'numeric', month:
 // El precio es siempre el del producto (precio 1, o precio 3 con descuento).
 export default function Cotizaciones() {
   const [lista, setLista] = useState(null)
-  const [buscar, setBuscar] = useState('')
+  const [nueva, setNueva] = useState(false) // ventana "Nueva cotización" abierta
   const [error, setError] = useState(null)
   const [precios, setPrecios] = useState({}) // precios actuales de los productos, para el descuento
   const [documento, setDocumento] = useState(null) // { c, cliente } abierto como PDF
@@ -45,6 +46,15 @@ export default function Cotizaciones() {
     window.open(enlaceWhatsapp(cli?.telefono, texto), '_blank', 'noopener')
   }
 
+  // Guarda la cotización armada en la ventana "Nueva cotización" (precios del producto, nunca editables).
+  async function crear(cuando, cliente, items) {
+    const { error } = await supabase.from('cotizaciones').insert({ ...cuando, cliente: cliente.nombre, items, total: totalItems(items) })
+    if (error) return error.message
+    setNueva(false)
+    cargar()
+    return null
+  }
+
   async function borrar(c) {
     if (!confirm(`¿Borrar la cotización de ${c.cliente} del ${fecha(c.fecha)} (${dinero(c.total)})?`)) return
     const { error } = await supabase.from('cotizaciones').delete().eq('id', c.id)
@@ -61,16 +71,19 @@ export default function Cotizaciones() {
 
   if (!lista) return error ? <p className="error">Error: {error}</p> : <Cargando />
 
-  const q = buscar.trim().toLowerCase()
-  const visibles = lista.filter(c => c.cliente.toLowerCase().includes(q))
   const porCliente = {} // Object.groupBy no existe en navegadores algo viejos
-  for (const c of visibles) (porCliente[c.cliente] ??= []).push(c)
+  for (const c of lista) (porCliente[c.cliente] ??= []).push(c)
 
   return (
     <>
       <h2>Cotizaciones</h2>
       {error && <p className="error">Error: {error}</p>}
-      <input className="buscador" style={{ marginBottom: 16 }} type="search" placeholder="Buscar cliente…" value={buscar} onChange={e => setBuscar(e.target.value)} />
+      {nueva
+        ? <div className="nuevo-fiado-abierto">
+            <button className="cerrar-nuevo" onClick={() => setNueva(false)}>✕ Cerrar</button>
+            <Pedido titulo="🧾 Nueva cotización" boton="Guardar cotización" textoAgregar="Agregar a la cotización" guardar={crear} />
+          </div>
+        : <button className="ver-catalogo abrir-nuevo" onClick={() => setNueva(true)}>🧾 Nueva cotización</button>}
       {lista.length === 0 && <p className="aviso">Todavía no hay cotizaciones. Arma el carrito en el Catálogo y toca “Guardar cotización”.</p>}
       {Object.entries(porCliente).map(([cliente, cots]) => (
         <details key={cliente} className="tabla">

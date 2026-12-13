@@ -78,7 +78,7 @@ export default function PorCobrar() {
       {nuevoFiado
         ? <div className="nuevo-fiado-abierto">
             <button className="cerrar-nuevo" onClick={() => setNuevoFiado(false)}>✕ Cerrar</button>
-            <Pedido titulo="🧾 Nuevo fiado (cliente nuevo)" tipoPago="💳 Crédito (fiado)" boton="Guardar fiado" guardar={fiar} />
+            <Pedido titulo="🧾 Nuevo fiado (cliente nuevo)" tipoPago="💳 Crédito (fiado)" boton="Guardar fiado" textoAgregar="Agregar al fiado" guardar={fiar} />
           </div>
         : <button className="ver-catalogo abrir-nuevo" onClick={() => setNuevoFiado(true)}>🧾 Nuevo fiado</button>}
 
