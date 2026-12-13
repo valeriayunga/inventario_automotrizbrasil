@@ -85,6 +85,12 @@ export default function PorCobrar() {
               <small>Fiado {dinero(d.fiado)} · abonó {dinero(d.abonado)} · desde {fecha(d.desde)}</small>
               <b>{dinero(d.debe)}</b>
             </summary>
+            <div className="fiar-mas">
+              <span>{d.repuestos} repuestos fiados</span>
+              <b>Debe {dinero(d.debe)}</b>
+              <VerCatalogo texto="➕ Agregar repuestos" textoAgregar={`Agregar a la cuenta de ${d.cliente}`}
+                alAgregar={(p, descuento) => fiarUno(d.cliente, p, descuento)} />
+            </div>
             <div className="scroll"><table>
               <thead><tr><th>Fecha</th><th>Detalle</th><th>Fiado</th><th>Abono</th><th>Debe</th></tr></thead>
               <tbody>
@@ -102,10 +108,6 @@ export default function PorCobrar() {
                 })}
               </tbody>
             </table></div>
-            <div className="fiar-mas">
-              <VerCatalogo texto="➕ Agregar repuestos" textoAgregar={`Agregar a la cuenta de ${d.cliente}`}
-                alAgregar={(p, descuento) => fiarUno(d.cliente, p, descuento)} />
-            </div>
             <Abonar debe={Number(d.debe)} alAbonar={monto => abonar(d.cliente, monto)} />
           </details>
         )

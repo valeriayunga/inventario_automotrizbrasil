@@ -425,7 +425,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .barras li.apagada .barras-barra { background: #c7d2fe; }
 .barras li.apagada { color: var(--muted); }
 
-.fiar-mas { display: flex; padding: 10px 18px 0; border-top: 1px solid var(--line); }
+.fiar-mas { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+.fiar-mas span { flex: 1; color: var(--muted); font-size: 13px; }
+.fiar-mas b { font-size: 16px; color: #b45309; }
 .fiar-mas .ver-catalogo { padding: 8px 14px; }
 .catalogo-dialogo-contenido { min-height: 100%; }
 /* Tarjetas chicas: el stock arriba y la posición/medida abajo de la foto, para que no se tapen */
