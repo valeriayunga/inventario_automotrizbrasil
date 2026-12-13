@@ -35,7 +35,7 @@ export const aCotizacion = (cliente, carrito) => ({
 export async function clientes(supabase) {
   const todos = []
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await supabase.from('clientes').select('nombre,ruc,ciudad,telefono').order('nombre').range(desde, desde + 999)
+    const { data, error } = await supabase.from('clientes').select('codigo,nombre,apodo,ruc,ciudad,telefono').order('nombre').range(desde, desde + 999)
     if (error) throw error
     todos.push(...data)
     if (data.length < 1000) return todos
@@ -59,14 +59,14 @@ export const totalItems = items => Math.round(items.reduce((s, i) => s + i.cant 
 
 const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-// Busca clientes por nombre o cédula. Primero los que EMPIEZAN con lo escrito, luego los que tienen
+// Busca clientes por nombre, apodo o cédula. Primero los que EMPIEZAN con lo escrito, luego los que tienen
 // una palabra que empieza así, y al final los que solo lo contienen; entre iguales, por nombre.
 export function buscarClientes(lista, texto, max = 40) {
   const t = simple(texto.trim())
   if (!t) return []
   const puesto = c => {
-    const n = simple(c.nombre)
-    if (n.startsWith(t) || c.ruc?.startsWith(t)) return 0
+    const n = simple(c.nombre + (c.apodo ? ' ' + c.apodo : ''))
+    if (n.startsWith(t) || simple(c.apodo).startsWith(t) || c.ruc?.startsWith(t)) return 0
     if (n.split(' ').some(p => p.startsWith(t))) return 1
     return n.includes(t) || c.ruc?.includes(t) ? 2 : -1
   }

@@ -58,4 +58,6 @@ test('buscar clientes: primero los que empiezan con lo escrito', () => {
   assert.deepEqual(buscarClientes(lista, 'benitez').map(c => c.nombre), ['CARLOS BENÍTEZ'])
   assert.deepEqual(buscarClientes(lista, '22').map(c => c.nombre), ['BRAVO ANA'])
   assert.deepEqual(buscarClientes(lista, '  '), [])
+  assert.deepEqual(buscarClientes([...lista, { nombre: 'ZAMORA PEDRO', apodo: 'El Gato' }], 'gato').map(c => c.nombre), ['ZAMORA PEDRO'])
+  assert.equal(buscarClientes([{ nombre: 'ZAMORA PEDRO', apodo: 'Bocho' }, ...lista], 'bo')[0].nombre, 'ZAMORA PEDRO') // el apodo cuenta como inicio
 })
