@@ -335,7 +335,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .catalogo-dialogo .ficha-foto { max-height: 260px; }
 .cotizacion .cantidad { display: inline-flex; gap: 6px; }
 .cotizacion .cantidad button:disabled { opacity: .4; cursor: default; }
-.con-descuento { display: inline-flex; align-items: center; gap: 6px; color: #059669; font-weight: 600; cursor: pointer; }
 
 /* Cotización en PDF (DocumentoCotizacion.jsx) */
 .whatsapp { border-color: #86efac; background: #f0fdf4; color: #15803d; }
@@ -433,3 +432,41 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .catalogo-dialogo .card-img .stock { top: 6px; left: 6px; font-size: 11px; padding: 2px 8px; }
 .catalogo-dialogo .card-posicion { top: auto; bottom: 6px; right: 6px; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
 .catalogo-dialogo .card-posicion .posicion { font-size: 10.5px; padding: 2px 7px; }
+
+/* Casilla de descuento en Cotizaciones: verde "Sí" marcada, rojo "No" sin marcar.
+   From Uiverse.io by lenin55 - https://uiverse.io/lenin55/black-dragon-46
+   MIT License, Copyright (c) lenin55 (Lenin Mariya Joseph) */
+.cl-checkbox.si > span { color: #059669; font-weight: 600; }
+.cl-checkbox.no > span { color: #dc2626; font-weight: 600; }
+.cl-checkbox { position: relative; display: inline-block; }
+.cl-checkbox > input {
+  appearance: none; -moz-appearance: none; -webkit-appearance: none;
+  z-index: -1; position: absolute; left: -10px; top: -8px; display: block; margin: 0;
+  border-radius: 50%; width: 40px; height: 40px; background-color: rgba(0, 0, 0, 0.6);
+  box-shadow: none; outline: none; opacity: 0; transform: scale(1); pointer-events: none;
+  transition: opacity 0.3s, transform 0.2s;
+}
+.cl-checkbox > span { display: inline-block; width: 100%; cursor: pointer; }
+.cl-checkbox > span::before {
+  content: ""; display: inline-block; box-sizing: border-box; margin: 3px 11px 3px 1px;
+  border: solid 2px; border-color: rgba(0, 0, 0, 0.6); border-radius: 2px; width: 18px; height: 18px;
+  vertical-align: top; transition: border-color 0.2s, background-color 0.2s;
+}
+.cl-checkbox > span::after {
+  content: ""; display: block; position: absolute; top: 3px; left: 1px; width: 10px; height: 5px;
+  border: solid 2px transparent; border-right: none; border-top: none; transform: translate(3px, 4px) rotate(-45deg);
+}
+.cl-checkbox > input:checked, .cl-checkbox > input:indeterminate { background-color: #018786; }
+.cl-checkbox > input:checked + span::before, .cl-checkbox > input:indeterminate + span::before { border-color: #018786; background-color: #018786; }
+.cl-checkbox > input:checked + span::after, .cl-checkbox > input:indeterminate + span::after { border-color: #fff; }
+.cl-checkbox > input:indeterminate + span::after { border-left: none; transform: translate(4px, 3px); }
+.cl-checkbox:hover > input { opacity: 0.04; }
+.cl-checkbox > input:focus { opacity: 0.12; }
+.cl-checkbox:hover > input:focus { opacity: 0.16; }
+.cl-checkbox > input:active { opacity: 1; transform: scale(0); transition: transform 0s, opacity 0s; }
+.cl-checkbox > input:active + span::before { border-color: #85b8b7; }
+.cl-checkbox > input:checked:active + span::before { border-color: transparent; background-color: rgba(0, 0, 0, 0.6); }
+.cl-checkbox > input:disabled { opacity: 0; }
+.cl-checkbox > input:disabled + span { color: rgba(0, 0, 0, 0.38); cursor: initial; }
+.cl-checkbox > input:disabled + span::before { border-color: currentColor; }
+.cl-checkbox > input:checked:disabled + span::before, .cl-checkbox > input:indeterminate:disabled + span::before { border-color: transparent; background-color: currentColor; }

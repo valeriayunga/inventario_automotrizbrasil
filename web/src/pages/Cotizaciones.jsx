@@ -104,8 +104,9 @@ export default function Cotizaciones() {
                         <button aria-label="Uno más" onClick={() => cambiarItems(c, c.items.map(x => x === i ? { ...x, cant: x.cant + 1 } : x))}>+</button>
                       </span></td>
                       <td>{precios[i.codigo] && tieneDescuento(precios[i.codigo])
-                        ? <label className="con-descuento"><input type="checkbox" checked={Boolean(i.descuento)}
-                            onChange={e => cambiarItems(c, c.items.map(x => x === i ? conDescuento(x, precios[i.codigo], e.target.checked) : x))} /> Sí</label>
+                        ? <label className={`cl-checkbox ${i.descuento ? 'si' : 'no'}`}><input type="checkbox" checked={Boolean(i.descuento)}
+                            onChange={e => cambiarItems(c, c.items.map(x => x === i ? conDescuento(x, precios[i.codigo], e.target.checked) : x))} />
+                            <span>{i.descuento ? 'Sí' : 'No'}</span></label>
                         : <small>—</small>}</td>
                       <td>{dinero(i.precio)}</td><td><b>{dinero(i.precio * i.cant)}</b></td>
                       <td>{c.items.length > 1 && (
