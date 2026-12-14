@@ -138,7 +138,8 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'Dellarosa', '(^|[^A-Z])(DELLAROSA)([^A-Z]|$)', 5),
   ('marca', 'Eaton', '(^|[^A-Z])(EATON)([^A-Z]|$)', 6),
   ('marca', 'Elefante', '(^|[^A-Z])(ELEFANTE)([^A-Z]|$)', 7),
-  ('marca', 'Euroricambi', '(^|[^A-Z])(EURORICAMBI)([^A-Z]|$)', 8),
+  -- "EURO" solo también es Euroricambi (pero no EUROPARTS, que es otra marca).
+  ('marca', 'Euroricambi', '(^|[^A-Z])(EURORICAMBI|EURORIC|EURO)([^A-Z]|$)', 8),
   ('marca', 'FAG', '(^|[^A-Z])(FAG)([^A-Z]|$)', 9),
   ('marca', 'Fania', '(^|[^A-Z])(FANIA)([^A-Z]|$)', 10),
   ('marca', 'Febi', '(^|[^A-Z])(FEBI)([^A-Z]|$)', 11),

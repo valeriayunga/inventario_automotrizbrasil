@@ -24,3 +24,9 @@ List<String> carrosDe(List<String> etiquetas) {
 String logoDe(String carro) =>
     '${dotenv.env['SUPABASE_URL']}/storage/v1/object/public/productos/logos/'
     '${carro.split(' ').first.toLowerCase()}.webp';
+
+// Logo de la marca del repuesto (productos/logos/marcas/), igual que en la web:
+// "DT Spare Parts" -> dt-spare-parts.webp. Si no hay logo, la etiqueta muestra el ícono.
+String logoMarca(String marca) =>
+    '${dotenv.env['SUPABASE_URL']}/storage/v1/object/public/productos/logos/marcas/'
+    '${marca.toLowerCase().replaceAll(RegExp(r'\s+'), '-')}.webp';

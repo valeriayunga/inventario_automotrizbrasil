@@ -86,11 +86,11 @@ class InventarioService {
     };
 
     // Con texto se usa la función de supabase/buscar.sql, que tolera errores
-    // y ordena por parecido; sin texto, la lista por nombre.
+    // y ordena por parecido; sin texto, primero los más vendidos (supabase/catalogo_orden.sql), igual que la web.
     final Uri uri;
     if (textoBusqueda.isEmpty) {
-      params['order'] = 'nombre.asc';
-      uri = Uri.parse('$_urlBase/rest/v1/productos')
+      params['order'] = 'vendidos.desc,nombre.asc,codigo.asc';
+      uri = Uri.parse('$_urlBase/rest/v1/productos_por_venta')
           .replace(queryParameters: params);
     } else {
       params['q'] = textoBusqueda;

@@ -61,24 +61,6 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     }
   }
 
-  Widget _etiqueta(IconData icono, String texto, MaterialColor color,
-          {String? logo}) =>
-      Chip(
-        avatar: logo == null
-            ? Icon(icono, size: 18, color: color.shade700)
-            // Si el logo no carga, queda el ícono.
-            : Image.network(logo,
-                height: 18,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) =>
-                    Icon(icono, size: 18, color: color.shade700)),
-        avatarBoxConstraints: const BoxConstraints(maxWidth: 48, maxHeight: 18),
-        label: Text(texto),
-        backgroundColor: color.shade50,
-        side: BorderSide(color: color.shade200),
-        visualDensity: VisualDensity.compact,
-      );
-
   Widget _imagenRed(String url) => Image.network(
         url,
         fit: BoxFit.contain,
@@ -202,12 +184,13 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
           runSpacing: 6,
           children: [
             if (deGrupo(_p.etiquetas, 'original').isNotEmpty)
-              _etiqueta(Icons.verified, 'Original', Colors.green),
+              etiqueta(Icons.verified, 'Original', Colors.green),
             for (final c in carrosDe(_p.etiquetas))
-              _etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
+              etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
                   logo: logoDe(c)),
             for (final m in deGrupo(_p.etiquetas, 'marca'))
-              _etiqueta(Icons.sell_outlined, m, Colors.blueGrey),
+              etiqueta(Icons.sell_outlined, m, Colors.blueGrey,
+                  logo: logoMarca(m)),
           ],
         ),
         const SizedBox(height: 16),
@@ -350,3 +333,35 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     );
   }
 }
+
+// Etiqueta con logo (carro o marca del repuesto); la usan la ficha y las tarjetas del catálogo.
+Widget etiqueta(IconData icono, String texto, MaterialColor color,
+        {String? logo}) =>
+    Chip(
+      avatar: logo == null
+          ? Icon(icono, size: 18, color: color.shade700)
+          // Si el logo no carga, queda el ícono.
+          : Image.network(logo,
+              height: 18,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) =>
+                  Icon(icono, size: 18, color: color.shade700)),
+      avatarBoxConstraints: const BoxConstraints(maxWidth: 48, maxHeight: 18),
+      label: Text(texto),
+      backgroundColor: color.shade50,
+      side: BorderSide(color: color.shade200),
+      visualDensity: VisualDensity.compact,
+    );
+
+// Etiquetas de carro y marca con logo, para la tarjeta del catálogo.
+Widget logosProducto(List<String> etiquetas) => Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final c in carrosDe(etiquetas))
+          etiqueta(Icons.local_shipping_outlined, c, Colors.blue,
+              logo: logoDe(c)),
+        for (final m in deGrupo(etiquetas, 'marca'))
+          etiqueta(Icons.sell_outlined, m, Colors.blueGrey, logo: logoMarca(m)),
+      ],
+    );
