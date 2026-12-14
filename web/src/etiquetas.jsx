@@ -14,6 +14,11 @@ export function carrosDe(etiquetas) {
 // Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
 const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
 
+// Marcas de repuestos con logo en Supabase Storage (productos/logos/marcas/, copia en backend/logos_marcas/).
+// Las demás se ven solo con el nombre. Para sumar una: subir <nombre-en-minusculas-con-guiones>.webp y agregarla aquí.
+const CON_LOGO = new Set(['bosch', 'cofap', 'dt-spare-parts', 'eaton', 'gates', 'knorr', 'ks', 'mahle', 'mwm', 'reserplastic', 'vannucci', 'wabco'])
+const archivoMarca = m => m.toLowerCase().replace(/\s+/g, '-')
+
 export function Etiquetas({ etiquetas }) {
   return (
     <div className="etiquetas">
@@ -24,7 +29,11 @@ export function Etiquetas({ etiquetas }) {
           {c}
         </span>
       ))}
-      {deGrupo(etiquetas, 'marca').map(m => <span key={m}>{m}</span>)}
+      {deGrupo(etiquetas, 'marca').map(m => CON_LOGO.has(archivoMarca(m))
+        ? <span key={m} className="marca-logo" title={m}>
+            <img src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/marcas/${archivoMarca(m)}.webp`} alt={m} loading="lazy" />
+          </span>
+        : <span key={m}>{m}</span>)}
     </div>
   )
 }
