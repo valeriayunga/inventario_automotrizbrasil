@@ -39,8 +39,19 @@ void main() {
     final f = aCotizacion('  Taller Luis ', c);
     expect(f['cliente'], 'Taller Luis');
     expect(f['total'], 26.5);
-    expect((f['items'] as List).first,
-        {'codigo': 'A1', 'nombre': 'A1', 'cant': 2, 'precio': 8.0});
+    expect((f['items'] as List).first, {
+      'codigo': 'A1',
+      'nombre': 'A1',
+      'cant': 2,
+      'precio': 8.0,
+      'descuento': true
+    });
+    expect(aFiados(' Taller Luis ', c).first, {
+      'cliente': 'Taller Luis',
+      'codigo': 'A1',
+      'cantidad': 2,
+      'precio': 8.0
+    });
   });
 
   test('solo se guarda un cliente de la lista, por nombre o cédula', () {

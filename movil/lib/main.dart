@@ -9,6 +9,8 @@ import 'models/carrito.dart';
 import 'models/producto.dart';
 import 'services/inventario_service.dart';
 import 'pages/detalle_producto_page.dart';
+import 'pages/cotizaciones_page.dart';
+import 'pages/por_cobrar_page.dart';
 import 'pages/carrito_page.dart';
 import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
@@ -59,6 +61,8 @@ class InicioPage extends StatefulWidget {
 class _InicioPageState extends State<InicioPage> {
   final _consulta = GlobalKey<_ConsultaInventarioPageState>();
   int _pestana = 0;
+  int _visitas =
+      0; // Cotizaciones, Por cobrar y Resumen se recargan cada vez que se abren
 
   void _elegir(int i) {
     // Escanear no es una pantalla: abre la cámara y muestra el resultado en Buscar.
@@ -67,7 +71,10 @@ class _InicioPageState extends State<InicioPage> {
       _consulta.currentState?._abrirEscaner();
       return;
     }
-    setState(() => _pestana = i);
+    setState(() {
+      _pestana = i;
+      _visitas++;
+    });
   }
 
   @override
@@ -78,12 +85,15 @@ class _InicioPageState extends State<InicioPage> {
         children: [
           ConsultaInventarioPage(key: _consulta),
           const CarritoPage(),
-          const ResumenPage(),
+          CotizacionesPage(key: ValueKey('c$_visitas')),
+          PorCobrarPage(key: ValueKey('p$_visitas')),
+          ResumenPage(key: ValueKey('r$_visitas')),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _pestana,
         onDestinationSelected: _elegir,
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         destinations: [
           const NavigationDestination(
               icon: Icon(Icons.search), label: 'Buscar'),
@@ -100,6 +110,11 @@ class _InicioPageState extends State<InicioPage> {
             ),
             label: 'Carrito',
           ),
+          const NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined), label: 'Cotizaciones'),
+          const NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              label: 'Por cobrar'),
           const NavigationDestination(
               icon: Icon(Icons.bar_chart), label: 'Resumen'),
         ],

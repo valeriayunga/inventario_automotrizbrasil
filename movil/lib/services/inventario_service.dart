@@ -18,13 +18,89 @@ class InventarioService {
   Future<void> borrarCotizacion(int id) =>
       _db.from('cotizaciones').delete().eq('id', id);
 
+  // Solo cambian los repuestos y el total (supabase/cotizaciones.sql); el precio sale del producto.
+  Future<void> cambiarCotizacion(
+          int id, List<Map<String, dynamic>> items, double total) =>
+      _db
+          .from('cotizaciones')
+          .update({'items': items, 'total': total}).eq('id', id);
+
+  // Precio 1 y precio 3 de hoy, para el descuento de las cotizaciones: {codigo: [p1, p3]}.
+  Future<Map<String, List<double>>> precios(List<String> codigos) async {
+    if (codigos.isEmpty) return {};
+    final r = await _db
+        .from('productos')
+        .select('codigo,precio_1,precio_3')
+        .inFilter('codigo', codigos);
+    return {
+      for (final p in r)
+        p['codigo'] as String: [
+          (p['precio_1'] as num).toDouble(),
+          ((p['precio_3'] ?? 0) as num).toDouble()
+        ],
+    };
+  }
+
+  // Nombres de los repuestos por código: {codigo: nombre}.
+  Future<Map<String, String>> nombres(List<String> codigos) async {
+    if (codigos.isEmpty) return {};
+    final r = await _db
+        .from('productos')
+        .select('codigo,nombre')
+        .inFilter('codigo', codigos);
+    return {for (final p in r) p['codigo'] as String: p['nombre'] as String};
+  }
+
+  // Apodos de los clientes (supabase/contactos.sql): {nombre: apodo}.
+  Future<Map<String, String>> apodos(List<String> clientes) async {
+    if (clientes.isEmpty) return {};
+    final r = await _db
+        .from('clientes')
+        .select('nombre,apodo')
+        .inFilter('nombre', clientes)
+        .not('apodo', 'is', null);
+    return {for (final c in r) c['nombre'] as String: c['apodo'] as String};
+  }
+
+  // Por cobrar (supabase/fiados.sql y abonos.sql): quién debe, lo fiado sin pagar y los abonos.
+  Future<List<Map<String, dynamic>>> deudas() =>
+      _db.from('deudas').select().order('debe', ascending: false);
+  Future<List<Map<String, dynamic>>> fiadosPendientes() =>
+      _db.from('fiados').select().isFilter('pagado_el', null);
+  Future<List<Map<String, dynamic>>> abonos() => _db.from('abonos').select();
+
+  Future<void> fiar(List<Map<String, Object>> filas) =>
+      _db.from('fiados').insert(filas);
+  Future<void> abonar(String cliente, double monto) =>
+      _db.from('abonos').insert({'cliente': cliente, 'monto': monto});
+
+  // Para el Resumen: stock y etiquetas de todos los productos (de a 1000 filas).
+  Future<List<Map<String, dynamic>>> productosResumen() async {
+    final todos = <Map<String, dynamic>>[];
+    for (var desde = 0;; desde += 1000) {
+      final lote = await _db
+          .from('productos')
+          .select('stock,etiquetas')
+          .range(desde, desde + 999);
+      todos.addAll(lote);
+      if (lote.length < 1000) return todos;
+    }
+  }
+
+  // Ventas deducidas del stock (supabase/ventas.sql) desde una fecha.
+  Future<List<Map<String, dynamic>>> ventasDesde(DateTime desde) => _db
+      .from('ventas')
+      .select('fecha,cantidad,precio')
+      .gte('fecha', desde.toIso8601String())
+      .limit(5000);
+
   // Clientes del sistema (supabase/contactos.sql). Supabase entrega de a 1000 filas, por eso va por partes.
   Future<List<Map<String, dynamic>>> clientes() async {
     final todos = <Map<String, dynamic>>[];
     for (var desde = 0;; desde += 1000) {
       final lote = await _db
           .from('clientes')
-          .select('nombre,ruc,ciudad')
+          .select('nombre,apodo,ruc,ciudad')
           .order('nombre')
           .range(desde, desde + 999);
       todos.addAll(lote);

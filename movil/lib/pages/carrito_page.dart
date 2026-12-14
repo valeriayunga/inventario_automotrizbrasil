@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/carrito.dart';
 import '../services/inventario_service.dart';
-import 'cotizaciones_page.dart';
 
 class CarritoPage extends StatelessWidget {
   const CarritoPage({super.key});
@@ -15,9 +14,10 @@ class CarritoPage extends StatelessWidget {
     );
   }
 
-  // Pide el cliente (de la lista del sistema, por nombre o cédula) y guarda el carrito como cotización.
-  Future<void> _guardarCotizacion(
-      BuildContext context, List<ItemCarrito> items) async {
+  // Pide el cliente (de la lista del sistema, por nombre o cédula) y guarda el carrito
+  // como cotización o como fiado (Por cobrar).
+  Future<void> _guardar(
+      BuildContext context, List<ItemCarrito> items, bool fiado) async {
     final service = InventarioService();
     final List<Map<String, dynamic>> lista;
     try {
@@ -34,7 +34,7 @@ class CarritoPage extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Guardar cotización'),
+        title: Text(fiado ? 'Fiar a…' : 'Guardar cotización'),
         content: Autocomplete<Map<String, dynamic>>(
           optionsBuilder: (v) {
             final t = v.text.toLowerCase().trim();
@@ -42,6 +42,7 @@ class CarritoPage extends StatelessWidget {
             return lista
                 .where((c) =>
                     (c['nombre'] as String).toLowerCase().contains(t) ||
+                    (c['apodo'] ?? '').toString().toLowerCase().contains(t) ||
                     (c['ruc'] ?? '').toString().contains(t))
                 .take(30);
           },
@@ -61,7 +62,9 @@ class CarritoPage extends StatelessWidget {
                     for (final c in opciones)
                       ListTile(
                         dense: true,
-                        title: Text(c['nombre']),
+                        title: Text(c['apodo'] == null
+                            ? c['nombre']
+                            : '${c['apodo']} · ${c['nombre']}'),
                         subtitle: Text([c['ruc'], c['ciudad']]
                             .whereType<String>()
                             .join(' · ')),
@@ -87,7 +90,7 @@ class CarritoPage extends StatelessWidget {
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(d, true),
-              child: const Text('Guardar')),
+              child: Text(fiado ? 'Fiar' : 'Guardar')),
         ],
       ),
     );
@@ -96,14 +99,22 @@ class CarritoPage extends StatelessWidget {
     final c = elegirCliente(lista, texto);
     if (c == null) {
       aviso.showSnackBar(const SnackBar(
-          content: Text('Elige un cliente de la lista (por nombre o cédula).')));
+          content:
+              Text('Elige un cliente de la lista (por nombre o cédula).')));
       return;
     }
     final cliente = c['nombre'] as String;
     try {
-      await service.guardarCotizacion(aCotizacion(cliente, items));
+      if (fiado) {
+        await service.fiar(aFiados(cliente, items));
+        carrito.value = []; // ya quedó anotado: así no se fía dos veces
+      } else {
+        await service.guardarCotizacion(aCotizacion(cliente, items));
+      }
       aviso.showSnackBar(SnackBar(
-          content: Text('Cotización de ${cliente.trim()} guardada ✓')));
+          content: Text(fiado
+              ? 'Fiado a ${cliente.trim()} anotado en Por cobrar ✓'
+              : 'Cotización de ${cliente.trim()} guardada ✓')));
     } catch (e) {
       aviso.showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
     }
@@ -117,12 +128,6 @@ class CarritoPage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Carrito'),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.receipt_long_outlined),
-              tooltip: 'Ver cotizaciones',
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const CotizacionesPage())),
-            ),
             if (items.isNotEmpty)
               TextButton(
                 onPressed: () => carrito.value = [],
@@ -226,14 +231,22 @@ class CarritoPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => _guardarCotizacion(context, items),
-                        icon: const Icon(Icons.receipt_long),
-                        label: const Text('Guardar cotización'),
+                    Row(spacing: 8, children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => _guardar(context, items, false),
+                          icon: const Icon(Icons.receipt_long),
+                          label: const Text('Cotizar'),
+                        ),
                       ),
-                    ),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => _guardar(context, items, true),
+                          icon: const Icon(Icons.account_balance_wallet),
+                          label: const Text('Fiar'),
+                        ),
+                      ),
+                    ]),
                   ],
                 ),
               ),
