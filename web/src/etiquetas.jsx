@@ -14,9 +14,17 @@ export function carrosDe(etiquetas) {
 // Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
 const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
 
-// Marcas de repuestos con logo en Supabase Storage (productos/logos/marcas/, copia en backend/logos_marcas/).
+// Marcas de repuestos con logo en Supabase Storage (productos/logos/marcas/, originales en la carpeta logos/marcas/ del proyecto).
 // Las demás se ven solo con el nombre. Para sumar una: subir <nombre-en-minusculas-con-guiones>.webp y agregarla aquí.
-const CON_LOGO = new Set(['bosch', 'cofap', 'dt-spare-parts', 'eaton', 'gates', 'knorr', 'ks', 'mahle', 'mwm', 'reserplastic', 'vannucci', 'wabco'])
+const CON_LOGO = new Set([
+  'bosch', 'cofap', 'controil', 'cosibo', 'dayco', 'dellarosa', 'dt-spare-parts', 'eaton',
+  'elefante', 'elring', 'euroricambi', 'fag', 'fania', 'febi', 'gates', 'hcs',
+  'hoken', 'ina', 'incodiesel', 'irma', 'knorr', 'kostal', 'koyo', 'ks',
+  'luk', 'mahle', 'mecpar', 'meritor', 'mic', 'mwm', 'nakata', 'nsk',
+  'ntn', 'okami', 'rei', 'reserplastic', 'robiel', 'sabo', 'sachs', 'sampa',
+  'schadek', 'skf', 'stahl', 'tecfil', 'timken', 'tmv', 'topdiesel', 'trucktec',
+  'trw', 'vannucci', 'wabco', 'zf',
+])
 const archivoMarca = m => m.toLowerCase().replace(/\s+/g, '-')
 
 export function Etiquetas({ etiquetas }) {
