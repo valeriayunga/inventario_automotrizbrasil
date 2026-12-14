@@ -30,8 +30,9 @@ export function Etiquetas({ etiquetas }) {
         </span>
       ))}
       {deGrupo(etiquetas, 'marca').map(m => CON_LOGO.has(archivoMarca(m))
-        ? <span key={m} className="marca-logo" title={m}>
-            <img src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/marcas/${archivoMarca(m)}.webp`} alt={m} loading="lazy" />
+        ? <span key={m} className="marca-logo">
+            <img src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/marcas/${archivoMarca(m)}.webp`} alt="" loading="lazy" />
+            {m}
           </span>
         : <span key={m}>{m}</span>)}
     </div>

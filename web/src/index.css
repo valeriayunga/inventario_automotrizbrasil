@@ -499,5 +499,5 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .cliente-acciones .whatsapp { padding: 6px 12px; font-size: 13px; text-decoration: none; }
 
 /* Logo de la marca del repuesto en vez del nombre (etiquetas.jsx) */
-.etiquetas .marca-logo { display: inline-flex; align-items: center; padding: 3px 8px; background: #fff; border: 1px solid var(--line); }
-.etiquetas .marca-logo img { display: block; height: 16px; width: auto; max-width: 90px; object-fit: contain; }
+.etiquetas .marca-logo { display: inline-flex; align-items: center; gap: 4px; }
+.etiquetas .marca-logo img { height: 14px; max-width: 44px; object-fit: contain; }
