@@ -28,13 +28,12 @@ export default function EtiquetaEnvio({ cliente, onCerrar }) {
         <small>PARA</small>
         <h1>{cliente.nombre}</h1>
         {cliente.ruc && <p className="etiqueta-ci">C.I. {cedula(cliente.ruc)}</p>}
-        {cliente.telefono && <p className="etiqueta-ci">Tel. {cliente.telefono}</p>}
         <small>DESTINO</small>
         <h2>{destino || '—'}</h2>
         <div className="etiqueta-remitente">
           <small>REMITENTE</small>
-          <b>{TIENDA.nombre}</b>
-          <span>{[TIENDA.direccion, TIENDA.ciudad, TIENDA.telefono && `Tel. ${TIENDA.telefono}`].filter(Boolean).join(' · ')}</span>
+          <b>{TIENDA.remitente}</b>
+          <span>{[TIENDA.nombre, TIENDA.direccion, TIENDA.ciudad].filter(Boolean).join(' · ')}</span>
         </div>
       </article>
     </div>,

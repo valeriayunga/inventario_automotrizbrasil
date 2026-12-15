@@ -6,6 +6,7 @@ export const TIENDA = {
   direccion: '',
   telefono: '',
   ruc: '',
+  remitente: 'BYRON YUNGA', // quien envía las cajas (etiqueta de envío)
 }
 
 // Enlace de WhatsApp con el mensaje listo. Celulares de Ecuador (09…) van con el número;
