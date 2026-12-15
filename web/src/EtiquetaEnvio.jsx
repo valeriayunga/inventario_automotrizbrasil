@@ -25,18 +25,16 @@ export default function EtiquetaEnvio({ cliente, onCerrar }) {
       </div>
 
       <article className="etiqueta-envio">
+        <img className="etiqueta-logo" src="/logo.webp" alt={TIENDA.nombre} />
         <small>PARA</small>
         <h1>{cliente.nombre}</h1>
         {cliente.ruc && <p className="etiqueta-ci">C.I. {cedula(cliente.ruc)}</p>}
         <small>DESTINO</small>
         <h2>{destino || '—'}</h2>
         <div className="etiqueta-remitente">
-          <img src="/logo.webp" alt={TIENDA.nombre} />
-          <div>
-            <small>REMITENTE</small>
-            <b>{TIENDA.remitente}</b>
-            <span>{[TIENDA.nombre, TIENDA.direccion, TIENDA.ciudad].filter(Boolean).join(' · ')}</span>
-          </div>
+          <small>REMITENTE</small>
+          <b>{TIENDA.remitente}</b>
+          <span>{[TIENDA.nombre, TIENDA.direccion, TIENDA.ciudad].filter(Boolean).join(' · ')}</span>
         </div>
       </article>
     </div>,
