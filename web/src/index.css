@@ -381,7 +381,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .etiqueta-envio h1 { margin: 0; font-size: 34px; line-height: 1.15; }
 .etiqueta-envio h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 .etiqueta-ci { margin: 0; font-size: 14px; color: #475569; }
-.etiqueta-remitente { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding-top: 10px; border-top: 2px solid #0f172a; }
+.etiqueta-remitente { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding-top: 10px; border-top: 2px solid #0f172a; }
+.etiqueta-remitente img { width: 170px; }
+.etiqueta-remitente div { display: flex; flex-direction: column; gap: 2px; }
 .etiqueta-remitente b { font-size: 18px; }
 .etiqueta-remitente span { color: #475569; }
 .cliente-acciones .envio { padding: 6px 12px; font-size: 13px; }
