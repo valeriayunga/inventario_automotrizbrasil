@@ -376,7 +376,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 /* Etiqueta de envío (EtiquetaEnvio.jsx): media hoja, letras grandes para leerla de lejos. */
 .etiqueta-destino { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .etiqueta-destino input { flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; }
-.etiqueta-envio { display: flex; flex-direction: column; gap: 4px; width: min(190mm, 100%); margin: 24px auto; padding: 12mm; background: #fff; color: #0f172a; border: 3px dashed #0f172a; box-shadow: 0 10px 40px #0f172a26; }
+.etiqueta-envio { display: flex; flex-direction: column; gap: 4px; width: min(190mm, 100%); margin: 24px auto; padding: 12mm; background: #fff; color: #0f172a; box-shadow: 0 10px 40px #0f172a26; }
 .etiqueta-envio small { margin-top: 10px; color: #475569; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
 .etiqueta-envio h1 { margin: 0; font-size: 34px; line-height: 1.15; }
 .etiqueta-envio h2 { margin: 0; font-size: 26px; line-height: 1.2; }
