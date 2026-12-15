@@ -103,7 +103,16 @@ String _simple(String? t) {
   return s.replaceAll(RegExp(r'\s+'), ' ');
 }
 
-// Igual que buscarClientes() de la web: cada palabra se busca por separado y en cualquier orden
+// Mismo teléfono aunque uno venga del WhatsApp (+593 99 778 9144) y el otro del sistema
+// (0997789144): se comparan los últimos dígitos (hasta 8). Igual que en la web.
+String _digitos(String? t) => (t ?? '').replaceAll(RegExp(r'\D'), '');
+bool mismoTelefono(String? a, String? b) {
+  final x = _digitos(a), y = _digitos(b);
+  final k = [8, x.length, y.length].reduce((m, n) => m < n ? m : n);
+  return k >= 6 && x.substring(x.length - k) == y.substring(y.length - k);
+}
+
+// Igual que buscarClientes() de la web (también busca por teléfono): cada palabra se busca por separado y en cualquier orden
 // ("juan perez" encuentra a "PEREZ LOPEZ JUAN"). Primero los que empiezan con lo escrito,
 // luego los que tienen palabras que empiezan así, al final los que solo lo contienen.
 List<Map<String, dynamic>> buscarClientes(
@@ -112,7 +121,10 @@ List<Map<String, dynamic>> buscarClientes(
   final t = _simple(texto).trim();
   if (t.isEmpty) return [];
   final palabras = t.split(' ');
+  final telefono =
+      RegExp(r'^[\d\s+()-]+$').hasMatch(t) && _digitos(t).length >= 7;
   int puesto(Map<String, dynamic> c) {
+    if (telefono && mismoTelefono(t, c['telefono'])) return 0;
     final n = _simple('${c['nombre']} ${c['apodo'] ?? ''} ${c['ruc'] ?? ''}');
     if (!palabras.every(n.contains)) return -1;
     if (n.startsWith(t) || _simple(c['apodo']).startsWith(t)) return 0;

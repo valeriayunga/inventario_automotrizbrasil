@@ -79,4 +79,17 @@ void main() {
     expect(nombres('1100606'), ['PEREZ LOPEZ JUAN CARLOS']);
     expect(nombres('  '), isEmpty);
   });
+
+  test('buscar clientes por el teléfono copiado del WhatsApp', () {
+    final gente = [
+      {'nombre': 'PEREZ JUAN', 'telefono': '0997789144'},
+      {'nombre': 'LOJA ANA', 'telefono': '2571234'},
+    ];
+    nombres(String t) =>
+        [for (final c in buscarClientes(gente, t)) c['nombre']];
+    expect(nombres('+593 99 778 9144'), ['PEREZ JUAN']);
+    expect(nombres('+593 7 257 1234'), ['LOJA ANA']);
+    expect(mismoTelefono('0997789144', '0997789145'), isFalse);
+    expect(mismoTelefono('12345', '12345'), isFalse);
+  });
 }

@@ -74,6 +74,11 @@ class InventarioService {
   Future<void> abonar(String cliente, double monto) =>
       _db.from('abonos').insert({'cliente': cliente, 'monto': monto});
 
+  // Manda la etiqueta de envío a la compu de la impresora (supabase/impresiones.sql).
+  Future<void> mandarImprimir(String nombre, String? ruc, String destino) => _db
+      .from('impresiones')
+      .insert({'nombre': nombre, 'ruc': ruc, 'destino': destino});
+
   // Para el Resumen: stock y etiquetas de todos los productos (de a 1000 filas).
   Future<List<Map<String, dynamic>>> productosResumen() async {
     final todos = <Map<String, dynamic>>[];
@@ -100,7 +105,7 @@ class InventarioService {
     for (var desde = 0;; desde += 1000) {
       final lote = await _db
           .from('clientes')
-          .select('nombre,apodo,ruc,ciudad')
+          .select('nombre,apodo,ruc,ciudad,telefono,direccion')
           .order('nombre')
           .range(desde, desde + 999);
       todos.addAll(lote);

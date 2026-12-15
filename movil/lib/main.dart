@@ -15,6 +15,7 @@ import 'pages/carrito_page.dart';
 import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
 import 'pages/resumen_page.dart';
+import 'pages/envio_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -231,6 +232,12 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
         title: const Text('Consulta de Repuestos'),
         centerTitle: false,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.local_shipping_outlined),
+            tooltip: 'Etiqueta de envío',
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const EnvioPage())),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Cerrar sesión',

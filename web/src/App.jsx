@@ -8,6 +8,7 @@ import PorCobrar from './pages/PorCobrar.jsx'
 import Cotizaciones from './pages/Cotizaciones.jsx'
 import Clientes from './pages/Clientes.jsx'
 import Cargando from './Cargando'
+import ColaImpresion from './ColaImpresion'
 
 // Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
 const paginas = [
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/clientes" element={<Clientes />} />
         </Routes>
       </main>
+      <ColaImpresion />
     </BrowserRouter>
   )
 }

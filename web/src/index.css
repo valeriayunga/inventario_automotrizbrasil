@@ -386,6 +386,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .etiqueta-remitente div { display: flex; flex-direction: column; gap: 2px; }
 .etiqueta-remitente b { font-size: 18px; }
 .etiqueta-remitente span { color: #475569; }
+.cola-impresion { position: fixed; left: 20px; bottom: 20px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #0f172a; color: #fff; box-shadow: 0 10px 30px #0f172a55; }
+.cola-impresion .mas { margin: 0; }
+.cola-impresion .quitar { padding: 8px 12px; border: 1px solid #475569; border-radius: 8px; background: transparent; color: #cbd5e1; font: inherit; cursor: pointer; }
 .cliente-acciones .envio { padding: 6px 12px; font-size: 13px; }
 @media print {
   .etiqueta-envio { margin: 10mm auto; box-shadow: none; }

@@ -66,14 +66,24 @@ export async function apodos(supabase, nombres) {
 
 const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-// Busca clientes por nombre, apodo o cédula. Cada palabra escrita se busca por separado y en cualquier
+// Mismo teléfono aunque uno venga del WhatsApp (+593 99 778 9144) y el otro del sistema (0997789144):
+// se comparan los últimos dígitos (hasta 8).
+const digitos = t => (t ?? '').replace(/\D/g, '')
+export function mismoTelefono(a, b) {
+  const x = digitos(a), y = digitos(b), k = Math.min(8, x.length, y.length)
+  return k >= 6 && x.slice(-k) === y.slice(-k)
+}
+
+// Busca clientes por nombre, apodo, cédula o teléfono (pegado del WhatsApp). Cada palabra escrita se busca por separado y en cualquier
 // orden ("juan perez" encuentra a "PEREZ LOPEZ JUAN"). Primero los que EMPIEZAN con lo escrito, luego
 // los que tienen palabras que empiezan así, y al final los que solo lo contienen; entre iguales, por nombre.
 export function buscarClientes(lista, texto, max = 40) {
   const t = simple(texto).trim().replace(/\s+/g, ' ')
   if (!t) return []
   const palabras = t.split(' ')
+  const telefono = /^[\d\s+()-]+$/.test(t) && digitos(t).length >= 7
   const puesto = c => {
+    if (telefono && mismoTelefono(t, c.telefono)) return 0
     const n = simple(`${c.nombre} ${c.apodo ?? ''} ${c.ruc ?? ''}`).replace(/\s+/g, ' ')
     if (!palabras.every(p => n.includes(p))) return -1
     if (n.startsWith(t) || simple(c.apodo).startsWith(t)) return 0

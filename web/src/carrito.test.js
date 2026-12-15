@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aCotizacion, buscarClientes, agregarItem, conDescuento, totalItems, alternarDescuento, cambiar, precio, total } from './carrito.js'
+import { aCotizacion, buscarClientes, mismoTelefono, agregarItem, conDescuento, totalItems, alternarDescuento, cambiar, precio, total } from './carrito.js'
 
 const filtro = { codigo: 'A1', nombre: 'Filtro', precio_1: 5, precio_3: 4, stock: 9 }
 const bujia = { codigo: 'B2', nombre: 'Bujía', precio_1: 3.5, precio_3: 0, stock: 2 }
@@ -65,4 +65,13 @@ test('buscar clientes: primero los que empiezan con lo escrito', () => {
   assert.deepEqual(buscarClientes(gente, 'juan perez').map(c => c.nombre), ['JUANES  PEREZ ANA', 'PEREZ LOPEZ JUAN CARLOS'])
   assert.deepEqual(buscarClientes(gente, 'carlos  pérez').map(c => c.nombre), ['PEREZ LOPEZ JUAN CARLOS'])
   assert.deepEqual(buscarClientes(gente, 'lopez').map(c => c.nombre), ['LOPEZ MARIA', 'PEREZ LOPEZ JUAN CARLOS'])
+})
+
+test('buscarClientes encuentra por el teléfono copiado del WhatsApp', () => {
+  const gente = [{ nombre: 'PEREZ JUAN', telefono: '0997789144' }, { nombre: 'LOJA ANA', telefono: '2571234' }, { nombre: 'RUIZ LUIS', ruc: '1104567890001' }]
+  assert.deepEqual(buscarClientes(gente, '+593 99 778 9144').map(c => c.nombre), ['PEREZ JUAN'])
+  assert.deepEqual(buscarClientes(gente, '+593 7 257 1234').map(c => c.nombre), ['LOJA ANA'])
+  assert.deepEqual(buscarClientes(gente, '1104567890').map(c => c.nombre), ['RUIZ LUIS']) // la cédula sigue funcionando
+  assert.ok(!mismoTelefono('0997789144', '0997789145'))
+  assert.ok(!mismoTelefono('12345', '12345')) // muy corto para ser teléfono
 })
