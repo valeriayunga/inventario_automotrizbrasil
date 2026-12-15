@@ -70,6 +70,7 @@ test('buscar clientes: primero los que empiezan con lo escrito', () => {
 test('buscarClientes encuentra por el teléfono copiado del WhatsApp', () => {
   const gente = [{ nombre: 'PEREZ JUAN', telefono: '0997789144' }, { nombre: 'LOJA ANA', telefono: '2571234' }, { nombre: 'RUIZ LUIS', ruc: '1104567890001' }]
   assert.deepEqual(buscarClientes(gente, '+593 99 778 9144').map(c => c.nombre), ['PEREZ JUAN'])
+  assert.deepEqual(buscarClientes(gente, '\u202a+593\u00a099 778 9144\u202c').map(c => c.nombre), ['PEREZ JUAN']) // así lo copia WhatsApp
   assert.deepEqual(buscarClientes(gente, '+593 7 257 1234').map(c => c.nombre), ['LOJA ANA'])
   assert.deepEqual(buscarClientes(gente, '1104567890').map(c => c.nombre), ['RUIZ LUIS']) // la cédula sigue funcionando
   assert.ok(!mismoTelefono('0997789144', '0997789145'))

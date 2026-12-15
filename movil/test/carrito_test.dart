@@ -88,6 +88,7 @@ void main() {
     nombres(String t) =>
         [for (final c in buscarClientes(gente, t)) c['nombre']];
     expect(nombres('+593 99 778 9144'), ['PEREZ JUAN']);
+    expect(nombres('\u202a+593\u00a099 778 9144\u202c'), ['PEREZ JUAN']);
     expect(nombres('+593 7 257 1234'), ['LOJA ANA']);
     expect(mismoTelefono('0997789144', '0997789145'), isFalse);
     expect(mismoTelefono('12345', '12345'), isFalse);

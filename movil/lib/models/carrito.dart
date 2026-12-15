@@ -121,8 +121,9 @@ List<Map<String, dynamic>> buscarClientes(
   final t = _simple(texto).trim();
   if (t.isEmpty) return [];
   final palabras = t.split(' ');
+  // WhatsApp pega el número con signos invisibles alrededor: basta con que no tenga letras.
   final telefono =
-      RegExp(r'^[\d\s+()-]+$').hasMatch(t) && _digitos(t).length >= 7;
+      !RegExp(r'\p{L}', unicode: true).hasMatch(t) && _digitos(t).length >= 7;
   int puesto(Map<String, dynamic> c) {
     if (telefono && mismoTelefono(t, c['telefono'])) return 0;
     final n = _simple('${c['nombre']} ${c['apodo'] ?? ''} ${c['ruc'] ?? ''}');

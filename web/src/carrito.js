@@ -81,7 +81,8 @@ export function buscarClientes(lista, texto, max = 40) {
   const t = simple(texto).trim().replace(/\s+/g, ' ')
   if (!t) return []
   const palabras = t.split(' ')
-  const telefono = /^[\d\s+()-]+$/.test(t) && digitos(t).length >= 7
+  // WhatsApp pega el número con signos invisibles alrededor: basta con que no tenga letras.
+  const telefono = !/\p{L}/u.test(t) && digitos(t).length >= 7
   const puesto = c => {
     if (telefono && mismoTelefono(t, c.telefono)) return 0
     const n = simple(`${c.nombre} ${c.apodo ?? ''} ${c.ruc ?? ''}`).replace(/\s+/g, ' ')
