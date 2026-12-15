@@ -5,6 +5,7 @@ import { EditarApodo, Tarjeta } from '../ElegirCliente'
 import { enlaceWhatsapp } from '../tienda'
 import { Kpi } from './Dashboard.jsx'
 import Cargando from '../Cargando'
+import EtiquetaEnvio from '../EtiquetaEnvio'
 
 // Clientes del sistema (supabase/contactos.sql) con lo que importa en la tienda: cuánto deben,
 // sus cotizaciones, su apodo y un botón de WhatsApp. Sin buscar, se ven los que tienen cuenta o cotizaciones.
@@ -14,6 +15,7 @@ export default function Clientes() {
   const [cots, setCots] = useState({}) // { nombre: { n, ultima } }
   const [q, setQ] = useState('')
   const [error, setError] = useState(null)
+  const [envio, setEnvio] = useState(null) // cliente de la etiqueta de envío abierta
 
   useEffect(() => {
     clientes(supabase).then(setLista, e => setError(e.message))
@@ -70,6 +72,7 @@ export default function Clientes() {
               </div>
               <div className="cliente-acciones">
                 <EditarApodo cliente={c} alGuardar={apodo => cambiarApodo(c, apodo)} />
+                <button className="ver-catalogo envio" onClick={() => setEnvio(c)}>📦 Etiqueta de envío</button>
                 {c.telefono && (
                   <a className="ver-catalogo whatsapp" target="_blank" rel="noopener"
                     href={enlaceWhatsapp(c.telefono, `Hola ${c.apodo ?? c.nombre}, le saluda Automotriz Brasil.`)}>💬 WhatsApp</a>
@@ -79,6 +82,7 @@ export default function Clientes() {
           )
         })}
       </div>
+      {envio && <EtiquetaEnvio cliente={envio} onCerrar={() => setEnvio(null)} />}
     </>
   )
 }

@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { TIENDA, cedula } from './tienda'
+
+// Etiqueta para pegar en la caja de repuestos que se envía: cliente, cédula (sin 001), destino y remitente.
+// El destino se puede cambiar antes de imprimir (a veces va a una agencia o a otra ciudad).
+// Al imprimir solo sale la etiqueta (ver @media print en index.css).
+export default function EtiquetaEnvio({ cliente, onCerrar }) {
+  const [destino, setDestino] = useState([cliente.direccion, cliente.ciudad].filter(Boolean).join(', '))
+
+  useEffect(() => {
+    const antes = document.title
+    document.title = `Envio - ${cliente.nombre}`
+    return () => { document.title = antes }
+  }, [cliente])
+
+  return createPortal(
+    <div className="documento-fondo">
+      <div className="documento-barra">
+        <label className="etiqueta-destino">Destino
+          <input value={destino} onChange={e => setDestino(e.target.value)} placeholder="Ciudad, dirección o agencia" />
+        </label>
+        <button className="mas" onClick={() => window.print()}>🖨️ Imprimir</button>
+        <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
+      </div>
+
+      <article className="etiqueta-envio">
+        <small>PARA</small>
+        <h1>{cliente.nombre}</h1>
+        {cliente.ruc && <p className="etiqueta-ci">C.I. {cedula(cliente.ruc)}</p>}
+        {cliente.telefono && <p className="etiqueta-ci">Tel. {cliente.telefono}</p>}
+        <small>DESTINO</small>
+        <h2>{destino || '—'}</h2>
+        <div className="etiqueta-remitente">
+          <small>REMITENTE</small>
+          <b>{TIENDA.nombre}</b>
+          <span>{[TIENDA.direccion, TIENDA.ciudad, TIENDA.telefono && `Tel. ${TIENDA.telefono}`].filter(Boolean).join(' · ')}</span>
+        </div>
+      </article>
+    </div>,
+    document.body,
+  )
+}

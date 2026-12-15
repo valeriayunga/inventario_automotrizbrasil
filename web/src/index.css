@@ -373,6 +373,22 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
   .documento th, .documento tbody tr:nth-child(even) td, .documento-cliente, .documento em { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* Etiqueta de envío (EtiquetaEnvio.jsx): media hoja, letras grandes para leerla de lejos. */
+.etiqueta-destino { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.etiqueta-destino input { flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; }
+.etiqueta-envio { display: flex; flex-direction: column; gap: 4px; width: min(190mm, 100%); margin: 24px auto; padding: 12mm; background: #fff; color: #0f172a; border: 3px dashed #0f172a; box-shadow: 0 10px 40px #0f172a26; }
+.etiqueta-envio small { margin-top: 10px; color: #475569; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+.etiqueta-envio h1 { margin: 0; font-size: 34px; line-height: 1.15; }
+.etiqueta-envio h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.etiqueta-ci { margin: 0; font-size: 14px; color: #475569; }
+.etiqueta-remitente { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding-top: 10px; border-top: 2px solid #0f172a; }
+.etiqueta-remitente b { font-size: 18px; }
+.etiqueta-remitente span { color: #475569; }
+.cliente-acciones .envio { padding: 6px 12px; font-size: 13px; }
+@media print {
+  .etiqueta-envio { margin: 10mm auto; box-shadow: none; }
+}
+
 /* Cargando (Cargando.jsx). From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/tidy-walrus-92
    MIT License, Copyright (c) dovatgabriel (Gabriel) */
 .cargando { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 0; color: var(--muted); font-size: 14px; }
