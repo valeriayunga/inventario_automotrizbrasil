@@ -60,4 +60,9 @@ test('buscar clientes: primero los que empiezan con lo escrito', () => {
   assert.deepEqual(buscarClientes(lista, '  '), [])
   assert.deepEqual(buscarClientes([...lista, { nombre: 'ZAMORA PEDRO', apodo: 'El Gato' }], 'gato').map(c => c.nombre), ['ZAMORA PEDRO'])
   assert.equal(buscarClientes([{ nombre: 'ZAMORA PEDRO', apodo: 'Bocho' }, ...lista], 'bo')[0].nombre, 'ZAMORA PEDRO') // el apodo cuenta como inicio
+  // Nombre y apellido en cualquier orden, con tildes o espacios de más.
+  const gente = [{ nombre: 'PEREZ LOPEZ JUAN CARLOS' }, { nombre: 'JUANES  PEREZ ANA' }, { nombre: 'LOPEZ MARIA' }]
+  assert.deepEqual(buscarClientes(gente, 'juan perez').map(c => c.nombre), ['JUANES  PEREZ ANA', 'PEREZ LOPEZ JUAN CARLOS'])
+  assert.deepEqual(buscarClientes(gente, 'carlos  pérez').map(c => c.nombre), ['PEREZ LOPEZ JUAN CARLOS'])
+  assert.deepEqual(buscarClientes(gente, 'lopez').map(c => c.nombre), ['LOPEZ MARIA', 'PEREZ LOPEZ JUAN CARLOS'])
 })

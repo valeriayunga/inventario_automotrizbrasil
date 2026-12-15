@@ -36,16 +36,7 @@ class CarritoPage extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: Text(fiado ? 'Fiar a…' : 'Guardar cotización'),
         content: Autocomplete<Map<String, dynamic>>(
-          optionsBuilder: (v) {
-            final t = v.text.toLowerCase().trim();
-            if (t.length < 2) return const [];
-            return lista
-                .where((c) =>
-                    (c['nombre'] as String).toLowerCase().contains(t) ||
-                    (c['apodo'] ?? '').toString().toLowerCase().contains(t) ||
-                    (c['ruc'] ?? '').toString().contains(t))
-                .take(30);
-          },
+          optionsBuilder: (v) => buscarClientes(lista, v.text),
           displayStringForOption: (c) => c['nombre'],
           onSelected: (c) => texto = c['nombre'],
           optionsViewBuilder: (_, elegir, opciones) => Align(

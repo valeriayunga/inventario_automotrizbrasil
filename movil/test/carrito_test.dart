@@ -62,4 +62,21 @@ void main() {
     expect(elegirCliente(lista, '1100606365001')?['nombre'], 'JUAN PEREZ');
     expect(elegirCliente(lista, 'Juan'), isNull);
   });
+
+  test('buscar clientes por nombre y apellido en cualquier orden', () {
+    final gente = [
+      {'nombre': 'PEREZ LOPEZ JUAN CARLOS', 'ruc': '1100606365001'},
+      {'nombre': 'JUANES  PEREZ ANA'},
+      {'nombre': 'LOPEZ MARIA', 'apodo': 'La Mary'},
+    ];
+    nombres(String t) =>
+        [for (final c in buscarClientes(gente, t)) c['nombre']];
+    expect(nombres('juan perez'),
+        ['JUANES  PEREZ ANA', 'PEREZ LOPEZ JUAN CARLOS']);
+    expect(nombres('carlos  pérez'), ['PEREZ LOPEZ JUAN CARLOS']);
+    expect(nombres('lopez'), ['LOPEZ MARIA', 'PEREZ LOPEZ JUAN CARLOS']);
+    expect(nombres('mary'), ['LOPEZ MARIA']);
+    expect(nombres('1100606'), ['PEREZ LOPEZ JUAN CARLOS']);
+    expect(nombres('  '), isEmpty);
+  });
 }

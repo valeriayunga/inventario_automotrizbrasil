@@ -86,3 +86,45 @@ Map<String, dynamic>? elegirCliente(
   }
   return null;
 }
+
+// Minúsculas y sin tildes, como simple() de la web.
+String _simple(String? t) {
+  var s = (t ?? '').toLowerCase();
+  const tildes = {
+    'á': 'a',
+    'é': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ú': 'u',
+    'ü': 'u',
+    'ñ': 'n'
+  };
+  tildes.forEach((k, v) => s = s.replaceAll(k, v));
+  return s.replaceAll(RegExp(r'\s+'), ' ');
+}
+
+// Igual que buscarClientes() de la web: cada palabra se busca por separado y en cualquier orden
+// ("juan perez" encuentra a "PEREZ LOPEZ JUAN"). Primero los que empiezan con lo escrito,
+// luego los que tienen palabras que empiezan así, al final los que solo lo contienen.
+List<Map<String, dynamic>> buscarClientes(
+    List<Map<String, dynamic>> lista, String texto,
+    [int max = 30]) {
+  final t = _simple(texto).trim();
+  if (t.isEmpty) return [];
+  final palabras = t.split(' ');
+  int puesto(Map<String, dynamic> c) {
+    final n = _simple('${c['nombre']} ${c['apodo'] ?? ''} ${c['ruc'] ?? ''}');
+    if (!palabras.every(n.contains)) return -1;
+    if (n.startsWith(t) || _simple(c['apodo']).startsWith(t)) return 0;
+    final partes = n.split(' ');
+    return palabras.every((p) => partes.any((x) => x.startsWith(p))) ? 1 : 2;
+  }
+
+  final r = [
+    for (final c in lista)
+      if (puesto(c) case final p when p >= 0) (p, c)
+  ]..sort((a, b) => a.$1 != b.$1
+      ? a.$1 - b.$1
+      : (a.$2['nombre'] as String).compareTo(b.$2['nombre']));
+  return [for (final (_, c) in r.take(max)) c];
+}

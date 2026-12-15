@@ -66,16 +66,19 @@ export async function apodos(supabase, nombres) {
 
 const simple = t => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-// Busca clientes por nombre, apodo o cédula. Primero los que EMPIEZAN con lo escrito, luego los que tienen
-// una palabra que empieza así, y al final los que solo lo contienen; entre iguales, por nombre.
+// Busca clientes por nombre, apodo o cédula. Cada palabra escrita se busca por separado y en cualquier
+// orden ("juan perez" encuentra a "PEREZ LOPEZ JUAN"). Primero los que EMPIEZAN con lo escrito, luego
+// los que tienen palabras que empiezan así, y al final los que solo lo contienen; entre iguales, por nombre.
 export function buscarClientes(lista, texto, max = 40) {
-  const t = simple(texto.trim())
+  const t = simple(texto).trim().replace(/\s+/g, ' ')
   if (!t) return []
+  const palabras = t.split(' ')
   const puesto = c => {
-    const n = simple(c.nombre + (c.apodo ? ' ' + c.apodo : ''))
-    if (n.startsWith(t) || simple(c.apodo).startsWith(t) || c.ruc?.startsWith(t)) return 0
-    if (n.split(' ').some(p => p.startsWith(t))) return 1
-    return n.includes(t) || c.ruc?.includes(t) ? 2 : -1
+    const n = simple(`${c.nombre} ${c.apodo ?? ''} ${c.ruc ?? ''}`).replace(/\s+/g, ' ')
+    if (!palabras.every(p => n.includes(p))) return -1
+    if (n.startsWith(t) || simple(c.apodo).startsWith(t)) return 0
+    const partes = n.split(' ')
+    return palabras.every(p => partes.some(x => x.startsWith(p))) ? 1 : 2
   }
   return lista.map(c => [puesto(c), c]).filter(([p]) => p >= 0)
     .sort((a, b) => a[0] - b[0] || a[1].nombre.localeCompare(b[1].nombre))
