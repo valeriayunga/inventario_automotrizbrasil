@@ -7,7 +7,8 @@ import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
 import { COLUMNAS, supabase } from '../supabase'
 
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
-export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, textoAgregar = '🛒 Agregar al carrito' }) {
+// onEtiqueta (opcional): abre la etiqueta térmica del repuesto (solo en el catálogo principal).
+export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onEtiqueta, textoAgregar = '🛒 Agregar al carrito' }) {
   const ref = useRef(null)
   const [descuento, setDescuento] = useState(false)
   const [agregado, setAgregado] = useState(false)
@@ -97,6 +98,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, tex
             <button className="ficha-agregar" onClick={agregar}>
               {agregado ? '✓ Agregado' : textoAgregar}
             </button>
+            {onEtiqueta && <button className="ver-catalogo ficha-etiqueta" onClick={onEtiqueta}>🏷️ Imprimir etiqueta</button>}
             {par && (
               <button className="ver-par" onClick={() => onVerPar(par)}>
                 <b>{posPar.flecha} Ver el {posPar.texto.toLowerCase()} →</b>

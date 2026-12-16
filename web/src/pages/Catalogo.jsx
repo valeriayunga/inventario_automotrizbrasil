@@ -5,6 +5,7 @@ import { Etiquetas, Posicion } from '../etiquetas'
 import Ficha from './Ficha'
 import ElegirCliente from '../ElegirCliente'
 import Cargando from '../Cargando'
+import EtiquetaProducto from '../EtiquetaProducto'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -21,6 +22,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
   const [filtros, setFiltros] = useState([])
   const [elegidos, setElegidos] = useState({})
   const [ficha, setFicha] = useState(null) // producto abierto en la ficha
+  const [etiqueta, setEtiqueta] = useState(null) // producto con la etiqueta térmica abierta
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.
   const [carrito, setCarrito] = useState(() => JSON.parse(localStorage.getItem('carrito') ?? '[]'))
 
@@ -107,9 +109,11 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
     {!alAgregar && <Carrito carrito={carrito} setCarrito={setCarrito} />}
+    {etiqueta && <EtiquetaProducto trabajo={{ codigo: etiqueta.codigo, nombre: etiqueta.nombre }} onCerrar={() => setEtiqueta(null)} />}
     {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha}
       onEditado={nuevo => { setFicha(nuevo); setProductos(ps => ps.map(x => x.codigo === nuevo.codigo ? nuevo : x)) }}
       textoAgregar={textoAgregar && `➕ ${textoAgregar}`}
+      onEtiqueta={alAgregar ? undefined : () => { setEtiqueta(ficha); setFicha(null) }}
       onAgregar={descuento => alAgregar ? alAgregar(ficha, descuento) : setCarrito(c => cambiar(c, ficha, 1, descuento))} />}
     </div>
   )
