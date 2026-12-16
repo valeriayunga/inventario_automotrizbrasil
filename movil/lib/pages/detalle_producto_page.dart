@@ -49,6 +49,82 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
     }
   }
 
+  // Etiqueta térmica del producto: se elige la plantilla y se manda a la compu de la
+  // impresora (la web abierta allá la imprime, como las etiquetas de envío).
+  Future<void> _etiqueta() async {
+    final nombre = TextEditingController(text: _p.nombre);
+    var tipo = 'pequena';
+    var copias = 1;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: const Text('Imprimir etiqueta'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'pequena', label: Text('Caja pequeña')),
+                  ButtonSegment(value: 'grande', label: Text('Caja grande')),
+                ],
+                selected: {tipo},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => set(() => tipo = v.first),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nombre,
+                maxLines: null,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                    labelText: 'Nombre en la etiqueta',
+                    helperText: 'Puedes acortarlo',
+                    border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Text('Copias'),
+                const Spacer(),
+                IconButton(
+                    onPressed: copias > 1 ? () => set(() => copias--) : null,
+                    icon: const Icon(Icons.remove)),
+                Text('$copias', style: const TextStyle(fontSize: 18)),
+                IconButton(
+                    onPressed: copias < 50 ? () => set(() => copias++) : null,
+                    icon: const Icon(Icons.add)),
+              ]),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: const Text('Cancelar')),
+            FilledButton.icon(
+                onPressed: () => Navigator.pop(d, true),
+                icon: const Icon(Icons.print),
+                label: const Text('Mandar a imprimir')),
+          ],
+        ),
+      ),
+    );
+    // Sin dispose: el diálogo todavía usa el campo mientras se cierra.
+    final texto = nombre.text.trim();
+    if (ok != true || !mounted) return;
+    try {
+      await _service.mandarEtiqueta(
+          _p.codigo, texto.isEmpty ? _p.nombre : texto, tipo, copias);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+              Text('Listo: la etiqueta ya está en la compu para imprimir')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('No se pudo mandar: $e')));
+    }
+  }
+
   // Abre la pantalla de fotos o de descripción; si se guardó, la ficha se actualiza.
   Future<void> _editar(Widget pantalla) async {
     final editado = await Navigator.push<Producto>(
@@ -245,6 +321,16 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 const SnackBar(content: Text('Agregado al carrito')),
               );
             },
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.label_outline),
+            label: const Text('Imprimir etiqueta'),
+            onPressed: _etiqueta,
           ),
         ),
         if (_par != null) ...[

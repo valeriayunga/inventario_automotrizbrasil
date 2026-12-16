@@ -79,6 +79,16 @@ class InventarioService {
       .from('impresiones')
       .insert({'nombre': nombre, 'ruc': ruc, 'destino': destino});
 
+  // Etiqueta térmica de producto: tipo 'pequena' (1 etiqueta) o 'grande' (2 etiquetas).
+  Future<void> mandarEtiqueta(
+          String codigo, String nombre, String tipo, int copias) =>
+      _db.from('impresiones').insert({
+        'tipo': tipo,
+        'codigo': codigo,
+        'nombre': nombre,
+        'copias': copias,
+      });
+
   // Para el Resumen: stock y etiquetas de todos los productos (de a 1000 filas).
   Future<List<Map<String, dynamic>>> productosResumen() async {
     final todos = <Map<String, dynamic>>[];

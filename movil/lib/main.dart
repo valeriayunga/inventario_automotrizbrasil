@@ -16,6 +16,7 @@ import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
 import 'pages/resumen_page.dart';
 import 'pages/envio_page.dart';
+import 'pages/filtros_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,7 +139,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
 
   List<Producto> _productos = [];
   Map<String, List<String>> _filtros = {};
-  String? _carro, _sistema, _tipo;
+  Map<String, String> _elegidos = {}; // grupo -> opción, ej. {'carro': 'Scania'}
   final _verDescuento = <String>{}; // códigos con el descuento a la vista
   bool _cargando = true;
   String? _error;
@@ -177,11 +178,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     try {
       final resultados = await _service.buscarProductos(
         query,
-        etiquetas: [
-          if (_carro != null) 'carro:$_carro',
-          if (_sistema != null) 'sistema:$_sistema',
-          if (_tipo != null) 'tipo:$_tipo',
-        ],
+        etiquetas: [for (final e in _elegidos.entries) '${e.key}:${e.value}'],
       );
       if (!mounted) return;
       setState(() {
@@ -272,6 +269,15 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                       tooltip: 'Escanear código',
                       onPressed: _abrirEscaner,
                     ),
+                    IconButton(
+                      icon: Badge(
+                        isLabelVisible: _elegidos.isNotEmpty,
+                        label: Text('${_elegidos.length}'),
+                        child: const Icon(Icons.tune),
+                      ),
+                      tooltip: 'Filtros',
+                      onPressed: _abrirFiltros,
+                    ),
                   ],
                 ),
                 border: OutlineInputBorder(
@@ -280,21 +286,24 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Row(
-              spacing: 8,
-              children: [
-                _menuFiltro('Carro', _filtros['carro'] ?? [], _carro,
-                    (v) => _filtrar(() => _carro = v)),
-                _menuFiltro('Sistema', _filtros['sistema'] ?? [], _sistema,
-                    (v) => _filtrar(() => _sistema = v)),
-                _menuFiltro('Tipo', _filtros['tipo'] ?? [], _tipo,
-                    (v) => _filtrar(() => _tipo = v)),
-              ],
+          // Solo con filtros puestos: muestra cuáles son y deja quitarlos con la X.
+          if (_elegidos.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (final e in _elegidos.entries)
+                    InputChip(
+                      label: Text(e.value),
+                      onPressed: _abrirFiltros,
+                      onDeleted: () =>
+                          _filtrar({..._elegidos}..remove(e.key)),
+                    ),
+                ],
+              ),
             ),
-          ),
           Expanded(
             child: _buildContenido(),
           ),
@@ -303,29 +312,18 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     );
   }
 
-  void _filtrar(VoidCallback cambio) {
-    setState(cambio);
+  void _filtrar(Map<String, String> elegidos) {
+    setState(() => _elegidos = elegidos);
     _cargarProductos(_searchController.text);
   }
 
-  // Botón que abre la lista de opciones; con una elegida muestra una X para quitarla.
-  Widget _menuFiltro(String titulo, List<String> opciones, String? actual,
-      ValueChanged<String?> alElegir) {
-    return PopupMenuButton<String>(
-      tooltip: 'Filtrar por $titulo',
-      onSelected: (v) => alElegir(v.isEmpty ? null : v),
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: '', child: Text('Todos')),
-        for (final o in opciones)
-          CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o)),
-      ],
-      child: InputChip(
-        label: Text(actual ?? '$titulo ▾'),
-        selected: actual != null,
-        showCheckmark: false,
-        onDeleted: actual == null ? null : () => alElegir(null),
-      ),
+  Future<void> _abrirFiltros() async {
+    final r = await Navigator.push<Map<String, String>>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => FiltrosPage(filtros: _filtros, elegidos: _elegidos)),
     );
+    if (r != null && mounted) _filtrar(r);
   }
 
   Widget _buildContenido() {
