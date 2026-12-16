@@ -7,6 +7,7 @@ import { TIENDA, cedula } from './tienda'
 // Al imprimir solo sale la etiqueta (ver @media print en index.css).
 // onImpreso (opcional): avisa que ya se mandó a la impresora (la usa ColaImpresion).
 export default function EtiquetaEnvio({ cliente, onCerrar, onImpreso }) {
+  const [chica, setChica] = useState(false) // pequeña: para paquetes chicos
   const [destino, setDestino] = useState([cliente.direccion, cliente.ciudad].filter(Boolean).join(', '))
 
   useEffect(() => {
@@ -21,11 +22,15 @@ export default function EtiquetaEnvio({ cliente, onCerrar, onImpreso }) {
         <label className="etiqueta-destino">Destino
           <input value={destino} onChange={e => setDestino(e.target.value)} placeholder="Ciudad, dirección o agencia" />
         </label>
+        <div className="tamano" role="group" aria-label="Tamaño">
+          <button aria-pressed={!chica} onClick={() => setChica(false)}>Grande</button>
+          <button aria-pressed={chica} onClick={() => setChica(true)}>Pequeña</button>
+        </div>
         <button className="mas" onClick={() => { window.print(); onImpreso?.() }}>🖨️ Imprimir</button>
         <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       </div>
 
-      <article className="etiqueta-envio">
+      <article className={chica ? 'etiqueta-envio chica' : 'etiqueta-envio'}>
         <small>PARA</small>
         <h1>{cliente.nombre}</h1>
         {cliente.ruc && <p className="etiqueta-ci">C.I. {cedula(cliente.ruc)}</p>}

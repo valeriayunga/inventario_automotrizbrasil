@@ -386,6 +386,19 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .etiqueta-remitente div { display: flex; flex-direction: column; gap: 2px; }
 .etiqueta-remitente b { font-size: 18px; }
 .etiqueta-remitente span { color: #475569; }
+.tamano { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.tamano button { padding: 8px 12px; border: 0; background: #fff; color: var(--muted); font: inherit; cursor: pointer; }
+.tamano button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 600; }
+/* Etiqueta pequeña (~10 cm de ancho) para paquetes chicos */
+.etiqueta-envio.chica { gap: 1px; width: 100mm; padding: 5mm; }
+.etiqueta-envio.chica small { margin-top: 4px; font-size: 8px; }
+.etiqueta-envio.chica h1 { font-size: 17px; }
+.etiqueta-envio.chica h2 { font-size: 14px; }
+.etiqueta-envio.chica .etiqueta-ci { font-size: 10px; }
+.etiqueta-envio.chica .etiqueta-remitente { gap: 8px; margin-top: 6px; padding-top: 4px; border-top-width: 1px; }
+.etiqueta-envio.chica .etiqueta-remitente img { width: 80px; }
+.etiqueta-envio.chica .etiqueta-remitente b { font-size: 11px; }
+.etiqueta-envio.chica .etiqueta-remitente span { font-size: 9px; }
 .cola-impresion { position: fixed; left: 20px; bottom: 20px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #0f172a; color: #fff; box-shadow: 0 10px 30px #0f172a55; }
 .cola-impresion .mas { margin: 0; }
 .cola-impresion .quitar { padding: 8px 12px; border: 1px solid #475569; border-radius: 8px; background: transparent; color: #cbd5e1; font: inherit; cursor: pointer; }
