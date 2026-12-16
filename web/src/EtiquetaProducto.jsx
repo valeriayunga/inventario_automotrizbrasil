@@ -10,6 +10,9 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
   const [tipo, setTipo] = useState(trabajo.tipo ?? 'pequena')
   const [texto, setTexto] = useState(trabajo.nombre)
   const [copias, setCopias] = useState(trabajo.copias ?? 1)
+  // Giro de la impresión (0, 90, 180 o 270): algunos drivers voltean la etiqueta. Se recuerda en esta compu.
+  const [giro, setGiro] = useState(() => +localStorage.getItem('giroEtiqueta') || 0)
+  const girar = () => setGiro(g => { const n = (g + 90) % 360; localStorage.setItem('giroEtiqueta', n); return n })
   const { codigo } = trabajo
 
   const una = tipo === 'pequena'
@@ -21,7 +24,7 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
   return createPortal(
     <div className="documento-fondo">
       {/* Mientras esté abierta, la hoja de impresión es del tamaño de la etiqueta. */}
-      <style>{'@media print { @page { size: 54mm 27mm; margin: 0; } }'}</style>
+      <style>{`@media print { @page { size: ${giro % 180 ? '27mm 54mm' : '54mm 27mm'}; margin: 0; } ${GIROS[giro]} }`}</style>
       <div className="documento-barra">
         <div className="tamano" role="group" aria-label="Plantilla">
           <button aria-pressed={tipo === 'pequena'} onClick={() => setTipo('pequena')}>Caja pequeña</button>
@@ -33,6 +36,7 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
         <label className="ep-copias">Copias
           <input type="number" min="1" max="50" value={copias} onChange={e => setCopias(Math.min(50, Math.max(1, +e.target.value || 1)))} />
         </label>
+        <button className="ep-girar" onClick={girar} title="Si sale torcida en la impresora">🔄 Girar{giro ? ` (${giro}°)` : ''}</button>
         <button className="mas" onClick={() => { window.print(); onImpreso?.() }}>🖨️ Imprimir</button>
         <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       </div>
@@ -40,6 +44,14 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
     </div>,
     document.body,
   )
+}
+
+// Cómo se gira cada etiqueta al imprimir; con 90 y 270 la hoja queda parada (27 × 54 mm).
+const GIROS = {
+  0: '',
+  90: '.ep-vista { width: 27mm; } .ep { margin-bottom: 27mm; transform-origin: top left; transform: translateX(27mm) rotate(90deg); }',
+  180: '.ep { transform: rotate(180deg); }',
+  270: '.ep-vista { width: 27mm; } .ep { margin-bottom: 27mm; transform-origin: top left; transform: translateY(54mm) rotate(-90deg); }',
 }
 
 const Etiqueta = ({ children }) => <div className="ep">{children}</div>

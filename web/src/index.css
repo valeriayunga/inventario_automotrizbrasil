@@ -409,6 +409,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 
 /* Etiquetas térmicas de producto 54 × 27 mm (EtiquetaProducto.jsx), como las plantillas de BarTender. */
 .ficha-etiqueta { padding: 10px 14px; }
+.ep-girar { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
 .ep-copias { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .ep-copias input { width: 64px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .ep-vista { display: flex; flex-direction: column; align-items: center; gap: 4mm; width: fit-content; margin: 16px auto; zoom: 2.5; }
@@ -424,7 +425,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ep-barras.grande svg { width: 30mm; height: 11mm; }
 .ep-barras.grande b { font-size: 34px; }
 @media print {
-  .ep-vista { display: block; margin: 0; zoom: 1; }
+  .ep-vista { display: block; margin: 0; zoom: 1; overflow: hidden; }
   .ep { border-radius: 0; box-shadow: none; }
   .ep + .ep { break-before: page; }
 }
