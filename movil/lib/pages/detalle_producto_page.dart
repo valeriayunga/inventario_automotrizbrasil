@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/carrito.dart';
 import '../models/descripcion.dart';
 import '../models/filtros.dart';
+import '../models/nombre_corto.dart';
 import '../models/posicion.dart';
 import '../models/producto.dart';
 import '../services/inventario_service.dart';
@@ -52,7 +53,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
   // Etiqueta térmica del producto: se elige la plantilla y se manda a la compu de la
   // impresora (la web abierta allá la imprime, como las etiquetas de envío).
   Future<void> _etiqueta() async {
-    final nombre = TextEditingController(text: _p.nombre);
+    final nombre =
+        TextEditingController(text: nombreCorto(_p.nombre, _p.etiquetas));
     var tipo = 'pequena';
     var copias = 1;
     final ok = await showDialog<bool>(

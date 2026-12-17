@@ -6,6 +6,7 @@ import Ficha from './Ficha'
 import ElegirCliente from '../ElegirCliente'
 import Cargando from '../Cargando'
 import EtiquetaProducto from '../EtiquetaProducto'
+import { nombreCorto } from '../nombreCorto'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -109,7 +110,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>
     {!alAgregar && <Carrito carrito={carrito} setCarrito={setCarrito} />}
-    {etiqueta && <EtiquetaProducto trabajo={{ codigo: etiqueta.codigo, nombre: etiqueta.nombre }} onCerrar={() => setEtiqueta(null)} />}
+    {etiqueta && <EtiquetaProducto trabajo={{ codigo: etiqueta.codigo, nombre: nombreCorto(etiqueta.nombre, etiqueta.etiquetas ?? []) }} onCerrar={() => setEtiqueta(null)} />}
     {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha}
       onEditado={nuevo => { setFicha(nuevo); setProductos(ps => ps.map(x => x.codigo === nuevo.codigo ? nuevo : x)) }}
       textoAgregar={textoAgregar && `➕ ${textoAgregar}`}

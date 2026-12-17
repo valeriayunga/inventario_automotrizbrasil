@@ -1,3 +1,10 @@
 
 # Originales de los logos (las apps usan las copias comprimidas en Supabase Storage)
 logos/
+
+# Programa de etiquetas (impresora/): claves y archivos de armado
+impresora/config_local.py
+impresora/build/
+impresora/dist/
+impresora/*.spec
+impresora/__pycache__/

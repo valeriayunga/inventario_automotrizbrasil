@@ -1,0 +1,89 @@
+// Nombre corto para la etiqueta térmica: solo el repuesto y para qué carro, sin marca,
+// país ni códigos ("RULIMAN CAUCHO CARDAN 1721 REI R-778R 45MM" → "RULIMAN CAUCHO CARDAN 1721").
+// En Mercedes va solo el modelo (1721, 352/366); Hino, Scania, VW... sí llevan el nombre.
+// Igual que nombreCorto() de la web (web/src/nombreCorto.js).
+const _modelos = {
+  '1113', '1313', '1318', '1419', '1525', '1620', '1636', '1720', '1721', //
+  '1722', '1723', '1728', '1730', '1924', '1938', '2632', '352', '366',
+  '17210', '17220', '17230', '17260', '9150', '13180', '15180', '24250',
+};
+const _carros = {
+  'HINO', 'DUTRO', 'SCANIA', 'VW', 'VOLKSWAGEN', 'ISUZU', 'NPR', 'NKR', //
+  'NHR', 'FORD', 'VOLVO', 'TOYOTA', 'MITSUBISHI', 'CANTER', 'FUSO',
+  'KENWORTH', 'ACTROS', 'ATEGO', 'O500', 'YUTONG', 'SPRINTER', 'KRAFTER',
+  'AXOR',
+};
+const _mercedes = {'MERCEDES', 'MB', 'BENZ'};
+const _fuera = {
+  'BRASIL', 'BRASILERO', 'BRASILEÑO', 'BRASILERA', 'ITALIA', 'ITALIANO', //
+  'ALEMAN', 'ALEMANIA', 'CHINO', 'CHINOS', 'CHINA', 'JAPON', 'JAPONES',
+  'TAIWAN', 'ARGENTINA', 'MEXICO', 'USA', 'COLOMBIA', 'TURQUIA', 'INDIA',
+  'EUROPEO', 'NACIONAL', 'IMPORTADO', 'ORIGINAL', 'GENUINO', 'TIPO',
+};
+
+final _separa = RegExp(r'[/-]');
+
+// "1721", "352/366", "VW17210", "9150-17210": números de modelo.
+bool _esModelo(String w) {
+  final partes = w
+      .replaceFirst(RegExp(r'^VW(?=\d)'), '')
+      .split(_separa)
+      .where((p) => p.isNotEmpty)
+      .toList();
+  return partes.isNotEmpty &&
+      partes.every((p) => RegExp(r'^\d+$').hasMatch(p)) &&
+      partes.any(_modelos.contains);
+}
+
+bool _esCarro(String w) => w.split(_separa).any(_carros.contains);
+bool _esOrden(String w) =>
+    RegExp(r'^(\d/)?\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)$').hasMatch(w);
+
+String nombreCorto(String nombre, List<String> etiquetas) {
+  final marcas = {
+    for (final e in etiquetas)
+      if (e.startsWith('marca:')) ...e.substring(6).toUpperCase().split(' '),
+  };
+  final palabras = nombre
+      .toUpperCase()
+      .replaceAllMapped(RegExp(r'VW(?=\d)'), (_) => 'VW ')
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  final conModelo = palabras.any(_esModelo);
+  final conCarro =
+      conModelo || palabras.any((w) => _esCarro(w) || _mercedes.contains(w));
+  final out = <String>[];
+  var ultimo = -1;
+  var hino = false, conMarca = false;
+  for (final w in palabras) {
+    final serieHino =
+        hino && RegExp(r'^[A-Z0-9]{1,3}(/[A-Z0-9]{1,4})*$').hasMatch(w);
+    if (_esModelo(w) ||
+        _esCarro(w) ||
+        (_mercedes.contains(w) && !conModelo) ||
+        serieHino) {
+      if (!out.contains(w)) out.add(w);
+      ultimo = out.length;
+      hino = w == 'HINO' || w == 'DUTRO' || serieHino;
+      continue;
+    }
+    hino = false;
+    if (RegExp(r'\d').hasMatch(w) && !_esOrden(w)) {
+      // Sin carro: el primer número es la medida (BANDA 9380) si no vino después de la marca.
+      if (!conCarro && out.isNotEmpty) {
+        if (!conMarca) out.add(w);
+        break;
+      }
+      continue;
+    }
+    if (marcas.contains(w)) {
+      conMarca = true;
+    } else if (!_fuera.contains(w) && !_mercedes.contains(w)) {
+      out.add(w);
+    }
+  }
+  // Lo que viene después del carro suele ser la marca y el código del proveedor.
+  final r = (ultimo > 0 ? out.sublist(0, ultimo) : out).join(' ');
+  return r.isEmpty ? nombre : r;
+}

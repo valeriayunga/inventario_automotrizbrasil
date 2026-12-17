@@ -1,0 +1,228 @@
+"""Imprime solas las etiquetas de producto que mandan desde el celular o la web.
+
+Va en la compu de la tienda que tiene la impresora térmica 4BARCODE (54 × 27 mm).
+Revisa la lista "impresiones" de Supabase cada 3 segundos y le manda cada etiqueta a la
+impresora en su propio idioma (TSPL): el código de barras lo dibuja la impresora, por eso
+sale nítido, y no pasa por Chrome ni por la ventana de imprimir.
+
+Uso:  python etiquetas.py          (o Etiquetas.exe, armado con construir.bat)
+La primera vez pide el correo y la clave de la app; después recuerda la sesión.
+"""
+import ctypes
+import getpass
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import httpx
+import win32print
+from PIL import Image, ImageDraw, ImageFont
+
+from config_local import ANON, URL  # lo crea construir.bat desde movil/.env (no va a GitHub)
+
+PUNTOS = 8  # puntos por mm de la impresora (203 dpi)
+ANCHO, ALTO = 54 * PUNTOS, 27 * PUNTOS  # 432 × 216 puntos
+IZQ, DER, ABAJO = 3 * PUNTOS, 2 * PUNTOS, 2 * PUNTOS  # márgenes de la plantilla de BarTender
+CARPETA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))  # dentro del .exe o junto al .py
+LOGO = Image.open(CARPETA / "logo-vertical.png").convert("L")
+SESION = Path(os.environ.get("APPDATA", ".")) / "EtiquetasAutomotriz" / "sesion.json"
+AJUSTES = SESION.with_name("ajustes.json")  # {"impresora": "...", "giro": 1}
+
+
+def fuente(tam):
+    for f in ("ariblk.ttf", "arialbd.ttf"):
+        try:
+            return ImageFont.truetype(f, tam)
+        except OSError:
+            pass
+    return ImageFont.load_default(tam)
+
+
+def lineas(texto, f, ancho):
+    """Parte el texto en renglones que entren en el ancho."""
+    out = []
+    for w in texto.split():
+        if out and f.getlength(out[-1] + " " + w) <= ancho:
+            out[-1] += " " + w
+        else:
+            out.append(w)
+    return out
+
+
+def escribir(d, texto, caja, maximo):
+    """Escribe el texto centrado en la caja (x0, y0, x1, y1), con la letra más grande que entre."""
+    x0, y0, x1, y1 = caja
+    for tam in range(maximo, 9, -2):
+        f = fuente(tam)
+        rs = lineas(texto.upper(), f, x1 - x0)
+        alto = tam * 1.05
+        if len(rs) * alto <= y1 - y0 and all(f.getlength(r) <= x1 - x0 for r in rs):
+            break
+    y = y0 + (y1 - y0 - len(rs) * alto) / 2
+    for r in rs:
+        d.text(((x0 + x1) / 2, y), r, font=f, fill=0, anchor="ma")
+        y += alto
+
+
+def con_logo(d, img):
+    logo = LOGO.resize((round(LOGO.width * (ALTO - ABAJO - 8) / LOGO.height), ALTO - ABAJO - 8))
+    img.paste(logo.point(lambda v: 0 if v < 128 else 255), (IZQ, 4))
+    return IZQ + logo.width + 10  # donde empieza la parte derecha
+
+
+def etiquetas(trabajo):
+    """Lista de etiquetas (imagen, código de barras) para una fila de "impresiones"."""
+    codigo, nombre = trabajo["codigo"], trabajo["nombre"]
+    salida = []
+
+    def nueva():
+        img = Image.new("L", (ANCHO, ALTO), 255)
+        return img, ImageDraw.Draw(img)
+
+    if trabajo["tipo"] == "pequena":  # logo | nombre arriba, barras y código abajo
+        img, d = nueva()
+        x = con_logo(d, img)
+        escribir(d, nombre, (x, 4, ANCHO - DER, 100), 40)
+        d.text((x + 12, 158), codigo, font=fuente(40), fill=0)
+        salida.append((img, (x + 12, 108, 46, 2)))
+    else:  # caja grande: [logo | barras + código grande] y [solo el nombre]
+        img, d = nueva()
+        x = con_logo(d, img)
+        d.text((x + 10, 108), codigo, font=fuente(78), fill=0)
+        salida.append((img, (x + 10, 8, 92, 3)))
+        img, d = nueva()
+        escribir(d, nombre, (IZQ, 4, ANCHO - DER, ALTO - ABAJO - 4), 56)
+        salida.append((img, None))
+    return salida
+
+
+def tspl(trabajo, giro):
+    """Comandos TSPL para imprimir el trabajo (copias de cada etiqueta, en orden)."""
+    datos = b""
+    for _ in range(max(1, min(50, trabajo.get("copias") or 1))):
+        for img, barras in etiquetas(trabajo):
+            bits = img.point(lambda v: 255 if v > 128 else 0).convert("1").tobytes()  # 1 = blanco
+            datos += f"SIZE 54 mm,27 mm\r\nDIRECTION {giro},0\r\nREFERENCE 0,0\r\nCLS\r\n".encode()
+            datos += f"BITMAP 0,0,{ANCHO // 8},{ALTO},0,".encode() + bits + b"\r\n"
+            if barras:
+                x, y, alto, angosto = barras
+                datos += f'BARCODE {x},{y},"128",{alto},0,0,{angosto},{angosto},"{trabajo["codigo"]}"\r\n'.encode()
+            datos += b"PRINT 1,1\r\n"
+    return datos
+
+
+def imprimir(nombre_impresora, datos):
+    h = win32print.OpenPrinter(nombre_impresora)
+    try:
+        win32print.StartDocPrinter(h, 1, ("Etiqueta", None, "RAW"))
+        win32print.StartPagePrinter(h)
+        win32print.WritePrinter(h, datos)
+        win32print.EndPagePrinter(h)
+        win32print.EndDocPrinter(h)
+    finally:
+        win32print.ClosePrinter(h)
+
+
+def leer(p, defecto):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return defecto
+
+
+def guardar(p, datos):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(datos), encoding="utf-8")
+
+
+class Supabase:
+    """Lo justo de Supabase: iniciar sesión, leer y borrar filas de "impresiones"."""
+
+    def __init__(self):
+        self.http = httpx.Client(timeout=15, headers={"apikey": ANON})
+        s = leer(SESION, {})
+        if not (s.get("refresh_token") and self._renovar(s["refresh_token"])):
+            self._entrar()
+
+    def _token(self, tipo, cuerpo):
+        r = self.http.post(f"{URL}/auth/v1/token?grant_type={tipo}", json=cuerpo)
+        if r.status_code != 200:
+            return False
+        s = r.json()
+        self.token, self.vence = s["access_token"], time.time() + s["expires_in"] - 60
+        guardar(SESION, {"refresh_token": s["refresh_token"]})  # la clave no se guarda, solo la sesión
+        return True
+
+    def _renovar(self, refresh):
+        return self._token("refresh_token", {"refresh_token": refresh})
+
+    def _entrar(self):
+        print("Entra con el mismo correo y clave de la app.")
+        while not self._token("password", {"email": input("Correo: ").strip(), "password": getpass.getpass("Clave: ")}):
+            print("Correo o clave incorrectos, intenta otra vez.")
+
+    def _pedir(self, metodo, ruta):
+        if time.time() > self.vence and not self._renovar(leer(SESION, {}).get("refresh_token", "")):
+            self._entrar()
+        r = self.http.request(metodo, f"{URL}/rest/v1/{ruta}", headers={"Authorization": f"Bearer {self.token}"})
+        r.raise_for_status()
+        return r.json() if r.content else None
+
+    def pendientes(self):
+        return self._pedir("GET", "impresiones?select=*&tipo=in.(pequena,grande)&order=creado")
+
+    def borrar(self, id_):
+        self._pedir("DELETE", f"impresiones?id=eq.{id_}")
+
+
+def elegir_impresora(ajustes):
+    nombres = [p[2] for p in win32print.EnumPrinters(win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS)]
+    if ajustes.get("impresora") in nombres:
+        return ajustes["impresora"]
+    termica = [n for n in nombres if re.search(r"4BARCODE|4B-20", n, re.I)]
+    if len(termica) == 1:
+        return termica[0]
+    for i, n in enumerate(nombres, 1):
+        print(f"  {i}. {n}")
+    return nombres[int(input("¿Cuál es la impresora de etiquetas? Escribe el número: ")) - 1]
+
+
+def main():
+    ctypes.windll.kernel32.SetConsoleOutputCP(65001)  # tildes y ¿ bien en la ventana negra
+    ctypes.windll.kernel32.SetConsoleCP(65001)
+    sys.stdout.reconfigure(encoding="utf-8")
+    ajustes = leer(AJUSTES, {})
+    ajustes["impresora"] = elegir_impresora(ajustes)
+    ajustes.setdefault("giro", 1)
+    guardar(AJUSTES, ajustes)
+    print(f"Impresora: {ajustes['impresora']}")
+
+    if input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
+        while True:
+            prueba = {"tipo": "pequena", "codigo": "01467", "nombre": "RULIMAN CAUCHO CARDAN 1721", "copias": 1}
+            imprimir(ajustes["impresora"], tspl(prueba, ajustes["giro"]))
+            if input("¿Salió derecha? (s/n): ").strip().lower() != "n":
+                break
+            ajustes["giro"] = 1 - ajustes["giro"]  # la voltea de cabeza
+            guardar(AJUSTES, ajustes)
+            print("La volteo y la imprimo otra vez.")
+
+    db = Supabase()
+    print("Listo. Esperando etiquetas... (deja esta ventana abierta, puedes minimizarla)")
+    while True:
+        try:
+            for t in db.pendientes():
+                imprimir(ajustes["impresora"], tspl(t, ajustes["giro"]))
+                db.borrar(t["id"])
+                print(f"{time.strftime('%H:%M')}  Impresa: {t['codigo']} {t['nombre']} ×{t.get('copias') or 1}")
+        except Exception as e:  # sin internet o impresora apagada: se reintenta sola
+            print(f"{time.strftime('%H:%M')}  No se pudo ({e.__class__.__name__}: {e}). Reintento en 10 s.")
+            time.sleep(10)
+        time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()

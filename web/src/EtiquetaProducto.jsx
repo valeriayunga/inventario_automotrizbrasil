@@ -1,19 +1,26 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import JsBarcode from 'jsbarcode'
+import { supabase } from './supabase'
 
 // Etiquetas térmicas de 54 × 27 mm (igual que las plantillas de BarTender de la tienda):
 // - Caja pequeña: 1 etiqueta con logo, nombre corto, código de barras y código.
 // - Caja grande: 2 etiquetas: una con logo + código de barras, otra solo con el nombre.
-// Al imprimir cada etiqueta sale en su propia hoja de 54 × 27 mm.
-export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
+// Aquí solo se ve cómo queda: "Mandar a la impresora" la pone en la lista de impresiones y el
+// programa de la compu de la tienda (impresora/etiquetas.py) la imprime solo.
+export default function EtiquetaProducto({ trabajo, onCerrar }) {
   const [tipo, setTipo] = useState(trabajo.tipo ?? 'pequena')
   const [texto, setTexto] = useState(trabajo.nombre)
   const [copias, setCopias] = useState(trabajo.copias ?? 1)
-  // Giro de la impresión (0, 90, 180 o 270): algunos drivers voltean la etiqueta. Se recuerda en esta compu.
-  const [giro, setGiro] = useState(() => +localStorage.getItem('giroEtiqueta') || 0)
-  const girar = () => setGiro(g => { const n = (g + 90) % 360; localStorage.setItem('giroEtiqueta', n); return n })
+  const [estado, setEstado] = useState(null) // null | 'mandando' | 'listo' | mensaje de error
   const { codigo } = trabajo
+
+  async function mandar() {
+    setEstado('mandando')
+    const { error } = await supabase.from('impresiones').insert({ tipo, codigo, nombre: texto.trim() || trabajo.nombre, copias })
+    setEstado(error ? `No se pudo mandar: ${error.message}` : 'listo')
+    if (!error) setTimeout(onCerrar, 1200)
+  }
 
   const una = tipo === 'pequena'
     ? [<Etiqueta key="p"><Logo /><div className="ep-derecha"><Texto texto={texto} /><Barras codigo={codigo} /></div></Etiqueta>]
@@ -23,8 +30,6 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
 
   return createPortal(
     <div className="documento-fondo">
-      {/* Mientras esté abierta, la hoja de impresión es del tamaño de la etiqueta. */}
-      <style>{`@media print { @page { size: ${giro % 180 ? '27mm 54mm' : '54mm 27mm'}; margin: 0; } ${GIROS[giro]} }`}</style>
       <div className="documento-barra">
         <div className="tamano" role="group" aria-label="Plantilla">
           <button aria-pressed={tipo === 'pequena'} onClick={() => setTipo('pequena')}>Caja pequeña</button>
@@ -36,23 +41,18 @@ export default function EtiquetaProducto({ trabajo, onCerrar, onImpreso }) {
         <label className="ep-copias">Copias
           <input type="number" min="1" max="50" value={copias} onChange={e => setCopias(Math.min(50, Math.max(1, +e.target.value || 1)))} />
         </label>
-        <button className="ep-girar" onClick={girar} title="Si sale torcida en la impresora">🔄 Girar{giro ? ` (${giro}°)` : ''}</button>
-        <button className="mas" onClick={() => { window.print(); onImpreso?.() }}>🖨️ Imprimir</button>
+        <button className="mas" onClick={mandar} disabled={estado === 'mandando' || estado === 'listo'}>
+          {estado === 'listo' ? '✓ Mandada a la impresora' : estado === 'mandando' ? 'Mandando…' : '🖨️ Mandar a la impresora'}
+        </button>
         <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       </div>
+      {estado?.startsWith('No se pudo') && <p className="error">{estado}</p>}
       <div className="ep-vista">{todas}</div>
     </div>,
     document.body,
   )
 }
 
-// Cómo se gira cada etiqueta al imprimir; con 90 y 270 la hoja queda parada (27 × 54 mm).
-const GIROS = {
-  0: '',
-  90: '.ep-vista { width: 27mm; } .ep { margin-bottom: 27mm; transform-origin: top left; transform: translateX(27mm) rotate(90deg); }',
-  180: '.ep { transform: rotate(180deg); }',
-  270: '.ep-vista { width: 27mm; } .ep { margin-bottom: 27mm; transform-origin: top left; transform: translateY(54mm) rotate(-90deg); }',
-}
 
 const Etiqueta = ({ children }) => <div className="ep">{children}</div>
 const Logo = () => <img className="ep-logo" src="/logo-vertical.png" alt="Automotriz Brasil" />
