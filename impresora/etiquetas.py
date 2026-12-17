@@ -99,17 +99,20 @@ def etiquetas(trabajo):
     return salida
 
 
-def tspl(trabajo, giro):
+def tspl(trabajo, ajustes):
     """Comandos TSPL para imprimir el trabajo (copias de cada etiqueta, en orden)."""
+    giro, mx, my = ajustes["giro"], ajustes.get("x", 0), ajustes.get("y", 0)  # mx, my: corrimiento en puntos
     datos = b""
     for _ in range(max(1, min(50, trabajo.get("copias") or 1))):
         for img, barras in etiquetas(trabajo):
-            bits = img.point(lambda v: 255 if v > 128 else 0).convert("1").tobytes()  # 1 = blanco
-            datos += f"SIZE 54 mm,27 mm\r\nDIRECTION {giro},0\r\nREFERENCE 0,0\r\nCLS\r\n".encode()
+            movida = Image.new("L", (ANCHO, ALTO), 255)
+            movida.paste(img, (mx, 0))  # izquierda/derecha la movemos en el dibujo
+            bits = movida.point(lambda v: 255 if v > 128 else 0).convert("1").tobytes()  # 1 = blanco
+            datos += f"SIZE 54 mm,27 mm\r\nGAP 2 mm,0\r\nSHIFT {my}\r\nDIRECTION {giro},0\r\nREFERENCE 0,0\r\nCLS\r\n".encode()
             datos += f"BITMAP 0,0,{ANCHO // 8},{ALTO},0,".encode() + bits + b"\r\n"
             if barras:
                 x, y, alto, angosto = barras
-                datos += f'BARCODE {x},{y},"128",{alto},0,0,{angosto},{angosto},"{trabajo["codigo"]}"\r\n'.encode()
+                datos += f'BARCODE {x + mx},{y},"128",{alto},0,0,{angosto},{angosto},"{trabajo["codigo"]}"\r\n'.encode()
             datos += b"PRINT 1,1\r\n"
     return datos
 
@@ -203,19 +206,28 @@ def main():
     if input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
         while True:
             prueba = {"tipo": "pequena", "codigo": "01467", "nombre": "RULIMAN CAUCHO CARDAN 1721", "copias": 1}
-            imprimir(ajustes["impresora"], tspl(prueba, ajustes["giro"]))
-            if input("¿Salió derecha? (s/n): ").strip().lower() != "n":
-                break
-            ajustes["giro"] = 1 - ajustes["giro"]  # la voltea de cabeza
+            imprimir(ajustes["impresora"], tspl(prueba, ajustes))
+            if input("¿Salió derecha? (s/n): ").strip().lower() == "n":
+                ajustes["giro"] = 1 - ajustes["giro"]  # la voltea de cabeza
+                print("La volteo y la imprimo otra vez.")
+            else:
+                print("Mirando la etiqueta con el nombre derecho, ¿hacia dónde muevo el dibujo?")
+                mover = input("  a = arriba, b = abajo, i = izquierda, d = derecha (1 mm cada letra, ej: aa). Enter si ya está bien: ")
+                mover = mover.strip().lower()
+                if not mover:
+                    break
+                for letra in mover:  # 8 puntos = 1 mm
+                    ajustes["x"] = ajustes.get("x", 0) + {"i": -8, "d": 8}.get(letra, 0)
+                    ajustes["y"] = ajustes.get("y", 0) + {"a": -8, "b": 8}.get(letra, 0)
+                print("La muevo y la imprimo otra vez. (Si se fue al lado contrario, escribe la letra contraria.)")
             guardar(AJUSTES, ajustes)
-            print("La volteo y la imprimo otra vez.")
 
     db = Supabase()
     print("Listo. Esperando etiquetas... (deja esta ventana abierta, puedes minimizarla)")
     while True:
         try:
             for t in db.pendientes():
-                imprimir(ajustes["impresora"], tspl(t, ajustes["giro"]))
+                imprimir(ajustes["impresora"], tspl(t, ajustes))
                 db.borrar(t["id"])
                 print(f"{time.strftime('%H:%M')}  Impresa: {t['codigo']} {t['nombre']} ×{t.get('copias') or 1}")
         except Exception as e:  # sin internet o impresora apagada: se reintenta sola
