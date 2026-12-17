@@ -538,3 +538,33 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 /* Logo de la marca del repuesto en vez del nombre (etiquetas.jsx) */
 .etiquetas .marca-logo { display: inline-flex; align-items: center; gap: 4px; }
 .etiquetas .marca-logo img { height: 14px; max-width: 44px; object-fit: contain; }
+
+/* Ubicación (pages/Ubicacion.jsx): mapa del local y pisos del estante */
+.ubic { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 800px) { .ubic { grid-template-columns: 1fr; } }
+.mapa { width: 100%; margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.mapa-cuarto { fill: #f8fafc; stroke: var(--line); stroke-width: .4; stroke-dasharray: 1.5 1; }
+.mapa-nota { font-size: 2.2px; fill: var(--muted); }
+.mapa-lugar { cursor: pointer; outline: none; }
+.mapa-lugar rect { fill: #e2e8f0; stroke: #94a3b8; stroke-width: .3; transition: fill .15s; }
+.mapa-lugar text { font-size: 2.2px; font-weight: 600; fill: #334155; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.mapa-lugar:hover rect, .mapa-lugar:focus-visible rect { fill: var(--brand-soft); stroke: var(--brand); }
+.mapa-lugar.elegido rect { fill: var(--brand); stroke: var(--brand); }
+.mapa-lugar.elegido text { fill: #fff; }
+.ubic-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.ubic-panel h3 { margin: 6px 0 0; font-size: 16px; }
+.ubic-codigo { color: var(--muted); font-size: 13px; }
+.ubic-esta { margin: 0; font-weight: 700; color: var(--brand); }
+.ubic-falta { margin: 0; color: #b45309; }
+.ubic-cerrar { align-self: flex-end; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.ubic-guardar { padding: 10px 14px; white-space: normal; }
+.estante { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 3px solid #94a3b8; border-top-width: 6px; border-radius: 4px; }
+.estante button { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #f8fafc; font: inherit; font-size: 13px; cursor: pointer; }
+.lados { display: flex; gap: 6px; }
+.lados button { flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #f8fafc; font: inherit; font-size: 13px; cursor: pointer; }
+.estante button.elegido, .lados button.elegido { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.ubic-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
+.ubic-lista button { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.ubic-lista button:hover { border-color: var(--brand); }
+.ubic-lista small { color: var(--muted); font-size: 12px; }
+.mapa-pared { fill: none; stroke: #475569; stroke-width: .6; }

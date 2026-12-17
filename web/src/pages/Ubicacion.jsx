@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase'
+import { LADOS, LUGARES, juntar, separar, textoUbicacion } from '../ubicaciones'
+
+const COLS = 'codigo,nombre,stock,ubicacion'
+
+// Mapa del local: busca un repuesto y se pinta dónde está; o toca un lugar y ve qué hay ahí.
+// Para guardar o cambiar la ubicación: con el repuesto elegido, toca el lugar, el nivel (y el lado), y Guardar.
+export default function Ubicacion() {
+  const [q, setQ] = useState('')
+  const [resultados, setResultados] = useState([])
+  const [producto, setProducto] = useState(null)
+  const [lugar, setLugar] = useState(null) // id del lugar elegido en el mapa
+  const [nivel, setNivel] = useState(null)
+  const [lado, setLado] = useState(null) // F o A, solo en estantes con lados
+  const [enLugar, setEnLugar] = useState(null) // repuestos del lugar tocado, sin repuesto elegido
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!q.trim()) return setResultados([])
+    const t = setTimeout(() => supabase.rpc('buscar_productos', { q: q.trim() }).select(COLS).limit(12)
+      .then(({ data, error }) => error ? setError(error.message) : setResultados(data)), 300)
+    return () => clearTimeout(t)
+  }, [q])
+
+  useEffect(() => {
+    if (producto || !lugar) return setEnLugar(null)
+    supabase.from('productos').select(COLS).or(`ubicacion.eq.${lugar},ubicacion.like.${lugar}-*`).order('ubicacion').order('nombre').limit(500)
+      .then(({ data, error }) => error ? setError(error.message) : setEnLugar(data))
+  }, [producto, lugar])
+
+  function elegir(p) {
+    const s = separar(p.ubicacion)
+    setProducto(p)
+    setLugar(s.lugar?.id ?? null)
+    setNivel(s.nivel)
+    setLado(s.lado)
+    setQ('')
+  }
+
+  async function guardar() {
+    const ubicacion = juntar(lugar, nivel, lado)
+    const { error } = await supabase.from('productos').update({ ubicacion }).eq('codigo', producto.codigo)
+    if (error) return setError(error.message)
+    setProducto({ ...producto, ubicacion })
+  }
+
+  const elegido = LUGARES.find(l => l.id === lugar)
+  const nueva = elegido && (!elegido.niveles || (nivel && (!elegido.lados || lado))) ? juntar(lugar, nivel, lado) : null
+  const tocar = id => { setLugar(id); setNivel(null); setLado(null) }
+
+  return (
+    <>
+      <h2>Ubicación</h2>
+      {error && <p className="error">Error: {error}</p>}
+      <div className="ubic">
+        <section>
+          <input className="buscador" type="search" value={q} onChange={e => setQ(e.target.value)}
+            placeholder="¿Qué repuesto buscas? Nombre o código…" aria-label="Buscar repuesto" />
+          {resultados.length > 0 && (
+            <ul className="ubic-lista">
+              {resultados.map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}
+            </ul>
+          )}
+          <svg className="mapa" viewBox="0 0 100 106" role="group" aria-label="Mapa del local">
+            <rect className="mapa-cuarto" x="60" y="0.5" width="38" height="10.5" rx="1" />
+            <text className="mapa-nota" x="61" y="2.7">Cuarto del fondo</text>
+            {LUGARES.map(l => {
+              const vertical = l.h > l.w * 2 && l.corto.length > 2 // los números se leen derechos
+              const cx = l.x + l.w / 2, cy = l.y + l.h / 2
+              return (
+                <g key={l.id} className={'mapa-lugar' + (l.id === lugar ? ' elegido' : '')} role="button" tabIndex={0}
+                  aria-label={l.nombre} onClick={() => tocar(l.id)}
+                  onKeyDown={e => e.key === 'Enter' && tocar(l.id)}>
+                  <title>{l.nombre}</title>
+                  <rect x={l.x} y={l.y} width={l.w} height={l.h} rx="0.8" />
+                  <text x={cx} y={cy} transform={vertical ? `rotate(-90 ${cx} ${cy})` : undefined}>{l.corto}</text>
+                </g>
+              )
+            })}
+            <path className="mapa-pared" d="M32 105 V89 H95" />
+            <text className="mapa-nota" x="63" y="95" textAnchor="middle">▲ Entrada</text>
+          </svg>
+        </section>
+
+        <aside className="ubic-panel">
+          {producto ? (
+            <>
+              <button className="ubic-cerrar" onClick={() => { setProducto(null); setLugar(null) }}>✕ Quitar</button>
+              <strong>{producto.nombre}</strong>
+              <span className="ubic-codigo">{producto.codigo} · Stock {producto.stock}</span>
+              <p className={producto.ubicacion ? 'ubic-esta' : 'ubic-falta'}>
+                {producto.ubicacion ? `📍 ${textoUbicacion(producto.ubicacion)}` : 'Todavía no tiene ubicación. Toca en el mapa dónde está.'}
+              </p>
+            </>
+          ) : !elegido && <p className="nota-clientes">Busca un repuesto para ver dónde está, o toca un lugar del mapa para ver qué hay ahí.</p>}
+
+          {elegido && <h3>{elegido.nombre}</h3>}
+          {elegido?.niveles > 0 && (
+            <div className="estante" aria-label="Niveles del estante">
+              {Array.from({ length: elegido.niveles }, (_, i) => elegido.niveles - i).map(n => (
+                <button key={n} className={n === nivel ? 'elegido' : ''} onClick={() => setNivel(n === nivel ? null : n)}>
+                  Nivel {n}{n === 1 && ' (abajo)'}
+                </button>
+              ))}
+            </div>
+          )}
+          {elegido?.lados && (
+            <div className="lados" aria-label="Lado del estante">
+              {Object.entries(LADOS).map(([k, t]) => (
+                <button key={k} className={k === lado ? 'elegido' : ''} onClick={() => setLado(k === lado ? null : k)}>
+                  {t} ({k === 'F' ? elegido.lados : 'dando la vuelta'})
+                </button>
+              ))}
+            </div>
+          )}
+          {producto && nueva && nueva !== producto.ubicacion && (
+            <button className="ver-catalogo ubic-guardar" onClick={guardar}>Guardar aquí: {textoUbicacion(nueva)}</button>
+          )}
+
+          {enLugar && (
+            enLugar.length === 0 ? <p className="nota-clientes">Todavía no hay repuestos guardados aquí.</p> : (
+              <ul className="ubic-lista">
+                {enLugar.filter(p => { const s = separar(p.ubicacion); return (!nivel || s.nivel === nivel) && (!lado || s.lado === lado) })
+                  .map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}
+              </ul>
+            )
+          )}
+        </aside>
+      </div>
+    </>
+  )
+}
+
+function Fila({ p, onClick }) {
+  return (
+    <li>
+      <button onClick={onClick}>
+        <span>{p.nombre}</span>
+        <small>{p.codigo} · {p.ubicacion ? textoUbicacion(p.ubicacion) : 'sin ubicación'}</small>
+      </button>
+    </li>
+  )
+}

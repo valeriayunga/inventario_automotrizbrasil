@@ -7,6 +7,7 @@ import { supabase } from './supabase'
 import PorCobrar from './pages/PorCobrar.jsx'
 import Cotizaciones from './pages/Cotizaciones.jsx'
 import Clientes from './pages/Clientes.jsx'
+import Ubicacion from './pages/Ubicacion.jsx'
 import Cargando from './Cargando'
 import ColaImpresion from './ColaImpresion'
 
@@ -17,6 +18,7 @@ const paginas = [
   { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵' },
   { ruta: '/cotizaciones', nombre: 'Cotizaciones', icono: '🧾' },
   { ruta: '/clientes', nombre: 'Clientes', icono: '👥' },
+  { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍' },
 ]
 
 export default function App() {
@@ -48,6 +50,7 @@ export default function App() {
           <Route path="/PorCobrar" element={<PorCobrar />} />
           <Route path="/cotizaciones" element={<Cotizaciones />} />
           <Route path="/clientes" element={<Clientes />} />
+          <Route path="/ubicacion" element={<Ubicacion />} />
         </Routes>
       </main>
       <ColaImpresion />
