@@ -289,8 +289,11 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
           children: [
             Text(
               '\$${(_conDescuento ? _p.precio3 : _p.precio1).toStringAsFixed(2)}',
+              // Azul oscuro y en negrita para leerlo fácil. Igual que la web.
               style: const TextStyle(
-                  fontSize: 32, fontWeight: FontWeight.w400, color: _texto),
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E40AF)),
             ),
             if (_conDescuento)
               Padding(

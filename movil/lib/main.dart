@@ -472,14 +472,26 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Precio: \$${p.precio1.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                    // Precio grande en azul oscuro: se lee fácil (baja visión/dislexia). Igual que la web.
+                    // Se achica solo si no cabe junto al descuento y el carrito (celular angosto).
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text.rich(TextSpan(children: [
+                          const TextSpan(
+                              text: 'Precio ',
+                              style: TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          TextSpan(
+                              text: '\$${p.precio1.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF1E40AF))),
+                        ])),
                       ),
                     ),
-                    const Spacer(),
                     if (p.precio3 > 0)
                       TextButton(
                         style: TextButton.styleFrom(
@@ -492,7 +504,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                           _verDescuento.contains(p.codigo)
                               ? 'Descuento: \$${p.precio3.toStringAsFixed(2)}'
                               : 'Tiene descuento',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),
                     IconButton(

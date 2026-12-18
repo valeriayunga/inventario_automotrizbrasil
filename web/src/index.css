@@ -6,6 +6,8 @@
   --line: #e2e8f0;
   --brand: #4f46e5;
   --brand-soft: #eef2ff;
+  /* Precio: azul oscuro, grande y en negrita para leerlo fácil (baja visión/dislexia); no se confunde con el verde del descuento ni el rojo del stock */
+  --precio: #1e40af;
   --radius: 14px;
   --shadow: 0 1px 2px #0f172a0d, 0 4px 16px #0f172a0a;
 }
@@ -79,7 +81,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ficha-info small { color: #6b7280; font-size: 13px; }
 .ficha-info h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; color: #111827; }
 .precio-antes { color: #9ca3af; font-size: 16px; margin-top: 8px; }
-.precio-grande { font-size: 34px; font-weight: 400; color: #111827; display: flex; align-items: baseline; gap: 10px; }
+.precio-grande { font-size: 38px; font-weight: 800; color: var(--precio); display: flex; align-items: baseline; gap: 10px; }
 .ahorras { font-size: 14px; font-weight: 600; color: #059669; }
 .ficha .aplicar { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 .ficha-stock { margin: 4px 0; font-weight: 600; font-size: 15px; }
@@ -103,8 +105,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .tarjeta .dato-util { background: #fef9c3; }
 .tarjeta .dato-util dt { color: #a16207; }
 @media (max-width: 640px) { .tarjeta dl > div { grid-template-columns: 1fr; gap: 2px; } }
-.precios { display: flex; justify-content: space-between; align-items: end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
-.precios b { display: block; font-size: 17px; color: var(--text); }
+.precios { display: flex; justify-content: space-between; align-items: end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; color: var(--text); }
+.precios b { display: block; font-size: 24px; font-weight: 800; color: var(--precio); }
 .precios span:last-child { text-align: right; }
 .precios span:last-child b { font-size: 15px; color: var(--muted); }
 
@@ -195,10 +197,10 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .total b { font-size: 26px; letter-spacing: -.02em; }
 
 
-.ver-descuento { font-size: 12px; color: var(--muted); }
+.ver-descuento { font-size: 14px; font-weight: 600; color: #047857; }
 .ver-descuento summary { cursor: pointer; width: fit-content; text-decoration: underline; }
 .ver-descuento summary:hover { color: #059669; }
-.ver-descuento b { display: inline-block; margin-top: 2px; font-size: 15px; color: #059669; }
+.ver-descuento b { display: inline-block; margin-top: 2px; font-size: 20px; font-weight: 800; color: #047857; }
 
 /* Por cobrar (fiados) */
 .pedido { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
