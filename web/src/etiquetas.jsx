@@ -12,7 +12,7 @@ export function carrosDe(etiquetas) {
 }
 
 // Logo de la marca en Supabase Storage (productos/logos/): "VW 17210" -> vw.webp.
-const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
+export const logoDe = carro => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/productos/logos/${carro.split(' ')[0].toLowerCase()}.webp`
 
 // Marcas de repuestos con logo en Supabase Storage (productos/logos/marcas/, originales en la carpeta logos/marcas/ del proyecto).
 // Las demás se ven solo con el nombre. Para sumar una: subir <nombre-en-minusculas-con-guiones>.webp y agregarla aquí.

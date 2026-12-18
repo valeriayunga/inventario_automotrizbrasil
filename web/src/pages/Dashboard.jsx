@@ -1,169 +1,287 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { Stock } from './Catalogo.jsx'
 import Cargando from '../Cargando'
-import { contar, marcas, sistemas } from '../marcas'
+import { contar, marcas } from '../marcas'
+import { logoDe } from '../etiquetas'
+import { DIA, quePedir } from '../prediccion'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
+// Días de ventas que hacen falta para que las predicciones tengan sentido.
+const DIAS_PEDIR = 60
+const DIAS_QUIETOS = 180
 
 // Supabase devuelve máximo 1000 filas por consulta, así que se piden por bloques.
-async function todosLosProductos() {
+async function todas(tabla, columnas, orden) {
   const filas = []
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await supabase.from('productos')
-      .select('codigo,nombre,stock,costo_promedio,precio_1,precio_3,etiquetas')
-      .order('codigo').range(desde, desde + 999)
+    const { data, error } = await supabase.from(tabla).select(columnas).order(orden).range(desde, desde + 999)
     if (error) throw error
     filas.push(...data)
     if (data.length < 1000) return filas
   }
 }
 
+// Resumen del negocio. Los filtros de arriba (carro, sistema, tipo) cambian todo lo de abajo.
+// Las ventas salen de supabase/ventas.sql: se cuentan cuando se carga el Excel y baja el stock.
 export default function Dashboard() {
   const [productos, setProductos] = useState(null)
+  const [ventas, setVentas] = useState([])
+  const [filtros, setFiltros] = useState([])
+  const [elegidos, setElegidos] = useState({})
   const [error, setError] = useState(null)
-  const [vendidos, setVendidos] = useState([])
 
   useEffect(() => {
-    todosLosProductos().then(setProductos, e => setError(e.message))
-    // Vista de supabase/ventas.sql: ventas deducidas de las bajas de stock al cargar el Excel.
-    supabase.from('mas_vendidos').select('*').order('vendidos', { ascending: false }).limit(20)
-      .then(({ data }) => setVendidos(data ?? []))
+    todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas', 'codigo').then(setProductos, e => setError(e.message))
+    todas('ventas', 'fecha,codigo,cantidad,precio', 'id').then(setVentas, e => setError(e.message))
+    supabase.from('filtros').select('grupo,nombre').order('orden').then(({ data }) => setFiltros(data ?? []))
   }, [])
 
   if (error) return <p className="error">Error: {error}</p>
   if (!productos) return <Cargando />
 
-  const conStock = productos.filter(p => p.stock > 0)
-  const valor = p => p.stock * p.costo_promedio
-  const valorCosto = conStock.reduce((s, p) => s + valor(p), 0)
-  const valorVenta = conStock.reduce((s, p) => s + p.stock * p.precio_1, 0)
-  const agotados = productos.filter(p => p.stock <= 0)
-  const bajos = productos.filter(p => p.stock > 0 && p.stock <= 3)
-  const bajoCosto = productos.filter(p => p.precio_1 > 0 && p.precio_1 < p.costo_promedio)
-  const sinPrecio = productos.filter(p => p.precio_1 <= 0)
-  const masValor = [...conStock].sort((a, b) => valor(b) - valor(a)).slice(0, 10)
+  const lista = productos.filter(p => GRUPOS.every(([g]) => !elegidos[g] || p.etiquetas?.includes(`${g}:${elegidos[g]}`)))
+  const codigos = new Set(lista.map(p => p.codigo))
+  const vendidas = ventas.filter(v => codigos.has(v.codigo))
+  // Desde cuándo hay ventas guardadas (de todo, no solo lo filtrado).
+  const primera = ventas.length ? Math.min(...ventas.map(v => +new Date(v.fecha))) : Date.now()
+  const diasDeVentas = Math.floor((Date.now() - primera) / DIA)
+  const hayFiltro = Object.values(elegidos).some(Boolean)
+  const elegir = (g, v) => setElegidos(e => ({ ...e, [g]: v }))
 
   return (
-    <>
-      <h2>Dashboard</h2>
-      <div className="kpis">
-        <Kpi titulo="Productos" valor={productos.length.toLocaleString('es')} />
-        <Kpi titulo="Valor del inventario (costo)" valor={dinero(valorCosto)} />
-        <Kpi titulo="Valor del inventario (precio de venta)" valor={dinero(valorVenta)} tono="verde" />
-        <Kpi titulo="Agotados" valor={agotados.length} tono="rojo" />
-        <Kpi titulo="Stock bajo (1 a 3)" valor={bajos.length} tono="ambar" />
-        <Kpi titulo="Precio menor al costo" valor={bajoCosto.length} tono="rojo" />
+    <div className="dash">
+      <header className="dash-cabeza">
+        <h2>Resumen del negocio</h2>
+        <div className="dash-filtros">
+          {GRUPOS.map(([g, titulo]) => (
+            <select key={g} value={elegidos[g] ?? ''} aria-label={`Filtrar por ${titulo}`} className={elegidos[g] ? 'activo' : ''}
+              onChange={e => elegir(g, e.target.value)}>
+              <option value="">{titulo}: todos</option>
+              {filtros.filter(f => f.grupo === g).map(f => <option key={f.nombre}>{f.nombre}</option>)}
+            </select>
+          ))}
+          {hayFiltro && <button className="dash-quitar" onClick={() => setElegidos({})}>✕ Quitar filtros</button>}
+        </div>
+      </header>
+
+      <div className="dash-tiles">
+        <Tile titulo="Agotados" valor={lista.filter(p => p.stock <= 0).length} estado="critico" icono="✕" />
+        <Tile titulo="Stock bajo (1 a 3)" valor={lista.filter(p => p.stock > 0 && p.stock <= 3).length} estado="bajo" icono="⚠" />
+        <ValorOculto valor={lista.reduce((s, p) => s + Math.max(p.stock, 0) * p.costo_promedio, 0)} />
+        <Tile titulo="Productos" valor={lista.length.toLocaleString('es')} chico />
       </div>
 
-      <PorMarca productos={productos} />
-      <MasVendidos filas={vendidos} />
-      <Tabla titulo="Top 10: más dinero en inventario" filas={masValor}
-        extra={['Valor', p => dinero(valor(p))]} />
-      <Tabla titulo={`Precio menor al costo (${bajoCosto.length})`} filas={bajoCosto}
-        extra={['Costo', p => dinero(p.costo_promedio)]} />
-      <Tabla titulo={`Sin precio (${sinPrecio.length})`} filas={sinPrecio} />
-      <Tabla titulo={`Stock bajo (${bajos.length})`} filas={bajos} />
-    </>
+      <VentasPorMes ventas={vendidas} />
+
+      <div className="dash-dos">
+        <PorMarca productos={lista} filtros={filtros} carro={elegidos.carro} alElegir={c => elegir('carro', c)} />
+        <div className="dash-columna">
+          <QuePedir productos={lista} ventas={vendidas} dias={diasDeVentas} />
+          <SinMovimiento productos={lista} ventas={vendidas} dias={diasDeVentas} />
+        </div>
+      </div>
+
+      <MasVendidos productos={lista} ventas={vendidas} />
+      <MasDinero productos={lista} />
+    </div>
   )
 }
 
-// Cuántos repuestos hay de cada marca de carro. Al elegir una marca (lista o clic en su barra)
-// se ven sus números y cuántos repuestos tiene por sistema.
-function PorMarca({ productos }) {
-  const [marca, setMarca] = useState('')
-  // "Sin marca" va al final: no es una marca, son los repuestos que no dicen para qué carro son.
-  const general = contar(productos, marcas).sort((a, b) => (a[0] === 'Sin marca') - (b[0] === 'Sin marca'))
-  const deMarca = marca ? productos.filter(p => marcas(p).includes(marca)) : []
+function Tile({ titulo, valor, estado = '', icono, chico }) {
+  return (
+    <div className={`dash-tile ${estado} ${chico ? 'chico' : ''}`}>
+      <span>{icono && <i aria-hidden="true">{icono}</i>}{titulo}</span>
+      <b>{valor}</b>
+    </div>
+  )
+}
+
+// El valor del inventario no se ve hasta tocar "Ver" (para que no se lea de pasada).
+function ValorOculto({ valor }) {
+  const [ver, setVer] = useState(false)
+  return (
+    <div className="dash-tile">
+      <span>Valor del inventario (al costo)</span>
+      <b>{ver ? dinero(valor) : '$ • • • • •'}</b>
+      <button className="dash-ver" onClick={() => setVer(!ver)}>{ver ? 'Ocultar' : '👁 Ver'}</button>
+    </div>
+  )
+}
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+// Barras verticales: cuánto se vendió cada mes (últimos 12), con el detalle al pasar el mouse.
+function VentasPorMes({ ventas }) {
+  const [sobre, setSobre] = useState(null)
+  const hoy = new Date()
+  const meses = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() - 11 + i, 1)
+    return { clave: `${d.getFullYear()}-${d.getMonth()}`, nombre: `${MESES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`, total: 0, unidades: 0 }
+  })
+  for (const v of ventas) {
+    const d = new Date(v.fecha)
+    const m = meses.find(x => x.clave === `${d.getFullYear()}-${d.getMonth()}`)
+    if (m) { m.total += v.cantidad * v.precio; m.unidades += v.cantidad }
+  }
+  const max = Math.max(...meses.map(m => m.total), 1)
+  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / 12
 
   return (
-    <section className="tabla por-marca">
-      <header>
-        <h3>Repuestos por marca</h3>
-        <select value={marca} onChange={e => setMarca(e.target.value)} aria-label="Elegir marca">
-          <option value="">Todas las marcas</option>
-          {general.map(([m]) => <option key={m}>{m}</option>)}
-        </select>
-      </header>
-      <Barras filas={general} elegida={marca} alElegir={m => setMarca(m === marca ? '' : m)} />
-      {marca && (
-        <div className="marca-detalle">
-          <div className="kpis">
-            <Kpi titulo={`Repuestos de ${marca}`} valor={deMarca.length.toLocaleString('es')} />
-            <Kpi titulo="Con stock" valor={deMarca.filter(p => p.stock > 0).length} tono="verde" />
-            <Kpi titulo="Agotados" valor={deMarca.filter(p => p.stock <= 0).length} tono="rojo" />
-            <Kpi titulo="Valor en inventario (costo)" valor={dinero(deMarca.reduce((s, p) => s + Math.max(p.stock, 0) * p.costo_promedio, 0))} />
-          </div>
-          <h4>{marca}: repuestos por sistema</h4>
-          <Barras filas={contar(deMarca, sistemas)} />
+    <section className="dash-caja">
+      <h3>Ventas por mes</h3>
+      {ventas.length === 0 ? <p className="dash-nota">Todavía no hay ventas. Se cuentan solas cada vez que se carga el Excel y baja el stock.</p> : (
+        <div className="dash-grafico">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ventas de los últimos 12 meses">
+            <line className="dash-base" x1="0" x2={W} y1={H - abajo} y2={H - abajo} />
+            {meses.map((m, i) => {
+              const h = (m.total / max) * (H - abajo - arriba)
+              const x = i * ancho
+              return (
+                <g key={m.clave} onMouseEnter={() => setSobre(i)} onMouseLeave={() => setSobre(null)}>
+                  <rect className="dash-hit" x={x} y="0" width={ancho} height={H} />
+                  {m.total > 0 && <path className={`dash-barra ${sobre === i ? 'sobre' : ''}`}
+                    d={`M${x + 14} ${H - abajo} V${H - abajo - h + 4} q0 -4 4 -4 h${ancho - 36} q4 0 4 4 V${H - abajo} Z`} />}
+                  {m.total > 0 && <text className="dash-etq" x={x + ancho / 2} y={H - abajo - h - 6}>{'$' + Math.round(m.total).toLocaleString('es')}</text>}
+                  <text className="dash-eje" x={x + ancho / 2} y={H - 6}>{m.nombre}</text>
+                </g>
+              )
+            })}
+          </svg>
+          {sobre !== null && meses[sobre].total > 0 && (
+            <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / 12) * 100}%` }}>
+              <b>{meses[sobre].nombre}</b>
+              <span>{dinero(meses[sobre].total)}</span>
+              <span>{meses[sobre].unidades} unidades</span>
+            </div>
+          )}
         </div>
       )}
     </section>
   )
 }
 
-// Barras horizontales: nombre, barra y cantidad. Con alElegir, cada fila es un botón.
-function Barras({ filas, elegida, alElegir }) {
+// Cuántos repuestos hay por marca de carro, con su logo. Clic en una marca = filtro Carro de arriba.
+function PorMarca({ productos, filtros, carro, alElegir }) {
+  const filas = contar(productos, marcas).filter(([m]) => m !== 'Sin marca')
   const max = Math.max(...filas.map(f => f[1]), 1)
+  // Mercedes y VW tienen modelos: su filtro es "Mercedes (todos)".
+  const filtroDe = m => filtros.find(f => f.grupo === 'carro' && (f.nombre === m || f.nombre === `${m} (todos)`))?.nombre
   return (
-    <ul className="barras">
-      {filas.map(([nombre, n]) => {
-        const contenido = <>
-          <span className="barras-nombre">{nombre}</span>
-          <span className="barras-pista"><span className="barras-barra" style={{ width: `${(n / max) * 100}%` }} /></span>
-          <b>{n.toLocaleString('es')}</b>
-        </>
-        return (
-          <li key={nombre} className={elegida && elegida !== nombre || nombre.startsWith('Sin ') ? 'apagada' : ''} title={`${nombre}: ${n} repuestos`}>
-            {alElegir ? <button onClick={() => alElegir(nombre)}>{contenido}</button> : <div>{contenido}</div>}
-          </li>
-        )
-      })}
-    </ul>
+    <section className="dash-caja">
+      <h3>Repuestos por marca de carro</h3>
+      <ul className="dash-marcas">
+        {filas.map(([m, n]) => {
+          const f = filtroDe(m)
+          return (
+            <li key={m}>
+              <button disabled={!f} className={f && f === carro ? 'elegida' : ''} title={`${m}: ${n} repuestos`}
+                onClick={() => alElegir(f === carro ? '' : f)}>
+                <span className="dash-logo"><img src={logoDe(m)} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /></span>
+                <span className="dash-marca">{m}</span>
+                <span className="dash-pista"><span style={{ width: `${(n / max) * 100}%` }} /></span>
+                <b>{n.toLocaleString('es')}</b>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {filas.length === 0 && <p className="dash-nota">No hay repuestos con esos filtros.</p>}
+    </section>
   )
 }
 
-function MasVendidos({ filas }) {
+// Aviso de "todavía faltan datos" con cuánto falta.
+function Esperando({ dias, hacen }) {
   return (
-    <details className="tabla" open>
+    <div className="dash-espera">
+      <p>Se activa cuando haya <b>{Math.round(hacen / 30)} meses</b> de ventas. Faltan <b>{Math.max(hacen - dias, 0)} días</b>.</p>
+      <span className="dash-pista"><span style={{ width: `${Math.min(dias / hacen, 1) * 100}%` }} /></span>
+    </div>
+  )
+}
+
+function QuePedir({ productos, ventas, dias }) {
+  const filas = dias >= DIAS_PEDIR ? quePedir(productos, ventas).slice(0, 15) : []
+  return (
+    <section className="dash-caja">
+      <h3>Qué hay que pedir</h3>
+      {dias < DIAS_PEDIR ? <Esperando dias={dias} hacen={DIAS_PEDIR} /> : filas.length === 0 ? <p className="dash-nota">Todo alcanza para más de un mes.</p> : (
+        <table className="dash-tabla">
+          <thead><tr><th>Repuesto</th><th>Stock</th><th>Se venden al mes</th><th>Alcanza para</th></tr></thead>
+          <tbody>{filas.map(p => (
+            <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td><td>{Math.round(p.porMes)}</td>
+              <td>{p.alcanza < 1 ? 'Ya no hay' : `${Math.round(p.alcanza)} días`}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+// Repuestos con stock que no se venden hace 6 meses: plata parada.
+function SinMovimiento({ productos, ventas, dias }) {
+  const vendidos = new Set(ventas.filter(v => Date.now() - new Date(v.fecha) <= DIAS_QUIETOS * DIA).map(v => v.codigo))
+  const quietos = productos.filter(p => p.stock > 0 && !vendidos.has(p.codigo))
+    .map(p => ({ ...p, valor: p.stock * p.costo_promedio })).sort((a, b) => b.valor - a.valor)
+  return (
+    <section className="dash-caja">
+      <h3>Sin moverse en 6 meses</h3>
+      {dias < DIAS_QUIETOS ? <Esperando dias={dias} hacen={DIAS_QUIETOS} /> : (
+        <>
+          <p className="dash-nota">{quietos.length} repuestos · {dinero(quietos.reduce((s, p) => s + p.valor, 0))} parados (al costo)</p>
+          <table className="dash-tabla">
+            <thead><tr><th>Repuesto</th><th>Stock</th><th>Valor</th></tr></thead>
+            <tbody>{quietos.slice(0, 15).map(p => (
+              <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td><td>{dinero(p.valor)}</td></tr>
+            ))}</tbody>
+          </table>
+        </>
+      )}
+    </section>
+  )
+}
+
+function MasVendidos({ productos, ventas }) {
+  const nombre = Object.fromEntries(productos.map(p => [p.codigo, p.nombre]))
+  const n = {}
+  for (const v of ventas) {
+    const f = (n[v.codigo] ??= { codigo: v.codigo, unidades: 0, total: 0 })
+    f.unidades += v.cantidad
+    f.total += v.cantidad * v.precio
+  }
+  const filas = Object.values(n).sort((a, b) => b.unidades - a.unidades).slice(0, 20)
+  return (
+    <details className="dash-caja dash-plegable">
       <summary>Top 20: más vendidos</summary>
-      {filas.length === 0
-        ? <p className="aviso">Todavía no hay ventas. Se cuentan solas cada vez que se carga el Excel y baja el stock.</p>
-        : <div className="scroll"><table>
-          <thead><tr><th>Código</th><th>Nombre</th><th>Vendidos</th><th>Últimos 30 días</th><th>Total vendido</th><th>Última venta</th></tr></thead>
-          <tbody>
-            {filas.map(v => (
-              <tr key={v.codigo}>
-                <td>{v.codigo}</td><td>{v.nombre}</td><td><b>{v.vendidos}</b></td><td>{v.vendidos_30_dias}</td>
-                <td>{dinero(Number(v.total_vendido))}</td><td>{new Date(v.ultima_venta).toLocaleDateString('es')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>}
+      {filas.length === 0 ? <p className="dash-nota">Todavía no hay ventas con estos filtros.</p> : (
+        <table className="dash-tabla">
+          <thead><tr><th>Repuesto</th><th>Unidades</th><th>Total vendido</th></tr></thead>
+          <tbody>{filas.map(f => (
+            <tr key={f.codigo}><td><small>{f.codigo}</small> {nombre[f.codigo]}</td><td>{f.unidades}</td><td>{dinero(f.total)}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+    </details>
+  )
+}
+
+function MasDinero({ productos }) {
+  const filas = productos.filter(p => p.stock > 0).map(p => ({ ...p, valor: p.stock * p.costo_promedio }))
+    .sort((a, b) => b.valor - a.valor).slice(0, 10)
+  return (
+    <details className="dash-caja dash-plegable">
+      <summary>Top 10: más dinero en inventario</summary>
+      <table className="dash-tabla">
+        <thead><tr><th>Repuesto</th><th>Stock</th><th>Valor (al costo)</th></tr></thead>
+        <tbody>{filas.map(p => (
+          <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td><td>{dinero(p.valor)}</td></tr>
+        ))}</tbody>
+      </table>
     </details>
   )
 }
 
 export function Kpi({ titulo, valor, tono = '' }) {
   return <div className={`kpi ${tono}`}><span>{titulo}</span><b>{valor}</b></div>
-}
-
-function Tabla({ titulo, filas, extra }) {
-  if (filas.length === 0) return null
-  return (
-    <details className="tabla" open={filas.length <= 10}>
-      <summary>{titulo}</summary>
-      <div className="scroll"><table>
-        <thead><tr><th>Código</th><th>Nombre</th><th>Stock</th><th>Precio</th>{extra && <th>{extra[0]}</th>}</tr></thead>
-        <tbody>
-          {filas.map(p => (
-            <tr key={p.codigo}>
-              <td>{p.codigo}</td><td>{p.nombre}</td><td><Stock n={p.stock} /></td>
-              <td>{dinero(p.precio_1)}</td>{extra && <td>{extra[1](p)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-    </details>
-  )
 }

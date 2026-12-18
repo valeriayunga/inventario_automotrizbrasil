@@ -1,0 +1,19 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { DIA, quePedir } from './prediccion.js'
+
+test('qué pedir: lo que se acaba en menos de 30 días', () => {
+  const hoy = Date.UTC(2027, 5, 1)
+  const hace = d => new Date(hoy - d * DIA).toISOString()
+  const productos = [{ codigo: 'A', stock: 2 }, { codigo: 'B', stock: 100 }, { codigo: 'C', stock: 0 }, { codigo: 'D', stock: 1 }]
+  const ventas = [
+    { codigo: 'A', cantidad: 9, fecha: hace(10) }, // 9 en 90 días = 0,1 por día: 2 alcanzan 20 días
+    { codigo: 'B', cantidad: 9, fecha: hace(10) }, // 100 alcanzan 1000 días: no sale
+    { codigo: 'C', cantidad: 3, fecha: hace(5) }, // agotado: primero
+    { codigo: 'D', cantidad: 50, fecha: hace(200) }, // venta vieja: no cuenta
+  ]
+  const r = quePedir(productos, ventas, hoy)
+  assert.deepEqual(r.map(p => p.codigo), ['C', 'A'])
+  assert.equal(Math.round(r[1].alcanza), 20)
+  assert.equal(r[1].porMes, 3)
+})
