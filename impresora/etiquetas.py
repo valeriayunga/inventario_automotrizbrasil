@@ -202,8 +202,11 @@ def main():
     ajustes.setdefault("giro", 1)
     guardar(AJUSTES, ajustes)
     print(f"Impresora: {ajustes['impresora']}")
+    if getattr(sys, "frozen", False):  # que se abra solo al prender la compu (minimizado, sin preguntas)
+        inicio = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Etiquetas.bat"
+        inicio.write_text(f'start "" /min "{sys.executable}" --inicio\n', encoding="utf-8")
 
-    if input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
+    if "--inicio" not in sys.argv and input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
         while True:
             prueba = {"tipo": "pequena", "codigo": "01467", "nombre": "RULIMAN CAUCHO CARDAN 1721", "copias": 1}
             imprimir(ajustes["impresora"], tspl(prueba, ajustes))
@@ -222,7 +225,13 @@ def main():
                 print("La muevo y la imprimo otra vez. (Si se fue al lado contrario, escribe la letra contraria.)")
             guardar(AJUSTES, ajustes)
 
-    db = Supabase()
+    while True:
+        try:
+            db = Supabase()
+            break
+        except httpx.HTTPError:  # al prender la compu el internet tarda en llegar
+            print("Sin internet todavía. Reintento en 10 s.")
+            time.sleep(10)
     print("Listo. Esperando etiquetas... (deja esta ventana abierta, puedes minimizarla)")
     while True:
         try:
