@@ -113,12 +113,17 @@ Producto? elegirPar(Producto p, List<Producto> candidatos) {
 }
 
 // Etiquetas "⬆ Delantero" / "⬇ Posterior"...: verde azulado una, naranja su pareja (igual que la web).
-// Medida de motor: STD (estándar) o 0.10/0.25/0.50/0.75/1.00 mm. Igual que medida() en posicion.js.
+// Medidas del nombre: milímetros (88MM, 97.50MM) y la de motor STD/0.10…1.50 (rectificado): "94 mm · 0.25".
+// Igual que medida() en posicion.js.
 String? medida(String nombre) {
-  final m = RegExp(r'(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.00)(?=[\s)]|$)')
-      .firstMatch(nombre.toUpperCase());
-  if (m == null) return null;
-  return m[1];
+  final n = nombre.toUpperCase();
+  final mm =
+      RegExp(r'(?:^|[\s(])(\d+(?:\.\d+)?)\s?MM(?=[\s)]|$)').firstMatch(n);
+  final rect =
+      RegExp(r'(?:^|[\s(])(STD|0\.(?:10|25|50|75)|1\.(?:00|50))(?=[\s)]|$)')
+          .firstMatch(n);
+  final m = [if (mm != null) '${mm[1]} mm', if (rect != null) rect[1]!];
+  return m.isEmpty ? null : m.join(' · ');
 }
 
 // Ícono + texto del mismo color que la etiqueta (los emojis salían de colores y no combinaban).

@@ -441,7 +441,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                             const SizedBox(height: 4),
                             lineaUbicacion(p.ubicacion),
                           ],
-                          if (posiciones(p.nombre).isNotEmpty) ...[
+                          if (posiciones(p.nombre).isNotEmpty ||
+                              medida(p.nombre) != null) ...[
                             const SizedBox(height: 4),
                             chipsPosicion(p.nombre),
                           ],

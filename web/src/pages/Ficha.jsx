@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { dinero, tieneDescuento } from '../carrito'
-import { Etiquetas, Posicion } from '../etiquetas'
+import { Etiquetas, Posicion, Icono } from '../etiquetas'
 import { leerDescripcion } from '../descripcion'
 import { EditarDescripcion, EditarFotos } from './EditarFicha'
 import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
@@ -103,7 +103,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
             {onEtiqueta && <button className="ver-catalogo ficha-etiqueta" onClick={onEtiqueta}>🏷️ Imprimir etiqueta</button>}
             {par && (
               <button className="ver-par" onClick={() => onVerPar(par)}>
-                <b>{posPar.flecha} Ver el {posPar.texto.toLowerCase()} →</b>
+                <b><Icono d={posPar.icono} /> Ver el {posPar.texto.toLowerCase()} →</b>
                 <span>{par.nombre}</span>
               </button>
             )}

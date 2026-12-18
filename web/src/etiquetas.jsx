@@ -48,12 +48,16 @@ export function Etiquetas({ etiquetas }) {
 }
 
 // "⬆ Delantero" / "⬇ Posterior"... sacado del nombre, para distinguir de un vistazo las parejas.
+// Íconos de Material (iguales a la app); toman el color de la etiqueta.
+const REGLA = 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H3V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h2V8h2v8z'
+export const Icono = ({ d }) => <svg className="icono" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+
 export function Posicion({ nombre }) {
   const m = medida(nombre)
   return <>
     {posiciones(nombre).map(k => (
-      <span key={k} className={`posicion pos-${k}`}>{POSICIONES[k].flecha} {POSICIONES[k].texto}</span>
+      <span key={k} className={`posicion pos-${k}`}><Icono d={POSICIONES[k].icono} />{POSICIONES[k].texto}</span>
     ))}
-    {m && <span className="posicion pos-med" title={m === 'STD' ? 'Medida estándar' : `Medida ${m} (motor rectificado)`}>↔︎ {m}</span>}
+    {m && <span className="posicion pos-med" title={m.includes('STD') ? 'Medida estándar' : 'Medida'}><Icono d={REGLA} />{m}</span>}
   </>
 }
