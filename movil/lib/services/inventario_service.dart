@@ -170,7 +170,7 @@ class InventarioService {
 
     final params = <String, String>{
       'select':
-          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras',
+          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion',
       'limit': '200',
       if (etiquetas.isNotEmpty)
         'etiquetas': 'cs.{${etiquetas.map((e) => '"$e"').join(',')}}',

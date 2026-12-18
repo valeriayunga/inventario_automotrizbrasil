@@ -12,6 +12,8 @@ class Producto {
   final List<String> fotos;
   // Código de barras del Excel (supabase/cbarras.sql); algunos no tienen.
   final String? cbarras;
+  // Dónde está en el local: "M1-1-A" (supabase/ubicacion.sql, models/ubicacion.dart).
+  final String? ubicacion;
 
   Producto({
     required this.codigo,
@@ -24,6 +26,7 @@ class Producto {
     this.etiquetas = const [],
     this.fotos = const [],
     this.cbarras,
+    this.ubicacion,
   });
 
   // Portada primero y después las demás: lo que se ve en la ficha.
@@ -46,6 +49,7 @@ class Producto {
       etiquetas: List<String>.from(map['etiquetas'] ?? const []),
       fotos: List<String>.from(map['fotos'] ?? const []),
       cbarras: map['cbarras'] as String?,
+      ubicacion: map['ubicacion'] as String?,
     );
   }
   Producto copyWith({
@@ -72,6 +76,7 @@ class Producto {
       etiquetas: etiquetas,
       fotos: fotos ?? this.fotos,
       cbarras: cbarras,
+      ubicacion: ubicacion,
     );
   }
 }

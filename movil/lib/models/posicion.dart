@@ -4,14 +4,49 @@ import 'producto.dart';
 // Posición que trae el nombre del repuesto ("AMORTIGUADOR DELANTERO 1721" -> del) y su pareja (posterior).
 // Igual que web/src/posicion.js.
 const posicionesInfo = {
-  'del': (re: r'^DELAN', texto: 'Delantero', flecha: '⬆', opuesto: 'post'),
-  'post': (re: r'^POST', texto: 'Posterior', flecha: '⬇', opuesto: 'del'),
-  'izq': (re: r'^IZQ', texto: 'Izquierdo', flecha: '⬅', opuesto: 'der'),
-  'der': (re: r'^DERECH', texto: 'Derecho', flecha: '➡', opuesto: 'izq'),
-  'sup': (re: r'^SUPE', texto: 'Superior', flecha: '⬆', opuesto: 'inf'),
-  'inf': (re: r'^INFE', texto: 'Inferior', flecha: '⬇', opuesto: 'sup'),
-  'adm': (re: r'^ADMIS', texto: 'Admisión', flecha: '⤵', opuesto: 'esc'),
-  'esc': (re: r'^ESCAP', texto: 'Escape', flecha: '⤴', opuesto: 'adm'),
+  'del': (
+    re: r'^DELAN',
+    texto: 'Delantero',
+    icono: Icons.arrow_upward,
+    opuesto: 'post'
+  ),
+  'post': (
+    re: r'^POST',
+    texto: 'Posterior',
+    icono: Icons.arrow_downward,
+    opuesto: 'del'
+  ),
+  'izq': (
+    re: r'^IZQ',
+    texto: 'Izquierdo',
+    icono: Icons.arrow_back,
+    opuesto: 'der'
+  ),
+  'der': (
+    re: r'^DERECH',
+    texto: 'Derecho',
+    icono: Icons.arrow_forward,
+    opuesto: 'izq'
+  ),
+  'sup': (
+    re: r'^SUPE',
+    texto: 'Superior',
+    icono: Icons.vertical_align_top,
+    opuesto: 'inf'
+  ),
+  'inf': (
+    re: r'^INFE',
+    texto: 'Inferior',
+    icono: Icons.vertical_align_bottom,
+    opuesto: 'sup'
+  ),
+  'adm': (re: r'^ADMIS', texto: 'Admisión', icono: Icons.air, opuesto: 'esc'),
+  'esc': (
+    re: r'^ESCAP',
+    texto: 'Escape',
+    icono: Icons.cloud_outlined,
+    opuesto: 'adm'
+  ),
 };
 
 List<String> _palabras(String nombre) => nombre
@@ -86,6 +121,16 @@ String? medida(String nombre) {
   return m[1];
 }
 
+// Ícono + texto del mismo color que la etiqueta (los emojis salían de colores y no combinaban).
+Widget _chip(IconData icono, String texto, Color color) =>
+    Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icono, size: 14, color: color),
+      const SizedBox(width: 3),
+      Text(texto,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.bold, color: color)),
+    ]);
+
 const _verdes = ['del', 'izq', 'sup', 'adm'];
 
 Widget chipsPosicion(String nombre) {
@@ -102,13 +147,12 @@ Widget chipsPosicion(String nombre) {
               : const Color(0xFFFFEDD5),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Text('${posicionesInfo[k]!.flecha} ${posicionesInfo[k]!.texto}',
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: _verdes.contains(k)
-                    ? const Color(0xFF115E59)
-                    : const Color(0xFF9A3412))),
+        child: _chip(
+            posicionesInfo[k]!.icono,
+            posicionesInfo[k]!.texto,
+            _verdes.contains(k)
+                ? const Color(0xFF115E59)
+                : const Color(0xFF9A3412)),
       ),
     if (med != null)
       Container(
@@ -117,11 +161,7 @@ Widget chipsPosicion(String nombre) {
           color: const Color(0xFFEDE9FE),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Text('📏 $med',
-            style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF5B21B6))),
+        child: _chip(Icons.straighten, med, const Color(0xFF5B21B6)),
       ),
   ]);
 }

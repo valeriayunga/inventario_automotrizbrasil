@@ -5,6 +5,7 @@ import { leerDescripcion } from '../descripcion'
 import { EditarDescripcion, EditarFotos } from './EditarFicha'
 import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
 import { COLUMNAS, supabase } from '../supabase'
+import { textoUbicacion } from '../ubicaciones'
 
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
 // onEtiqueta (opcional): abre la etiqueta térmica del repuesto (solo en el catálogo principal).
@@ -77,6 +78,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
             <small>Cód. {p.codigo}{p.cbarras && <> · Barras {p.cbarras}</>}</small>
             <div className="etiquetas"><Posicion nombre={p.nombre} /></div>
             <h2>{p.nombre}</h2>
+            {p.ubicacion && <p className="ubicacion">📍 {textoUbicacion(p.ubicacion)}</p>}
             <div className="copiar-fila">
               <Copiar texto={p.codigo} que="código" />
               <Copiar texto={p.nombre} que="nombre" />

@@ -562,3 +562,4 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ubic-lista button:hover { border-color: var(--brand); }
 .ubic-lista small { color: var(--muted); font-size: 12px; }
 .mapa-pared { fill: none; stroke: #475569; stroke-width: .6; }
+.ubicacion { margin: 0; font-size: 13px; font-weight: 700; color: var(--brand); }

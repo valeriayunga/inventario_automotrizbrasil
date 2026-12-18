@@ -1,14 +1,14 @@
 // Posición que trae el nombre del repuesto ("AMORTIGUADOR DELANTERO 1721" -> del) y su pareja (posterior).
 // Igual que movil/lib/models/posicion.dart.
 export const POSICIONES = {
-  del: { re: /^DELAN/, texto: 'Delantero', flecha: '⬆', opuesto: 'post' },
-  post: { re: /^POST/, texto: 'Posterior', flecha: '⬇', opuesto: 'del' },
-  izq: { re: /^IZQ/, texto: 'Izquierdo', flecha: '⬅', opuesto: 'der' },
-  der: { re: /^DERECH/, texto: 'Derecho', flecha: '➡', opuesto: 'izq' },
-  sup: { re: /^SUPE/, texto: 'Superior', flecha: '⬆', opuesto: 'inf' },
-  inf: { re: /^INFE/, texto: 'Inferior', flecha: '⬇', opuesto: 'sup' },
-  adm: { re: /^ADMIS/, texto: 'Admisión', flecha: '⤵', opuesto: 'esc' },
-  esc: { re: /^ESCAP/, texto: 'Escape', flecha: '⤴', opuesto: 'adm' },
+  del: { re: /^DELAN/, texto: 'Delantero', flecha: '↑', opuesto: 'post' },
+  post: { re: /^POST/, texto: 'Posterior', flecha: '↓', opuesto: 'del' },
+  izq: { re: /^IZQ/, texto: 'Izquierdo', flecha: '←', opuesto: 'der' },
+  der: { re: /^DERECH/, texto: 'Derecho', flecha: '→', opuesto: 'izq' },
+  sup: { re: /^SUPE/, texto: 'Superior', flecha: '⤒', opuesto: 'inf' },
+  inf: { re: /^INFE/, texto: 'Inferior', flecha: '⤓', opuesto: 'sup' },
+  adm: { re: /^ADMIS/, texto: 'Admisión', flecha: '↘', opuesto: 'esc' },
+  esc: { re: /^ESCAP/, texto: 'Escape', flecha: '↗', opuesto: 'adm' },
 }
 
 // Medida de motor: STD (estándar) o 0.10/0.25/0.50/0.75/1.00 mm (cigüeñal o cilindro rectificado). Igual que en posicion.dart.

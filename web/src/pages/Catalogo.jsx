@@ -7,6 +7,7 @@ import ElegirCliente from '../ElegirCliente'
 import Cargando from '../Cargando'
 import EtiquetaProducto from '../EtiquetaProducto'
 import { nombreCorto } from '../nombreCorto'
+import { textoUbicacion } from '../ubicaciones'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -89,6 +90,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
             <div className="card-body">
               <small>{p.codigo}</small>
               <h3>{p.nombre}</h3>
+              {p.ubicacion && <span className="ubicacion">📍 {textoUbicacion(p.ubicacion)}</span>}
               <Etiquetas etiquetas={p.etiquetas} />
               <div className="precios">
                 <span>Precio <b>{dinero(p.precio_1)}</b></span>

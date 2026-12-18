@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models/posicion.dart';
+import 'models/ubicacion.dart';
 import 'models/filtros.dart';
 import 'models/carrito.dart';
 import 'models/producto.dart';
@@ -139,7 +140,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
 
   List<Producto> _productos = [];
   Map<String, List<String>> _filtros = {};
-  Map<String, String> _elegidos = {}; // grupo -> opción, ej. {'carro': 'Scania'}
+  Map<String, String> _elegidos =
+      {}; // grupo -> opción, ej. {'carro': 'Scania'}
   final _verDescuento = <String>{}; // códigos con el descuento a la vista
   bool _cargando = true;
   String? _error;
@@ -232,8 +234,8 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
           IconButton(
             icon: const Icon(Icons.local_shipping_outlined),
             tooltip: 'Etiqueta de envío',
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const EnvioPage())),
+            onPressed: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const EnvioPage())),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -298,8 +300,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                     InputChip(
                       label: Text(e.value),
                       onPressed: _abrirFiltros,
-                      onDeleted: () =>
-                          _filtrar({..._elegidos}..remove(e.key)),
+                      onDeleted: () => _filtrar({..._elegidos}..remove(e.key)),
                     ),
                 ],
               ),
@@ -344,181 +345,197 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
       return const Center(child: Text('No se encontraron repuestos.'));
     }
 
-    return RefreshIndicator(
-      onRefresh: () => _cargarProductos(_searchController.text),
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        itemCount: _productos.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
-        itemBuilder: (context, index) {
-          final p = _productos[index];
-          final sinStock = p.stock <= 0;
+    Widget tarjeta(int index) {
+      final p = _productos[index];
+      final sinStock = p.stock <= 0;
 
-          return InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _abrirDetalle(index),
-            child: Card(
-              elevation: 1,
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _abrirDetalle(index),
+        child: Card(
+          elevation: 1,
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: 64,
-                            height: 64,
-                            color: Colors.blueGrey.shade50,
-                            child: p.imagenUrl != null
-                                ? Image.network(
-                                    p.imagenUrl!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.build_circle_outlined,
-                                      color: Colors.blueGrey.shade400,
-                                      size: 32,
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.build_circle_outlined,
-                                    color: Colors.blueGrey.shade400,
-                                    size: 32,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        color: Colors.blueGrey.shade50,
+                        child: p.imagenUrl != null
+                            ? Image.network(
+                                p.imagenUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.build_circle_outlined,
+                                  color: Colors.blueGrey.shade400,
+                                  size: 32,
+                                ),
+                              )
+                            : Icon(
+                                Icons.build_circle_outlined,
+                                color: Colors.blueGrey.shade400,
+                                size: 32,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blueGrey.shade100,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Cód: ${p.codigo}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontFamily: 'monospace',
-                                      ),
-                                    ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.blueGrey.shade100,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Cód: ${p.codigo}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'monospace',
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: sinStock
-                                          ? Colors.red.shade100
-                                          : Colors.green.shade100,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      'Stock: ${p.stock}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: sinStock
-                                            ? Colors.red.shade900
-                                            : Colors.green.shade900,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                p.nombre,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              if (posiciones(p.nombre).isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                chipsPosicion(p.nombre),
-                              ],
-                              if (carrosDe(p.etiquetas).isNotEmpty ||
-                                  deGrupo(p.etiquetas, 'marca').isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                logosProducto(p.etiquetas),
-                              ],
-                              if (p.descripcion != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  p.descripcion!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: sinStock
+                                      ? Colors.red.shade100
+                                      : Colors.green.shade100,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'Stock: ${p.stock}',
                                   style: TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.bold,
+                                    color: sinStock
+                                        ? Colors.red.shade900
+                                        : Colors.green.shade900,
                                   ),
                                 ),
-                              ],
+                              ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Precio: \$${p.precio1.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (p.precio3 > 0)
-                          TextButton(
-                            style: TextButton.styleFrom(
-                                foregroundColor: Colors.green.shade700),
-                            onPressed: () => setState(() =>
-                                _verDescuento.contains(p.codigo)
-                                    ? _verDescuento.remove(p.codigo)
-                                    : _verDescuento.add(p.codigo)),
-                            child: Text(
-                              _verDescuento.contains(p.codigo)
-                                  ? 'Descuento: \$${p.precio3.toStringAsFixed(2)}'
-                                  : 'Tiene descuento',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold),
+                          const SizedBox(height: 6),
+                          Text(
+                            p.nombre,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        IconButton(
-                          icon: const Icon(Icons.add_shopping_cart),
-                          tooltip: 'Agregar al carrito',
-                          onPressed: () {
-                            carrito.value = cambiar(carrito.value, p, 1);
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(SnackBar(
-                                content: Text('${p.nombre} agregado'),
-                                duration: const Duration(seconds: 1),
-                              ));
-                          },
-                        ),
-                      ],
+                          if (p.ubicacion != null) ...[
+                            const SizedBox(height: 4),
+                            lineaUbicacion(p.ubicacion),
+                          ],
+                          if (posiciones(p.nombre).isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            chipsPosicion(p.nombre),
+                          ],
+                          if (carrosDe(p.etiquetas).isNotEmpty ||
+                              deGrupo(p.etiquetas, 'marca').isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            logosProducto(p.etiquetas),
+                          ],
+                          if (p.descripcion != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              p.descripcion!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
+                const Divider(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Precio: \$${p.precio1.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (p.precio3 > 0)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                            foregroundColor: Colors.green.shade700),
+                        onPressed: () => setState(() =>
+                            _verDescuento.contains(p.codigo)
+                                ? _verDescuento.remove(p.codigo)
+                                : _verDescuento.add(p.codigo)),
+                        child: Text(
+                          _verDescuento.contains(p.codigo)
+                              ? 'Descuento: \$${p.precio3.toStringAsFixed(2)}'
+                              : 'Tiene descuento',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.add_shopping_cart),
+                      tooltip: 'Agregar al carrito',
+                      onPressed: () {
+                        carrito.value = cambiar(carrito.value, p, 1);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            content: Text('${p.nombre} agregado'),
+                            duration: const Duration(seconds: 1),
+                          ));
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _cargarProductos(_searchController.text),
+      child: LayoutBuilder(builder: (context, c) {
+        // tableta (pantalla ancha): tarjetas de 2 en 2
+        final cols = c.maxWidth >= 600 ? 2 : 1;
+        return ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          itemCount: (_productos.length / cols).ceil(),
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, fila) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = fila * cols; i < (fila + 1) * cols; i++)
+                Expanded(
+                  child: i < _productos.length ? tarjeta(i) : const SizedBox(),
+                ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

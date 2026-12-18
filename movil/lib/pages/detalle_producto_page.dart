@@ -6,6 +6,7 @@ import '../models/filtros.dart';
 import '../models/nombre_corto.dart';
 import '../models/posicion.dart';
 import '../models/producto.dart';
+import '../models/ubicacion.dart';
 import '../services/inventario_service.dart';
 import 'editar_descripcion_page.dart';
 import 'editar_fotos_page.dart';
@@ -244,6 +245,10 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         Text(
             'Cód. ${_p.codigo}${_p.cbarras == null ? '' : '  ·  Barras ${_p.cbarras}'}',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+        if (_p.ubicacion != null) ...[
+          const SizedBox(height: 6),
+          lineaUbicacion(_p.ubicacion, tamano: 15),
+        ],
         const SizedBox(height: 6),
         chipsPosicion(_p.nombre),
         const SizedBox(height: 4),
@@ -348,10 +353,14 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                    '${posicionesInfo[posiciones(_par!.nombre).first]!.flecha} '
-                    'Ver el ${posicionesInfo[posiciones(_par!.nombre).first]!.texto.toLowerCase()} →',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Row(children: [
+                  Icon(posicionesInfo[posiciones(_par!.nombre).first]!.icono,
+                      size: 18),
+                  const SizedBox(width: 4),
+                  Text(
+                      'Ver el ${posicionesInfo[posiciones(_par!.nombre).first]!.texto.toLowerCase()} →',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ]),
                 Text(_par!.nombre,
                     style:
                         TextStyle(fontSize: 12, color: Colors.grey.shade700)),
