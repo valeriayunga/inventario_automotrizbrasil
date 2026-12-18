@@ -3,7 +3,7 @@ import { supabase } from '../supabase'
 import Cargando from '../Cargando'
 import { contar, marcas } from '../marcas'
 import { logoDe } from '../etiquetas'
-import { DIA, quePedir } from '../prediccion'
+import { DIA, bajoMinimo, quePedir } from '../prediccion'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -32,7 +32,7 @@ export default function Dashboard() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas', 'codigo').then(setProductos, e => setError(e.message))
+    todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo', 'codigo').then(setProductos, e => setError(e.message))
     todas('ventas', 'fecha,codigo,cantidad,precio', 'id').then(setVentas, e => setError(e.message))
     supabase.from('filtros').select('grupo,nombre').order('orden').then(({ data }) => setFiltros(data ?? []))
   }, [])
@@ -67,7 +67,7 @@ export default function Dashboard() {
 
       <div className="dash-tiles">
         <Tile titulo="Agotados" valor={lista.filter(p => p.stock <= 0).length} estado="critico" icono="✕" />
-        <Tile titulo="Stock bajo (1 a 3)" valor={lista.filter(p => p.stock > 0 && p.stock <= 3).length} estado="bajo" icono="⚠" />
+        <Tile titulo="Bajo el mínimo" valor={lista.filter(bajoMinimo).length} estado="bajo" icono="⚠" />
         <ValorOculto valor={lista.reduce((s, p) => s + Math.max(p.stock, 0) * p.costo_promedio, 0)} />
         <Tile titulo="Productos" valor={lista.length.toLocaleString('es')} chico />
       </div>
@@ -192,29 +192,35 @@ function PorMarca({ productos, filtros, carro, alElegir }) {
 }
 
 // Aviso de "todavía faltan datos" con cuánto falta.
-function Esperando({ dias, hacen }) {
+function Esperando({ dias, hacen, que = 'Se activa' }) {
   return (
     <div className="dash-espera">
-      <p>Se activa cuando haya <b>{Math.round(hacen / 30)} meses</b> de ventas. Faltan <b>{Math.max(hacen - dias, 0)} días</b>.</p>
+      <p>{que} cuando haya <b>{Math.round(hacen / 30)} meses</b> de ventas. Faltan <b>{Math.max(hacen - dias, 0)} días</b>.</p>
       <span className="dash-pista"><span style={{ width: `${Math.min(dias / hacen, 1) * 100}%` }} /></span>
     </div>
   )
 }
 
+// Lo que está bajo su mínimo sale desde ya; lo de las ventas, cuando haya DIAS_PEDIR días de ventas.
 function QuePedir({ productos, ventas, dias }) {
-  const filas = dias >= DIAS_PEDIR ? quePedir(productos, ventas).slice(0, 15) : []
+  const conVentas = dias >= DIAS_PEDIR
+  const todas = quePedir(productos, ventas, { conVentas })
+  const filas = todas.slice(0, 15)
   return (
     <section className="dash-caja">
-      <h3>Qué hay que pedir</h3>
-      {dias < DIAS_PEDIR ? <Esperando dias={dias} hacen={DIAS_PEDIR} /> : filas.length === 0 ? <p className="dash-nota">Todo alcanza para más de un mes.</p> : (
+      <h3>Qué hay que pedir{todas.length > 0 && ` (${todas.length})`}</h3>
+      {filas.length === 0 ? <p className="dash-nota">{conVentas ? 'Todo alcanza para más de un mes.' : 'Nada está bajo su mínimo.'}</p> : (
         <table className="dash-tabla">
-          <thead><tr><th>Repuesto</th><th>Stock</th><th>Se venden al mes</th><th>Alcanza para</th></tr></thead>
+          <thead><tr><th>Repuesto</th><th>Stock</th><th>Mínimo</th>{conVentas && <><th>Se venden al mes</th><th>Alcanza para</th></>}</tr></thead>
           <tbody>{filas.map(p => (
-            <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td><td>{Math.round(p.porMes)}</td>
-              <td>{p.alcanza < 1 ? 'Ya no hay' : `${Math.round(p.alcanza)} días`}</td></tr>
+            <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td>
+              <td className={bajoMinimo(p) ? 'dash-falta' : ''}>{p.stock_minimo ?? '—'}</td>
+              {conVentas && <><td>{p.porMes ? Math.round(p.porMes) : '—'}</td>
+                <td>{p.alcanza == null ? '—' : p.alcanza < 1 ? 'Ya no hay' : `${Math.round(p.alcanza)} días`}</td></>}</tr>
           ))}</tbody>
         </table>
       )}
+      {!conVentas && <Esperando dias={dias} hacen={DIAS_PEDIR} que="Lo de las ventas se activa" />}
     </section>
   )
 }

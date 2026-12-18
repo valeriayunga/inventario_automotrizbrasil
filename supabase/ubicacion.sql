@@ -4,3 +4,5 @@
 -- Después correr catalogo_orden.sql otra vez, para que el catálogo (sin buscar) también traiga la ubicación.
 alter table public.productos add column if not exists ubicacion text;
 create index if not exists productos_ubicacion on public.productos (ubicacion);
+-- La web (con sesión) puede guardar la ubicación; los demás campos siguen protegidos (politicas.sql).
+grant update (ubicacion) on public.productos to authenticated;

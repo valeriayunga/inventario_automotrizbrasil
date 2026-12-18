@@ -1,11 +1,17 @@
 export const DIA = 86400000
 
-// Qué pedir: con lo vendido en los últimos 90 días, para cuántos días alcanza el stock.
-// Devuelve los que alcanzan para menos de 30 días, primero los más urgentes.
-export function quePedir(productos, ventas, hoy = Date.now()) {
+export const bajoMinimo = p => p.stock_minimo > 0 && p.stock < p.stock_minimo
+
+// Qué pedir: los que están bajo su stock mínimo, y (con ventas) los que se acaban en menos de 30 días
+// según lo vendido en los últimos 90. conVentas = false mientras no haya ventas suficientes.
+export function quePedir(productos, ventas, { hoy = Date.now(), conVentas = true } = {}) {
   const n = {}
-  for (const v of ventas) if (hoy - new Date(v.fecha) <= 90 * DIA) n[v.codigo] = (n[v.codigo] ?? 0) + v.cantidad
-  return productos.filter(p => n[p.codigo])
-    .map(p => ({ ...p, porMes: n[p.codigo] / 3, alcanza: Math.max(p.stock, 0) / (n[p.codigo] / 90) }))
-    .filter(p => p.alcanza < 30).sort((a, b) => a.alcanza - b.alcanza)
+  if (conVentas) for (const v of ventas) if (hoy - new Date(v.fecha) <= 90 * DIA) n[v.codigo] = (n[v.codigo] ?? 0) + v.cantidad
+  return productos
+    .map(p => ({ ...p, porMes: n[p.codigo] ? n[p.codigo] / 3 : null, alcanza: n[p.codigo] ? Math.max(p.stock, 0) / (n[p.codigo] / 90) : null }))
+    .filter(p => bajoMinimo(p) || (p.alcanza != null && p.alcanza < 30))
+    // Primero lo más urgente: los días que alcanza, o qué tan lejos está del mínimo (0 = no hay).
+    .sort((a, b) => urgencia(a) - urgencia(b))
 }
+
+const urgencia = p => Math.min(p.alcanza ?? Infinity, bajoMinimo(p) ? (Math.max(p.stock, 0) / p.stock_minimo) * 30 : Infinity)

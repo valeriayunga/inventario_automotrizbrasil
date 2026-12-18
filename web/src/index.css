@@ -493,6 +493,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .dash-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dash-tabla th { text-align: left; padding: 6px 8px; color: var(--d-suave); font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--d-linea); }
 .dash-tabla td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
+.dash-tabla .dash-falta { color: #b45309; font-weight: 700; }
+.dash-espera:not(:first-child) { margin-top: 12px; }
 .dash-tabla td small { color: var(--d-suave); margin-right: 4px; }
 
 .fiar-mas { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
@@ -602,3 +604,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ubic-lista small { color: var(--muted); font-size: 12px; }
 .mapa-pared { fill: none; stroke: #475569; stroke-width: .6; }
 .ubicacion { margin: 0; font-size: 13px; font-weight: 700; color: var(--brand); }
+.ficha-minimo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--muted); }
+.ficha-minimo .bajo-minimo { color: #b45309; font-weight: 700; }
+.ficha-minimo input { width: 70px; padding: 4px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }

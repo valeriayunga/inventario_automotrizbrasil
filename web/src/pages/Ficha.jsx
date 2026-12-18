@@ -97,6 +97,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
               </label>
             )}
             <p className={`ficha-stock ${claseStock}`}>{textoStock}</p>
+            <Minimo p={p} onEditado={onEditado} />
             <button className="ficha-agregar" onClick={agregar}>
               {agregado ? '✓ Agregado' : textoAgregar}
             </button>
@@ -118,6 +119,35 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
         </>}
       </div>
     </dialog>
+  )
+}
+
+// Stock mínimo: cuántos quiere tener siempre el dueño (supabase/minimo.sql). Vacío = no avisa.
+function Minimo({ p, onEditado }) {
+  const [editando, setEditando] = useState(false)
+  const [valor, setValor] = useState(p.stock_minimo ?? '')
+  const [error, setError] = useState(null)
+  async function guardar(e) {
+    e.preventDefault()
+    const n = valor === '' ? null : Number(valor)
+    const { data, error } = await supabase.from('productos').update({ stock_minimo: n }).eq('codigo', p.codigo).select(COLUMNAS).single()
+    if (error) return setError(error.message)
+    onEditado(data)
+    setEditando(false)
+  }
+  if (!editando) return (
+    <p className="ficha-minimo">
+      {p.stock_minimo ? <>Mínimo: <b>{p.stock_minimo}</b>{p.stock < p.stock_minimo && <span className="bajo-minimo"> · ⚠ Hay que pedir</span>}</> : 'Sin mínimo'}
+      <button className="editar-boton" onClick={() => setEditando(true)}>✏️ {p.stock_minimo ? 'Cambiar' : 'Poner mínimo'}</button>
+    </p>
+  )
+  return (
+    <form className="ficha-minimo" onSubmit={guardar}>
+      <label>Mínimo <input type="number" min="1" value={valor} onChange={e => setValor(e.target.value)} autoFocus aria-label="Stock mínimo" /></label>
+      <button className="editar-boton">Guardar</button>
+      <button type="button" className="editar-boton" onClick={() => setEditando(false)}>Cancelar</button>
+      {error && <span className="error">{error}</span>}
+    </form>
   )
 }
 
