@@ -100,23 +100,35 @@ Widget lineaUbicacion(String? u) {
 }
 
 // En la ficha va en un recuadro ámbar para que resalte. Igual que la web (.ficha-ubicacion).
-Widget recuadroUbicacion(String u) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
-        border: Border.all(color: const Color(0xFFF59E0B), width: 2),
+// alTocar: el recuadro se vuelve botón "Ver en el mapa" (en la ficha).
+Widget recuadroUbicacion(String u, {VoidCallback? alTocar}) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+        onTap: alTocar,
         borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(children: [
-        const Icon(Icons.place, color: Color(0xFFB45309)),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(textoUbicacion(u) ?? u,
-              style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF78350F))),
-        ),
-      ]),
-    );
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF3C7),
+            border: Border.all(color: const Color(0xFFF59E0B), width: 2),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(children: [
+            const Icon(Icons.place, color: Color(0xFFB45309)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(textoUbicacion(u) ?? u,
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF78350F))),
+            ),
+            if (alTocar != null) ...[
+              const Text('Ver en el mapa',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+              const Icon(Icons.chevron_right, color: Color(0xFFB45309)),
+            ],
+          ]),
+        )));

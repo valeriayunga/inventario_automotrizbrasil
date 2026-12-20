@@ -125,6 +125,22 @@ class _InicioPageState extends State<InicioPage> {
   int _visitas =
       0; // Cotizaciones y Por cobrar se recargan cada vez que se abren
 
+  @override
+  void initState() {
+    super.initState();
+    verEnMapa.addListener(_alMapa);
+  }
+
+  @override
+  void dispose() {
+    verEnMapa.removeListener(_alMapa);
+    super.dispose();
+  }
+
+  void _alMapa() {
+    if (verEnMapa.value != null) _elegir(2);
+  }
+
   void _elegir(int i) {
     setState(() {
       _pestana = i;

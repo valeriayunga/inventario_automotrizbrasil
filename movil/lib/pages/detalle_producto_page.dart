@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/carrito.dart';
 import '../models/descripcion.dart';
@@ -10,6 +9,7 @@ import '../models/ubicacion.dart';
 import '../services/inventario_service.dart';
 import 'editar_descripcion_page.dart';
 import 'editar_fotos_page.dart';
+import 'ubicacion_page.dart' show verEnMapa;
 
 class DetalleProductoPage extends StatefulWidget {
   final Producto producto;
@@ -196,18 +196,6 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 fontSize: 18, fontWeight: FontWeight.w600, color: _texto)),
       );
 
-  // Copia al portapapeles (para pegar en la facturación o en WhatsApp).
-  Widget _copiar(String que, String texto) => ActionChip(
-        avatar: const Icon(Icons.copy, size: 16),
-        label: Text('Copiar $que'),
-        onPressed: () {
-          Clipboard.setData(ClipboardData(text: texto));
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content:
-                  Text('${que[0].toUpperCase()}${que.substring(1)} copiado')));
-        },
-      );
-
   Widget _stock() {
     final (icono, texto, color) = _p.stock <= 0
         ? (Icons.cancel_outlined, 'Agotado', Colors.red.shade700)
@@ -247,7 +235,11 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
         if (_p.ubicacion != null) ...[
           const SizedBox(height: 6),
-          recuadroUbicacion(_p.ubicacion!),
+          recuadroUbicacion(_p.ubicacion!, alTocar: () {
+            verEnMapa.value = null; // así avisa aunque sea el mismo repuesto
+            verEnMapa.value = _p;
+            Navigator.popUntil(context, (r) => r.isFirst);
+          }),
         ],
         const SizedBox(height: 6),
         chipsPosicion(_p.nombre),
@@ -255,11 +247,6 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         Text(_p.nombre,
             style: const TextStyle(
                 fontSize: 20, fontWeight: FontWeight.w600, color: _texto)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, children: [
-          _copiar('código', _p.codigo),
-          _copiar('nombre', _p.nombre),
-        ]),
         const SizedBox(height: 8),
         // Las calcula Supabase a partir del nombre (supabase/filtros.sql).
         Wrap(
@@ -326,8 +313,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF0F766E),
                 foregroundColor: Colors.white,
-                textStyle: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
+                textStyle:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             icon: const Icon(Icons.print, size: 26),
             label: const Text('Imprimir etiqueta'),
             onPressed: _etiqueta,

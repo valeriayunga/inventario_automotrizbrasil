@@ -16,6 +16,9 @@ const _verdeSuave = Color(0xFFCCFBF1);
 // busca un repuesto y se pinta dónde está; o toca un lugar, el nivel y el lado para ver qué hay ahí.
 // Con un repuesto elegido se puede cambiar su ubicación (toca el lugar, nivel, lado y Guardar).
 // inicial: el repuesto que viene de su ficha ("Ver en el mapa").
+// La ficha pone aquí el repuesto para verlo en el mapa; InicioPage abre la pestaña Ubicación.
+final verEnMapa = ValueNotifier<Producto?>(null);
+
 class UbicacionPage extends StatefulWidget {
   final Producto? inicial;
   const UbicacionPage({super.key, this.inicial});
@@ -40,10 +43,16 @@ class _UbicacionPageState extends State<UbicacionPage> {
   void initState() {
     super.initState();
     if (widget.inicial != null) _elegir(widget.inicial!);
+    verEnMapa.addListener(_desdeFicha);
+  }
+
+  void _desdeFicha() {
+    if (verEnMapa.value != null) _elegir(verEnMapa.value!);
   }
 
   @override
   void dispose() {
+    verEnMapa.removeListener(_desdeFicha);
     _espera?.cancel();
     _q.dispose();
     super.dispose();
