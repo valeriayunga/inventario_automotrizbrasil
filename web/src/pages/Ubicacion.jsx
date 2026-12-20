@@ -122,14 +122,15 @@ export default function Ubicacion() {
             <button className="ver-catalogo ubic-guardar" onClick={guardar}>Guardar aquí: {textoUbicacion(nueva)}</button>
           )}
 
-          {enLugar && (
-            enLugar.length === 0 ? <p className="nota-clientes">Todavía no hay repuestos guardados aquí.</p> : (
-              <ul className="ubic-lista">
-                {enLugar.filter(p => { const s = separar(p.ubicacion); return (!nivel || s.nivel === nivel) && (!lado || s.lado === lado) })
-                  .map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}
-              </ul>
+          {/* La lista sale recién cuando ya se eligió el nivel (y el lado, si el estante tiene lados). */}
+          {enLugar && !nueva && <p className="nota-clientes">Toca el nivel{elegido?.lados ? ' y si es frente o atrás' : ''} para ver qué repuestos hay.</p>}
+          {enLugar && nueva && (() => {
+            // Los guardados sin lado se muestran en los dos lados.
+            const aqui = enLugar.filter(p => { const s = separar(p.ubicacion); return (!nivel || s.nivel === nivel) && (!lado || !s.lado || s.lado === lado) })
+            return aqui.length === 0 ? <p className="nota-clientes">Todavía no hay repuestos guardados aquí.</p> : (
+              <ul className="ubic-lista">{aqui.map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}</ul>
             )
-          )}
+          })()}
         </aside>
       </div>
     </>
