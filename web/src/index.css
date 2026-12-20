@@ -599,8 +599,14 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .estante button { height: 48px; padding: 0 10px; display: flex; align-items: end; padding-bottom: 6px; border: 0; border-bottom: 9px solid var(--bandeja); border-radius: 0; background: linear-gradient(#f8fafc, #e9edf3); font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
 .estante button:hover { background: var(--brand-soft); color: var(--brand); }
 .estante button.elegido { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 700; }
+/* Lado de atrás: fondo más oscuro con la cruz de refuerzo que se ve por detrás, y el nivel en verde azulado. */
+.estante.atras button { background: linear-gradient(to top right, #0000 calc(50% - 1px), #94a3b866 50%, #0000 calc(50% + 1px)), linear-gradient(to top left, #0000 calc(50% - 1px), #94a3b866 50%, #0000 calc(50% + 1px)), #dfe4ec; color: #475569; }
+.estante.atras button.elegido, .estante.atras button:hover { background: #ccfbf1; border-color: #0d9488; color: #0f766e; }
+.estante-vista { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700; text-align: center; }
+.estante-vista.atras { background: #ccfbf1; color: #0f766e; }
 .lados { display: flex; gap: 6px; }
 .lados button { flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #f8fafc; font: inherit; font-size: 13px; cursor: pointer; }
+.lados button.elegido:not(:first-child) { background: #0d9488; border-color: #0d9488; color: #fff; font-weight: 700; }
 .lados button.elegido { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 .ubic-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
 .ubic-lista button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }

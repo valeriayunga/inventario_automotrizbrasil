@@ -97,13 +97,17 @@ export default function Ubicacion() {
 
           {elegido && <h3>{elegido.nombre}</h3>}
           {elegido?.niveles > 0 && (
-            <div className={elegido.id === 'MA' ? 'estante madera' : 'estante'} aria-label="Niveles del estante">
+            <>
+            {elegido.lados && lado && <p className={'estante-vista ' + (lado === 'A' ? 'atras' : '')}>
+              {lado === 'A' ? '🔄 Visto desde atrás (dando la vuelta)' : `👀 Visto de frente (${elegido.lados})`}</p>}
+            <div className={['estante', elegido.id === 'MA' && 'madera', elegido.lados && lado === 'A' && 'atras'].filter(Boolean).join(' ')} aria-label="Niveles del estante">
               {Array.from({ length: elegido.niveles }, (_, i) => elegido.niveles - i).map(n => (
                 <button key={n} className={n === nivel ? 'elegido' : ''} onClick={() => setNivel(n === nivel ? null : n)}>
                   {n === nivel && '📦 '}Nivel {n}{n === 1 && ' (abajo)'}
                 </button>
               ))}
             </div>
+            </>
           )}
           {elegido?.lados && (
             <div className="lados" aria-label="Lado del estante">
