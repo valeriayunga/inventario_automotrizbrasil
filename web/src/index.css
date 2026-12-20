@@ -107,8 +107,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 @media (max-width: 640px) { .tarjeta dl > div { grid-template-columns: 1fr; gap: 2px; } }
 .precios { display: flex; justify-content: space-between; align-items: end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; color: var(--text); }
 .precios b { display: block; font-size: 24px; font-weight: 800; color: var(--precio); }
-.precios span:last-child { text-align: right; }
-.precios span:last-child b { font-size: 15px; color: var(--muted); }
 
 .stock { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 .stock.ok { background: #dcfce7; color: #166534; }
