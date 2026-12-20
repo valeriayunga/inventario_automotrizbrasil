@@ -16,6 +16,7 @@ import 'pages/carrito_page.dart';
 import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
 import 'pages/resumen_page.dart';
+import 'pages/sin_resultados.dart';
 import 'pages/envio_page.dart';
 import 'pages/filtros_page.dart';
 
@@ -354,7 +355,9 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
     }
 
     if (_productos.isEmpty) {
-      return const Center(child: Text('No se encontraron repuestos.'));
+      return const SinResultados(
+          titulo: '¡No se encontró ese repuesto!',
+          ayuda: 'Revisa cómo lo escribiste o quita los filtros.');
     }
 
     Widget tarjeta(int index) {

@@ -42,18 +42,40 @@ String? textoUbicacion(String? u) {
 }
 
 // 📍 y el texto de la ubicación; nada si el repuesto todavía no tiene.
-Widget lineaUbicacion(String? u, {double tamano = 13}) {
+Widget lineaUbicacion(String? u) {
   final t = textoUbicacion(u);
   if (t == null) return const SizedBox.shrink();
   return Row(children: [
-    Icon(Icons.place, size: tamano + 3, color: Colors.deepPurple),
+    const Icon(Icons.place, size: 16, color: Colors.deepPurple),
     const SizedBox(width: 4),
     Flexible(
       child: Text(t,
-          style: TextStyle(
-              fontSize: tamano,
+          style: const TextStyle(
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Colors.deepPurple)),
     ),
   ]);
 }
+
+// En la ficha va en un recuadro ámbar para que resalte. Igual que la web (.ficha-ubicacion).
+Widget recuadroUbicacion(String u) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF3C7),
+        border: Border.all(color: const Color(0xFFF59E0B), width: 2),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(children: [
+        const Icon(Icons.place, color: Color(0xFFB45309)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(textoUbicacion(u) ?? u,
+              style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF78350F))),
+        ),
+      ]),
+    );

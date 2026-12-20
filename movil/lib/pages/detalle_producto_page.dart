@@ -247,7 +247,7 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
         if (_p.ubicacion != null) ...[
           const SizedBox(height: 6),
-          lineaUbicacion(_p.ubicacion, tamano: 15),
+          recuadroUbicacion(_p.ubicacion!),
         ],
         const SizedBox(height: 6),
         chipsPosicion(_p.nombre),
@@ -318,6 +318,22 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
         const SizedBox(height: 8),
         _stock(),
         const SizedBox(height: 16),
+        // Primero la etiqueta: es lo que más se usa. Igual que la web.
+        SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+                textStyle: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w700)),
+            icon: const Icon(Icons.print, size: 26),
+            label: const Text('Imprimir etiqueta'),
+            onPressed: _etiqueta,
+          ),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           height: 48,
@@ -331,16 +347,6 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 const SnackBar(content: Text('Agregado al carrito')),
               );
             },
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.label_outline),
-            label: const Text('Imprimir etiqueta'),
-            onPressed: _etiqueta,
           ),
         ),
         if (_par != null) ...[
