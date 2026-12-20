@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { dinero, tieneDescuento } from '../carrito'
 import { Etiquetas, Posicion, Icono } from '../etiquetas'
 import { leerDescripcion } from '../descripcion'
@@ -11,6 +12,7 @@ import { textoUbicacion } from '../ubicaciones'
 // onEtiqueta (opcional): abre la etiqueta térmica del repuesto (solo en el catálogo principal).
 export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onEtiqueta, textoAgregar = '🛒 Agregar al carrito' }) {
   const ref = useRef(null)
+  const ir = useNavigate()
   const [descuento, setDescuento] = useState(false)
   const [agregado, setAgregado] = useState(false)
   // Portada primero y después las demás (supabase/fotos.sql); se elige cuál ver en grande.
@@ -78,7 +80,12 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
             <small>Cód. {p.codigo}{p.cbarras && <> · Barras {p.cbarras}</>}</small>
             <div className="etiquetas"><Posicion nombre={p.nombre} /></div>
             <h2>{p.nombre}</h2>
-            {p.ubicacion && <p className="ubicacion">📍 {textoUbicacion(p.ubicacion)}</p>}
+            {/* Lleva a la página Ubicación con el repuesto marcado en el mapa (estante, nivel y lado). */}
+            {p.ubicacion && (
+              <button className="ficha-ubicacion" onClick={() => { ref.current.close(); ir('/ubicacion', { state: { verCodigo: p.codigo } }) }}>
+                📍 {textoUbicacion(p.ubicacion)} <span>Ver en el mapa →</span>
+              </button>
+            )}
             <div className="copiar-fila">
               <Copiar texto={p.codigo} que="código" />
               <Copiar texto={p.nombre} que="nombre" />

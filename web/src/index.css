@@ -633,3 +633,8 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .palet-tablas i { height: 16px; border-radius: 3px; background: linear-gradient(#e7c48f, #d4a86a); box-shadow: inset 0 -2px 0 #b98a4e; }
 .palet-tacos { display: flex; justify-content: space-between; height: 22px; border-bottom: 7px solid #c99a5b; }
 .palet-tacos i { width: 22%; background: linear-gradient(#d4a86a, #b98a4e); }
+
+/* Ubicación en la ficha: bien visible (ámbar) y se puede tocar para ir al mapa. */
+.ficha-ubicacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; width: 100%; margin: 4px 0; padding: 10px 14px; border: 2px solid #f59e0b; border-radius: 10px; background: #fef3c7; color: #78350f; font: inherit; font-size: 15px; font-weight: 800; text-align: left; cursor: pointer; }
+.ficha-ubicacion span { font-size: 13px; font-weight: 700; color: #b45309; }
+.ficha-ubicacion:hover { background: #fde68a; }

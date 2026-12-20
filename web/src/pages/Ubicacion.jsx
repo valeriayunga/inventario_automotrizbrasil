@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { COLUMNAS, supabase } from '../supabase'
 import Ficha from './Ficha'
 import { LADOS, LUGARES, juntar, separar, textoUbicacion } from '../ubicaciones'
@@ -17,6 +18,13 @@ export default function Ubicacion() {
   const [ficha, setFicha] = useState(null) // repuesto con la ficha abierta
   const [enLugar, setEnLugar] = useState(null) // repuestos del lugar tocado, sin repuesto elegido
   const [error, setError] = useState(null)
+  const desdeFicha = useLocation().state // { verCodigo } al tocar "Ver en el mapa" en una ficha
+
+  useEffect(() => {
+    if (!desdeFicha?.verCodigo) return
+    supabase.from('productos').select(COLS).eq('codigo', desdeFicha.verCodigo).single()
+      .then(({ data, error }) => error ? setError(error.message) : elegir(data))
+  }, [desdeFicha])
 
   useEffect(() => {
     if (!q.trim()) return setResultados([])
