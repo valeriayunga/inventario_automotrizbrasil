@@ -17,7 +17,7 @@ import 'pages/escaner_page.dart';
 import 'pages/login_page.dart';
 import 'pages/resumen_page.dart';
 import 'pages/sin_resultados.dart';
-import 'pages/envio_page.dart';
+import 'pages/clientes_page.dart';
 import 'pages/filtros_page.dart';
 
 Future<void> main() async {
@@ -75,18 +75,11 @@ class InicioPage extends StatefulWidget {
 }
 
 class _InicioPageState extends State<InicioPage> {
-  final _consulta = GlobalKey<_ConsultaInventarioPageState>();
   int _pestana = 0;
   int _visitas =
       0; // Cotizaciones, Por cobrar y Resumen se recargan cada vez que se abren
 
   void _elegir(int i) {
-    // Escanear no es una pantalla: abre la cámara y muestra el resultado en Buscar.
-    if (i == 1) {
-      setState(() => _pestana = 0);
-      _consulta.currentState?._abrirEscaner();
-      return;
-    }
     setState(() {
       _pestana = i;
       _visitas++;
@@ -97,9 +90,10 @@ class _InicioPageState extends State<InicioPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
-        index: _pestana == 0 ? 0 : _pestana - 1,
+        index: _pestana,
         children: [
-          ConsultaInventarioPage(key: _consulta),
+          const ConsultaInventarioPage(),
+          const ClientesPage(),
           const CarritoPage(),
           CotizacionesPage(key: ValueKey('c$_visitas')),
           PorCobrarPage(key: ValueKey('p$_visitas')),
@@ -114,7 +108,7 @@ class _InicioPageState extends State<InicioPage> {
           const NavigationDestination(
               icon: Icon(Icons.search), label: 'Buscar'),
           const NavigationDestination(
-              icon: Icon(Icons.qr_code_scanner), label: 'Escanear'),
+              icon: Icon(Icons.people_outline), label: 'Clientes'),
           NavigationDestination(
             icon: ValueListenableBuilder(
               valueListenable: carrito,
@@ -244,12 +238,6 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
         title: const Text('Consulta de Repuestos'),
         centerTitle: false,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.local_shipping_outlined),
-            tooltip: 'Etiqueta de envío',
-            onPressed: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => const EnvioPage())),
-          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Cerrar sesión',

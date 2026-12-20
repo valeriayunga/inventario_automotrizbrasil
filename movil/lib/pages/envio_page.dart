@@ -4,8 +4,11 @@ import '../services/inventario_service.dart';
 
 // Etiqueta de envío: se elige el cliente (nombre, cédula o el teléfono copiado del WhatsApp)
 // y se manda a la compu de la impresora; la web abierta allá la muestra para imprimir.
+// Desde Clientes llega con el cliente ya elegido.
 class EnvioPage extends StatefulWidget {
-  const EnvioPage({super.key});
+  final Map<String, dynamic>? cliente;
+
+  const EnvioPage({super.key, this.cliente});
 
   @override
   State<EnvioPage> createState() => _EnvioPageState();
@@ -17,6 +20,12 @@ class _EnvioPageState extends State<EnvioPage> {
   final _destino = TextEditingController();
   Map<String, dynamic>? _cliente;
   bool _enviando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.cliente != null) _elegir(widget.cliente!);
+  }
 
   @override
   void dispose() {
