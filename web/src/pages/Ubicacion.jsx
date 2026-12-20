@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { COLUMNAS, supabase } from '../supabase'
 import Ficha from './Ficha'
+import SinResultados from '../SinResultados'
 import { LADOS, LUGARES, juntar, separar, textoUbicacion } from '../ubicaciones'
 
 const COLS = 'codigo,nombre,stock,ubicacion,imagen_url'
@@ -11,6 +12,7 @@ const COLS = 'codigo,nombre,stock,ubicacion,imagen_url'
 export default function Ubicacion() {
   const [q, setQ] = useState('')
   const [resultados, setResultados] = useState([])
+  const [buscado, setBuscado] = useState('') // texto con el que se trajeron los resultados
   const [producto, setProducto] = useState(null)
   const [lugar, setLugar] = useState(null) // id del lugar elegido en el mapa
   const [nivel, setNivel] = useState(null)
@@ -29,7 +31,7 @@ export default function Ubicacion() {
   useEffect(() => {
     if (!q.trim()) return setResultados([])
     const t = setTimeout(() => supabase.rpc('buscar_productos', { q: q.trim() }).select(COLS).limit(12)
-      .then(({ data, error }) => error ? setError(error.message) : setResultados(data)), 300)
+      .then(({ data, error }) => { if (error) return setError(error.message); setResultados(data); setBuscado(q.trim()) }), 300)
     return () => clearTimeout(t)
   }, [q])
 
@@ -74,6 +76,7 @@ export default function Ubicacion() {
         <section>
           <input className="buscador" type="search" value={q} onChange={e => setQ(e.target.value)}
             placeholder="¿Qué repuesto buscas? Nombre o código…" aria-label="Buscar repuesto" />
+          {q.trim() && buscado === q.trim() && resultados.length === 0 && <SinResultados titulo="¡No se encontró ese repuesto!" ayuda="Revisa cómo lo escribiste." />}
           {resultados.length > 0 && (
             <ul className="ubic-lista">
               {resultados.map(p => <Fila key={p.codigo} p={p} onClick={() => abrirFicha(p)} />)}

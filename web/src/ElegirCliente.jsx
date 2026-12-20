@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buscarClientes, clientes } from './carrito'
 import { supabase } from './supabase'
 import Cargando from './Cargando'
+import SinResultados from './SinResultados'
 
 // Botón que abre una ventana para buscar el cliente (por nombre, apodo o cédula) y verlo en tarjetas.
 // Al cliente elegido se le puede poner o cambiar el apodo (supabase/contactos.sql).
@@ -43,7 +44,7 @@ export default function ElegirCliente({ valor, alElegir }) {
             {error && <p className="nota error">No se pudo cargar los clientes: {error}</p>}
             {!error && !lista && <Cargando texto="Cargando clientes…" />}
             {lista && !t && <p className="nota">Escribe el nombre, el apodo o la cédula.</p>}
-            {lista && t && vistos.length === 0 && <p className="nota">No hay clientes con “{q}”.</p>}
+            {lista && t && vistos.length === 0 && <SinResultados titulo="¡No se encontró ese cliente!" ayuda={`No hay clientes con “${q}”.`} />}
             {vistos.map(c => (
               <button type="button" key={c.ruc ?? c.nombre} className="cliente-opcion" onClick={() => elegir(c)}><Tarjeta c={c} /></button>
             ))}

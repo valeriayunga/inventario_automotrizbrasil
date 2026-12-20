@@ -9,6 +9,7 @@ import EtiquetaProducto from '../EtiquetaProducto'
 import { nombreCorto } from '../nombreCorto'
 import { textoUbicacion } from '../ubicaciones'
 import { useLocation } from 'react-router-dom'
+import SinResultados from '../SinResultados'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -112,7 +113,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
           </article>
         ))}
       </div>
-      {!cargando && productos.length === 0 && !error && <p className="aviso">No se encontraron repuestos.</p>}
+      {!cargando && productos.length === 0 && !error && <SinResultados titulo="¡No se encontró ese repuesto!" ayuda="Revisa cómo lo escribiste o quita los filtros de arriba." />}
       {cargando && <Cargando />}
       {hayMas && !cargando && <button className="mas" onClick={() => buscar(productos.length)}>Cargar más</button>}
     </section>

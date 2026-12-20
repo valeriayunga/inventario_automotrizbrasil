@@ -640,3 +640,9 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .ficha-ubicacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; width: 100%; margin: 4px 0; padding: 10px 14px; border: 2px solid #f59e0b; border-radius: 10px; background: #fef3c7; color: #78350f; font: inherit; font-size: 15px; font-weight: 800; text-align: left; cursor: pointer; }
 .ficha-ubicacion span { font-size: 13px; font-weight: 700; color: #b45309; }
 .ficha-ubicacion:hover { background: #fde68a; }
+
+/* Búsqueda sin resultados (SinResultados.jsx): camión averiado y letras rojas grandes. */
+.sin-resultados { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 24px auto; padding: 24px 20px; max-width: 520px; text-align: center; background: #fef2f2; border: 3px solid #fca5a5; border-radius: 16px; }
+.sin-resultados svg { width: min(240px, 70%); }
+.sin-resultados strong { font-size: 28px; line-height: 1.2; color: #b91c1c; }
+.sin-resultados span { font-size: 17px; color: #7f1d1d; }
