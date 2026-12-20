@@ -22,7 +22,7 @@ const _lugares = {
   'VI': 'Vitrina 1 (izquierda)',
   'VD': 'Vitrina 2 (derecha)',
   'CO': 'Pared de colgantes',
-  'PU': 'Pulmones (en el piso, bajo los colgantes)',
+  'PU': 'Pulmones (en el palet, bajo los colgantes)',
   'ES': 'Escalera (turquetas, boyas)',
   'HO': 'Hojas (en los palets)',
 };

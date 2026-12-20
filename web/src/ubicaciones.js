@@ -15,7 +15,7 @@ export const LUGARES = [
   { id: 'ES', corto: 'Escalera', nombre: 'Escalera (turquetas, boyas)', niveles: 0, x: 10, y: 83, w: 13, h: 21 },
   { id: 'VI', corto: 'Vitrina 1', nombre: 'Vitrina 1 (izquierda)', niveles: 0, x: 2, y: 63, w: 11, h: 14 },
   { id: 'CO', corto: 'Colgantes', nombre: 'Pared de colgantes', niveles: 0, x: 2, y: 45, w: 5.5, h: 13 },
-  { id: 'PU', corto: 'Pulmones', nombre: 'Pulmones (en el piso, bajo los colgantes)', niveles: 0, x: 8, y: 45, w: 5.5, h: 13 },
+  { id: 'PU', corto: 'Pulmones', nombre: 'Pulmones (en el palet, bajo los colgantes)', niveles: 0, palet: true, x: 8, y: 45, w: 5.5, h: 13 },
   { id: 'MA', corto: '9 Madera', nombre: 'Estante 9 (de madera)', niveles: 4, x: 5, y: 19, w: 8, h: 19 },
   { id: 'PI', corto: 'Piso 4', nombre: 'Piso 4 (fondo izquierda)', niveles: 0, x: 2, y: 2, w: 10, h: 14 },
   { id: 'F1', corto: '12', nombre: 'Estante 12 (pequeño del fondo)', niveles: 6, x: 68, y: 12.5, w: 20, h: 6 },

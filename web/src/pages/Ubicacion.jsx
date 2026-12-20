@@ -118,6 +118,8 @@ export default function Ubicacion() {
           {elegido && <h3>{elegido.nombre}</h3>}
           {elegido?.palet && (
             <div className="palet" aria-label="Palet de madera">
+              {elegido.id === 'PU' && <div className="palet-carga">{[1, 2, 3].map(i => <Pulmon key={i} />)}</div>}
+              {elegido.id === 'HO' && <div className="palet-carga hojas">{[1, 2, 3].map(i => <Hoja key={i} />)}</div>}
               <div className="palet-tablas">{[1, 2, 3, 4, 5].map(i => <i key={i} />)}</div>
               <div className="palet-tacos">{[1, 2, 3].map(i => <i key={i} />)}</div>
             </div>
@@ -162,6 +164,32 @@ export default function Ubicacion() {
       {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha} onEditado={setFicha}
         textoAgregar="📍 Cambiar ubicación" onAgregar={() => { elegir(ficha); setFicha(null) }} />}
     </>
+  )
+}
+
+// Dibujo de un pulmón de freno (dos tapas unidas por una abrazadera, con su varilla), para el palet de Pulmones.
+function Pulmon() {
+  return (
+    <svg viewBox="0 0 60 56" aria-hidden="true">
+      <rect x="27" y="0" width="6" height="12" rx="2" fill="#64748b" />
+      <path d="M8 14 Q30 4 52 14 V26 H8 Z" fill="#1f2937" />
+      <rect x="5" y="25" width="50" height="6" rx="3" fill="#9ca3af" />
+      <path d="M8 30 H52 V40 Q30 54 8 40 Z" fill="#374151" />
+      <circle cx="18" cy="38" r="2" fill="#9ca3af" /><circle cx="42" cy="38" r="2" fill="#9ca3af" />
+    </svg>
+  )
+}
+
+// Dibujo de una hoja de resorte (larga, un poco curva, con un ojo en cada punta), para el palet de Hojas.
+function Hoja() {
+  return (
+    <svg viewBox="0 0 200 22" aria-hidden="true">
+      <path d="M10 8 Q100 -2 190 8" fill="none" stroke="#475569" strokeWidth="5" />
+      <path d="M30 13 Q100 5 170 13" fill="none" stroke="#64748b" strokeWidth="4" />
+      <circle cx="9" cy="9" r="6" fill="none" stroke="#334155" strokeWidth="3" />
+      <circle cx="191" cy="9" r="6" fill="none" stroke="#334155" strokeWidth="3" />
+      <rect x="94" y="4" width="12" height="14" rx="2" fill="#94a3b8" />
+    </svg>
   )
 }
 
