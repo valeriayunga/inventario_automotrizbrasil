@@ -605,3 +605,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .ficha-minimo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--muted); }
 .ficha-minimo .bajo-minimo { color: #b45309; font-weight: 700; }
 .ficha-minimo input { width: 70px; padding: 4px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+.dash-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dash-periodo h3 { flex: 1; }
+.dash-periodo button { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--d-linea); border-radius: 999px; background: var(--d-caja); color: var(--d-texto); cursor: pointer; }
+.dash-periodo button.activo { border-color: var(--brand); background: var(--brand); color: #fff; font-weight: 600; }

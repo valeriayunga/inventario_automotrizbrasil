@@ -111,28 +111,42 @@ function ValorOculto({ valor }) {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-// Barras verticales: cuánto se vendió cada mes (últimos 12), con el detalle al pasar el mouse.
+// Cada periodo: cuántas barras y dónde empieza la barra i (fecha de inicio).
+const PERIODOS = {
+  mes: { nombre: 'Por mes', n: 12, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth() - 11 + i, 1), etq: d => `${MESES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` },
+  semana: { nombre: 'Por semana', n: 12, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth(), h.getDate() - (h.getDay() + 6) % 7 - 7 * (11 - i)), etq: d => `${d.getDate()} ${MESES[d.getMonth()]}`, largo: 'Semana del ' },
+  dia: { nombre: 'Por día', n: 14, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth(), h.getDate() - 13 + i), etq: d => `${d.getDate()} ${MESES[d.getMonth()]}` },
+}
+
+// Barras verticales: cuánto se vendió por mes, semana o día, con el detalle al pasar el mouse.
 function VentasPorMes({ ventas }) {
   const [sobre, setSobre] = useState(null)
+  const [periodo, setPeriodo] = useState('mes')
+  const P = PERIODOS[periodo]
   const hoy = new Date()
-  const meses = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(hoy.getFullYear(), hoy.getMonth() - 11 + i, 1)
-    return { clave: `${d.getFullYear()}-${d.getMonth()}`, nombre: `${MESES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`, total: 0, unidades: 0 }
+  const meses = Array.from({ length: P.n }, (_, i) => {
+    const d = P.inicio(hoy, i)
+    return { clave: +d, desde: d, hasta: i < P.n - 1 ? P.inicio(hoy, i + 1) : Infinity, nombre: P.etq(d), total: 0, unidades: 0 }
   })
   for (const v of ventas) {
     const d = new Date(v.fecha)
-    const m = meses.find(x => x.clave === `${d.getFullYear()}-${d.getMonth()}`)
+    const m = meses.find(x => d >= x.desde && d < x.hasta)
     if (m) { m.total += v.cantidad * v.precio; m.unidades += v.cantidad }
   }
   const max = Math.max(...meses.map(m => m.total), 1)
-  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / 12
+  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / P.n
 
   return (
     <section className="dash-caja">
-      <h3>Ventas por mes</h3>
+      <div className="dash-periodo">
+        <h3>Ventas {P.nombre.toLowerCase()}</h3>
+        {Object.entries(PERIODOS).map(([k, x]) => (
+          <button key={k} className={k === periodo ? 'activo' : ''} onClick={() => { setPeriodo(k); setSobre(null) }}>{x.nombre}</button>
+        ))}
+      </div>
       {ventas.length === 0 ? <p className="dash-nota">Todavía no hay ventas. Se cuentan solas cada vez que se carga el Excel y baja el stock.</p> : (
         <div className="dash-grafico">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ventas de los últimos 12 meses">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Ventas ${P.nombre.toLowerCase()}`}>
             <line className="dash-base" x1="0" x2={W} y1={H - abajo} y2={H - abajo} />
             {meses.map((m, i) => {
               const h = (m.total / max) * (H - abajo - arriba)
@@ -149,8 +163,8 @@ function VentasPorMes({ ventas }) {
             })}
           </svg>
           {sobre !== null && meses[sobre].total > 0 && (
-            <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / 12) * 100}%` }}>
-              <b>{meses[sobre].nombre}</b>
+            <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / P.n) * 100}%` }}>
+              <b>{(P.largo ?? '') + meses[sobre].nombre}</b>
               <span>{dinero(meses[sobre].total)}</span>
               <span>{meses[sobre].unidades} unidades</span>
             </div>
