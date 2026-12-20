@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { COLUMNAS, supabase } from '../supabase'
+import Ficha from './Ficha'
 import { LADOS, LUGARES, juntar, separar, textoUbicacion } from '../ubicaciones'
 
 const COLS = 'codigo,nombre,stock,ubicacion,imagen_url'
@@ -13,6 +14,7 @@ export default function Ubicacion() {
   const [lugar, setLugar] = useState(null) // id del lugar elegido en el mapa
   const [nivel, setNivel] = useState(null)
   const [lado, setLado] = useState(null) // F o A, solo en estantes con lados
+  const [ficha, setFicha] = useState(null) // repuesto con la ficha abierta
   const [enLugar, setEnLugar] = useState(null) // repuestos del lugar tocado, sin repuesto elegido
   const [error, setError] = useState(null)
 
@@ -38,6 +40,13 @@ export default function Ubicacion() {
     setQ('')
   }
 
+  // Tocar un repuesto abre su ficha (con todos los datos); desde ahí se puede cambiar su ubicación.
+  async function abrirFicha(p) {
+    const { data, error } = await supabase.from('productos').select(COLUMNAS).eq('codigo', p.codigo).single()
+    if (error) return setError(error.message)
+    setFicha(data)
+  }
+
   async function guardar() {
     const ubicacion = juntar(lugar, nivel, lado)
     const { error } = await supabase.from('productos').update({ ubicacion }).eq('codigo', producto.codigo)
@@ -59,7 +68,7 @@ export default function Ubicacion() {
             placeholder="¿Qué repuesto buscas? Nombre o código…" aria-label="Buscar repuesto" />
           {resultados.length > 0 && (
             <ul className="ubic-lista">
-              {resultados.map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}
+              {resultados.map(p => <Fila key={p.codigo} p={p} onClick={() => abrirFicha(p)} />)}
             </ul>
           )}
           <svg className="mapa" viewBox="0 0 100 106" role="group" aria-label="Mapa del local">
@@ -128,11 +137,13 @@ export default function Ubicacion() {
             // Los guardados sin lado se muestran en los dos lados.
             const aqui = enLugar.filter(p => { const s = separar(p.ubicacion); return (!nivel || s.nivel === nivel) && (!lado || !s.lado || s.lado === lado) })
             return aqui.length === 0 ? <p className="nota-clientes">Todavía no hay repuestos guardados aquí.</p> : (
-              <ul className="ubic-lista">{aqui.map(p => <Fila key={p.codigo} p={p} onClick={() => elegir(p)} />)}</ul>
+              <ul className="ubic-lista">{aqui.map(p => <Fila key={p.codigo} p={p} onClick={() => abrirFicha(p)} />)}</ul>
             )
           })()}
         </aside>
       </div>
+      {ficha && <Ficha key={ficha.codigo} p={ficha} onCerrar={() => setFicha(null)} onVerPar={setFicha} onEditado={setFicha}
+        textoAgregar="📍 Cambiar ubicación" onAgregar={() => { elegir(ficha); setFicha(null) }} />}
     </>
   )
 }
