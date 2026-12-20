@@ -14,11 +14,11 @@ import ColaImpresion from './ColaImpresion'
 // Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
 const paginas = [
   { ruta: '/', nombre: 'Catálogo', icono: '📦', Pagina: Catalogo },
+  { ruta: '/clientes', nombre: 'Clientes', icono: '👥', Pagina: Clientes },
   { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊', Pagina: Dashboard },
+  { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍', Pagina: Ubicacion },
   { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵', Pagina: PorCobrar },
   { ruta: '/cotizaciones', nombre: 'Cotizaciones', icono: '🧾', Pagina: Cotizaciones },
-  { ruta: '/clientes', nombre: 'Clientes', icono: '👥', Pagina: Clientes },
-  { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍', Pagina: Ubicacion },
 ]
 
 // Las páginas ya abiertas no se borran al cambiar de pestaña: solo se esconden, así al volver

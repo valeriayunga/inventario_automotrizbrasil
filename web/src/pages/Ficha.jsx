@@ -8,6 +8,9 @@ import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
 import { COLUMNAS, supabase } from '../supabase'
 import { textoUbicacion } from '../ubicaciones'
 
+// Ícono de impresora (Material Icons "print").
+const IMPRESORA = 'M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z'
+
 // Ficha del producto encima del catálogo (igual que la del celular). Se cierra con ✕, Esc o clic afuera.
 // onEtiqueta (opcional): abre la etiqueta térmica del repuesto (solo en el catálogo principal).
 export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onEtiqueta, textoAgregar = '🛒 Agregar al carrito' }) {
@@ -105,10 +108,10 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
             )}
             <p className={`ficha-stock ${claseStock}`}>{textoStock}</p>
             <Minimo p={p} onEditado={onEditado} />
+            {onEtiqueta && <button className="ficha-etiqueta" onClick={onEtiqueta}><Icono d={IMPRESORA} />Imprimir etiqueta</button>}
             <button className="ficha-agregar" onClick={agregar}>
               {agregado ? '✓ Agregado' : textoAgregar}
             </button>
-            {onEtiqueta && <button className="ver-catalogo ficha-etiqueta" onClick={onEtiqueta}>🏷️ Imprimir etiqueta</button>}
             {par && (
               <button className="ver-par" onClick={() => onVerPar(par)}>
                 <b><Icono d={posPar.icono} /> Ver el {posPar.texto.toLowerCase()} →</b>
