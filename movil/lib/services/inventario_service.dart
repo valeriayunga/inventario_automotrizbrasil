@@ -89,39 +89,54 @@ class InventarioService {
         'copias': copias,
       });
 
-  // Para el Resumen: stock y etiquetas de todos los productos (de a 1000 filas).
-  Future<List<Map<String, dynamic>>> productosResumen() async {
-    final todos = <Map<String, dynamic>>[];
+  // Supabase entrega de a 1000 filas: se piden por partes hasta que no haya más.
+  Future<List<Map<String, dynamic>>> _todas(
+      String tabla, String columnas, String orden) async {
+    final todas = <Map<String, dynamic>>[];
     for (var desde = 0;; desde += 1000) {
       final lote = await _db
-          .from('productos')
-          .select('stock,etiquetas')
+          .from(tabla)
+          .select(columnas)
+          .order(orden)
           .range(desde, desde + 999);
-      todos.addAll(lote);
-      if (lote.length < 1000) return todos;
+      todas.addAll(lote);
+      if (lote.length < 1000) return todas;
     }
   }
 
-  // Ventas deducidas del stock (supabase/ventas.sql) desde una fecha.
-  Future<List<Map<String, dynamic>>> ventasDesde(DateTime desde) => _db
-      .from('ventas')
-      .select('fecha,cantidad,precio')
-      .gte('fecha', desde.toIso8601String())
-      .limit(5000);
+  // Para el Resumen (igual que el Dashboard de la web).
+  Future<List<Map<String, dynamic>>> productosResumen() => _todas(
+      'productos',
+      'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo',
+      'codigo');
+
+  // Ventas deducidas del stock (supabase/ventas.sql).
+  Future<List<Map<String, dynamic>>> ventas() =>
+      _todas('ventas', 'fecha,codigo,cantidad,precio', 'id');
+
+  static const _columnasProducto =
+      'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion';
+
+  // Repuestos guardados en un lugar del local ("M3" trae M3, M3-4, M3-4-A...).
+  Future<List<Producto>> productosEn(String lugar) async {
+    final filas = await _db
+        .from('productos')
+        .select(_columnasProducto)
+        .or('ubicacion.eq.$lugar,ubicacion.like.$lugar-*')
+        .order('ubicacion')
+        .order('nombre')
+        .limit(500);
+    return filas.map(Producto.fromMap).toList();
+  }
+
+  // Solo se puede cambiar la ubicación (supabase/minimo.sql da el permiso), nunca el precio.
+  Future<void> guardarUbicacion(String codigo, String ubicacion) => _db
+      .from('productos')
+      .update({'ubicacion': ubicacion}).eq('codigo', codigo);
 
   // Clientes del sistema (supabase/contactos.sql). Supabase entrega de a 1000 filas, por eso va por partes.
-  Future<List<Map<String, dynamic>>> clientes() async {
-    final todos = <Map<String, dynamic>>[];
-    for (var desde = 0;; desde += 1000) {
-      final lote = await _db
-          .from('clientes')
-          .select('nombre,apodo,ruc,ciudad,telefono,direccion')
-          .order('nombre')
-          .range(desde, desde + 999);
-      todos.addAll(lote);
-      if (lote.length < 1000) return todos;
-    }
-  }
+  Future<List<Map<String, dynamic>>> clientes() => _todas(
+      'clientes', 'nombre,apodo,ruc,ciudad,telefono,direccion', 'nombre');
 
   String get _urlBase => dotenv.env['SUPABASE_URL']!;
   String get _anonKey => dotenv.env['SUPABASE_ANON_KEY']!;
@@ -169,8 +184,7 @@ class InventarioService {
     final textoBusqueda = query.trim();
 
     final params = <String, String>{
-      'select':
-          'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion',
+      'select': _columnasProducto,
       'limit': '200',
       if (etiquetas.isNotEmpty)
         'etiquetas': 'cs.{${etiquetas.map((e) => '"$e"').join(',')}}',

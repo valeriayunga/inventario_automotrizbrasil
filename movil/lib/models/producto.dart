@@ -61,6 +61,7 @@ class Producto {
     String? descripcion,
     String? imagenUrl,
     List<String>? fotos,
+    String? ubicacion,
     bool limpiarDescripcion = false,
     bool limpiarImagen = false,
   }) {
@@ -76,7 +77,7 @@ class Producto {
       etiquetas: etiquetas,
       fotos: fotos ?? this.fotos,
       cbarras: cbarras,
-      ubicacion: ubicacion,
+      ubicacion: ubicacion ?? this.ubicacion,
     );
   }
 }

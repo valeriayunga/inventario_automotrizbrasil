@@ -1,38 +1,79 @@
 import 'package:material_ui/material_ui.dart';
 
-// Nombres de los lugares del local. Igual que web/src/ubicaciones.js (allá está el mapa y se guardan).
-const _lugares = {
-  'M1': 'Estante 1 (del medio)',
-  'M2': 'Estante 2 (del medio)',
-  'M3': 'Estante 3 (del medio)',
-  'M4': 'Estante 4 (del medio)',
-  'M5': 'Estante 5 (del medio)',
-  'M6': 'Estante 6 (del medio)',
-  'I2': 'Estante 7 (izquierdo de adelante)',
-  'I1': 'Estante 8 (izquierdo de atrás)',
-  'MA': 'Estante 9 (de madera)',
-  'B1': 'Estante 10 (cuarto del fondo)',
-  'B2': 'Estante 11 (cuarto del fondo)',
-  'F1': 'Estante 12 (pequeño del fondo)',
-  'D1': 'Estante 13 (derecho, junto a la entrada)',
-  'PL': 'Piso 1 (a la izquierda del medio)',
-  'PR': 'Piso 2 (a la derecha del medio)',
-  'PA': 'Piso 3 (detrás del estante 6)',
-  'PI': 'Piso 4 (fondo izquierda)',
-  'VI': 'Vitrina 1 (izquierda)',
-  'VD': 'Vitrina 2 (derecha)',
-  'CO': 'Pared de colgantes',
-  'PU': 'Pulmones (en el palet, bajo los colgantes)',
-  'ES': 'Escalera (turquetas, boyas)',
-  'HO': 'Hojas (en los palets)',
-};
+// Lugares del local, igual que web/src/ubicaciones.js (mismos ids, nombres y posición en el mapa).
+// x, y, w, h: posición en el mapa (100 de ancho x 106 de alto, la entrada abajo). niveles: 0 = sin niveles.
+// lados: estantes con repuestos por el frente y por atrás; el texto dice cuál es el frente.
+// No cambies el id de un lugar ya usado: así está guardado en los repuestos.
+class Lugar {
+  final String id, corto, nombre;
+  final int niveles;
+  final String? lados;
+  final bool palet;
+  final double x, y, w, h;
+  const Lugar(this.id, this.corto, this.nombre, this.niveles, this.x, this.y,
+      this.w, this.h,
+      {this.lados, this.palet = false});
+}
+
+final lugares = [
+  for (var n = 1; n <= 6; n++)
+    Lugar(
+        'M$n', '$n', 'Estante $n (del medio)', 6, 39, 82 - (n - 1) * 8.8, 26, 5,
+        lados: 'mirando a la entrada'),
+  Lugar('PA', 'Piso 3', 'Piso 3 (detrás del estante 6)', 0, 44, 30, 16, 5),
+  Lugar('PL', 'Piso 1', 'Piso 1 (a la izquierda del medio)', 0, 29, 52, 8, 6.5),
+  Lugar('PR', 'Piso 2', 'Piso 2 (a la derecha del medio)', 0, 67.5, 50, 12, 8),
+  Lugar('I1', '8', 'Estante 8 (izquierdo de atrás)', 6, 17, 33, 7, 20,
+      lados: 'mirando a los estantes del medio'),
+  Lugar('I2', '7', 'Estante 7 (izquierdo de adelante)', 6, 17, 60, 7, 17,
+      lados: 'mirando a los estantes del medio'),
+  Lugar('ES', 'Escalera', 'Escalera (turquetas, boyas)', 0, 10, 83, 13, 21),
+  Lugar('VI', 'Vitrina 1', 'Vitrina 1 (izquierda)', 0, 2, 63, 11, 14),
+  Lugar('CO', 'Colgantes', 'Pared de colgantes', 0, 2, 45, 5.5, 13),
+  Lugar('PU', 'Pulmones', 'Pulmones (en el palet, bajo los colgantes)', 0, 8,
+      45, 5.5, 13,
+      palet: true),
+  Lugar('MA', '9 Madera', 'Estante 9 (de madera)', 4, 5, 19, 8, 19),
+  Lugar('PI', 'Piso 4', 'Piso 4 (fondo izquierda)', 0, 2, 2, 10, 14),
+  Lugar('F1', '12', 'Estante 12 (pequeño del fondo)', 6, 68, 12.5, 20, 6),
+  Lugar('HO', 'Hojas', 'Hojas (en los palets)', 0, 84, 20, 13, 23, palet: true),
+  Lugar('VD', 'Vitrina 2', 'Vitrina 2 (derecha)', 0, 76, 66, 22, 10),
+  Lugar('D1', '13', 'Estante 13 (derecho, junto a la entrada)', 6, 75, 79.5, 23,
+      4.5),
+  Lugar('B1', '10', 'Estante 10 (cuarto del fondo)', 6, 62, 3.5, 34, 2.5),
+  Lugar('B2', '11', 'Estante 11 (cuarto del fondo)', 6, 62, 7.5, 34, 2.5),
+];
+
+Lugar? lugarDe(String id) {
+  for (final l in lugares) {
+    if (l.id == id) return l;
+  }
+  return null;
+}
+
+// "M3-4-A" -> (Estante 3, 4, 'A'). Nivel 1 = el de abajo.
+(Lugar?, int?, String?) separar(String? u) {
+  final p = (u ?? '').split('-');
+  return (
+    lugarDe(p[0]),
+    p.length > 1 ? int.tryParse(p[1]) : null,
+    p.length > 2 ? p[2] : null
+  );
+}
+
+String juntar(String id, int? nivel, String? lado) => [
+      id,
+      if (nivel != null) '$nivel',
+      if (nivel != null && lado != null) lado
+    ].join('-');
+
 const _lados = {'F': 'Frente', 'A': 'Atrás'};
 
 // "M3-4-A" -> "Estante 3 (del medio) · Nivel 4 · Atrás". Sin ubicación da null.
 String? textoUbicacion(String? u) {
   if (u == null || u.isEmpty) return null;
   final p = u.split('-');
-  final lugar = _lugares[p[0]];
+  final lugar = lugarDe(p[0])?.nombre;
   if (lugar == null) return u;
   return [
     lugar,

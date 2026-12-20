@@ -18,6 +18,7 @@ import 'pages/login_page.dart';
 import 'pages/resumen_page.dart';
 import 'pages/sin_resultados.dart';
 import 'pages/clientes_page.dart';
+import 'pages/ubicacion_page.dart';
 import 'pages/filtros_page.dart';
 
 Future<void> main() async {
@@ -32,6 +33,53 @@ Future<void> main() async {
   runApp(const InventarioApp());
 }
 
+// Tema de toda la app (aparte para poder verlo en pruebas sin Supabase).
+final tema = ThemeData(
+  colorSchemeSeed: Colors.blueGrey,
+  useMaterial3: true,
+  // Fondo claro y tarjetas blancas con borde fino, sin sombra (igual que la web): resaltan los colores de las etiquetas.
+  scaffoldBackgroundColor: const Color(0xFFF4F6FB),
+  appBarTheme: const AppBarTheme(
+      backgroundColor: Color(0xFFF4F6FB), scrolledUnderElevation: 0),
+  cardTheme: CardThemeData(
+    color: Colors.white,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: Color(0xFFE2E8F0)),
+    ),
+  ),
+  // Botones redondeados, iguales en toda la app.
+  filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+  // Barra de abajo: la pestaña abierta en morado (como el menú de la web), ícono relleno y texto en negrita.
+  navigationBarTheme: NavigationBarThemeData(
+    backgroundColor: Colors.white,
+    surfaceTintColor: Colors.transparent,
+    elevation: 3,
+    shadowColor: Colors.black26,
+    height: 72,
+    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    indicatorColor: _morado,
+    iconTheme: WidgetStateProperty.resolveWith((e) => IconThemeData(
+        size: 26,
+        color: e.contains(WidgetState.selected)
+            ? Colors.white
+            : const Color(0xFF64748B))),
+    labelTextStyle: WidgetStateProperty.resolveWith((e) =>
+        e.contains(WidgetState.selected)
+            ? const TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w800, color: _morado)
+            : const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+  ),
+);
+
 class InventarioApp extends StatelessWidget {
   const InventarioApp({super.key});
 
@@ -40,22 +88,7 @@ class InventarioApp extends StatelessWidget {
     return MaterialApp(
       title: 'Inventario Almacén',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.blueGrey,
-        useMaterial3: true,
-        // Fondo claro y tarjetas blancas con borde fino, sin sombra (igual que la web): resaltan los colores de las etiquetas.
-        scaffoldBackgroundColor: const Color(0xFFF4F6FB),
-        appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFFF4F6FB), scrolledUnderElevation: 0),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-        ),
-      ),
+      theme: tema,
       home: StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
         builder: (context, _) =>
@@ -67,6 +100,18 @@ class InventarioApp extends StatelessWidget {
   }
 }
 
+const _morado = Color(0xFF4F46E5); // el --brand de la web
+
+// Ícono del carrito con la cantidad de unidades encima.
+Widget _conCarrito(IconData icono) => ValueListenableBuilder(
+      valueListenable: carrito,
+      builder: (_, items, __) => Badge(
+        isLabelVisible: items.isNotEmpty,
+        label: Text('${unidades(items)}'),
+        child: Icon(icono),
+      ),
+    );
+
 class InicioPage extends StatefulWidget {
   const InicioPage({super.key});
 
@@ -75,15 +120,48 @@ class InicioPage extends StatefulWidget {
 }
 
 class _InicioPageState extends State<InicioPage> {
+  // 0 Buscar, 1 Clientes, 2 Ubicación, 3 Resumen; 4 a 6 se abren desde "Más".
   int _pestana = 0;
   int _visitas =
-      0; // Cotizaciones, Por cobrar y Resumen se recargan cada vez que se abren
+      0; // Cotizaciones y Por cobrar se recargan cada vez que se abren
 
   void _elegir(int i) {
     setState(() {
       _pestana = i;
       _visitas++;
     });
+  }
+
+  // "Más": las páginas que se usan poco, en una hoja que sube desde abajo.
+  Future<void> _mas() async {
+    final i = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (n, icono, texto) in [
+            (4, _conCarrito(Icons.shopping_cart_outlined), 'Carrito'),
+            (5, const Icon(Icons.receipt_long_outlined), 'Cotizaciones'),
+            (
+              6,
+              const Icon(Icons.account_balance_wallet_outlined),
+              'Por cobrar'
+            ),
+          ])
+            ListTile(
+              minTileHeight: 64,
+              leading: icono,
+              title: Text(texto,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600)),
+              selected: _pestana == n,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(c, n),
+            ),
+        ]),
+      ),
+    );
+    if (i != null) _elegir(i);
   }
 
   @override
@@ -94,39 +172,39 @@ class _InicioPageState extends State<InicioPage> {
         children: [
           const ConsultaInventarioPage(),
           const ClientesPage(),
+          const UbicacionPage(),
+          const ResumenPage(),
           const CarritoPage(),
           CotizacionesPage(key: ValueKey('c$_visitas')),
           PorCobrarPage(key: ValueKey('p$_visitas')),
-          ResumenPage(key: ValueKey('r$_visitas')),
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana,
-        onDestinationSelected: _elegir,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        selectedIndex: _pestana > 4 ? 4 : _pestana,
+        onDestinationSelected: (i) => i == 4 ? _mas() : _elegir(i),
         destinations: [
           const NavigationDestination(
-              icon: Icon(Icons.search), label: 'Buscar'),
+              icon: Icon(Icons.search_rounded),
+              selectedIcon: Icon(Icons.manage_search_rounded),
+              label: 'Buscar'),
           const NavigationDestination(
-              icon: Icon(Icons.people_outline), label: 'Clientes'),
+              icon: Icon(Icons.people_outline_rounded),
+              selectedIcon: Icon(Icons.people_rounded),
+              label: 'Clientes'),
+          const NavigationDestination(
+              icon: Icon(Icons.location_on_outlined),
+              selectedIcon: Icon(Icons.location_on_rounded),
+              label: 'Ubicación'),
+          const NavigationDestination(
+              icon: Icon(Icons.insert_chart_outlined_rounded),
+              selectedIcon: Icon(Icons.insert_chart_rounded),
+              label: 'Resumen'),
+          // El número del carrito se ve también aquí, para no olvidarlo.
           NavigationDestination(
-            icon: ValueListenableBuilder(
-              valueListenable: carrito,
-              builder: (_, items, __) => Badge(
-                isLabelVisible: items.isNotEmpty,
-                label: Text('${unidades(items)}'),
-                child: const Icon(Icons.shopping_cart_outlined),
-              ),
-            ),
-            label: 'Carrito',
+            icon: _conCarrito(Icons.more_horiz_rounded),
+            selectedIcon: _conCarrito(Icons.more_horiz_rounded),
+            label: 'Más',
           ),
-          const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined), label: 'Cotizaciones'),
-          const NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              label: 'Por cobrar'),
-          const NavigationDestination(
-              icon: Icon(Icons.bar_chart), label: 'Resumen'),
         ],
       ),
     );
