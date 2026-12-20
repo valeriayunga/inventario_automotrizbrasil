@@ -42,6 +42,18 @@ class InventarioApp extends StatelessWidget {
       theme: ThemeData(
         colorSchemeSeed: Colors.blueGrey,
         useMaterial3: true,
+        // Fondo claro y tarjetas blancas con borde fino, sin sombra (igual que la web): resaltan los colores de las etiquetas.
+        scaffoldBackgroundColor: const Color(0xFFF4F6FB),
+        appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFF4F6FB), scrolledUnderElevation: 0),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+        ),
       ),
       home: StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
@@ -350,10 +362,9 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
       final sinStock = p.stock <= 0;
 
       return InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => _abrirDetalle(index),
         child: Card(
-          elevation: 1,
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Column(
