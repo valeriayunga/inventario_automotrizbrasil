@@ -8,6 +8,7 @@ import Cargando from '../Cargando'
 import EtiquetaProducto from '../EtiquetaProducto'
 import { nombreCorto } from '../nombreCorto'
 import { textoUbicacion } from '../ubicaciones'
+import { useLocation } from 'react-router-dom'
 
 const POR_PAGINA = 24
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -22,7 +23,9 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
   const [error, setError] = useState(null)
   // Listas de filtros de Supabase (supabase/filtros.sql), las mismas que usa el celular.
   const [filtros, setFiltros] = useState([])
-  const [elegidos, setElegidos] = useState({})
+  // Desde el Dashboard ("Ver en el catálogo") llegan los filtros ya elegidos.
+  const delDashboard = useLocation().state?.filtros
+  const [elegidos, setElegidos] = useState(() => (!alAgregar && delDashboard) || {})
   const [ficha, setFicha] = useState(null) // producto abierto en la ficha
   const [etiqueta, setEtiqueta] = useState(null) // producto con la etiqueta térmica abierta
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.

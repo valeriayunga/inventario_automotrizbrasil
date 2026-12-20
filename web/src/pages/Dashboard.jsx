@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import Cargando from '../Cargando'
 import { contar, marcas } from '../marcas'
@@ -30,6 +31,8 @@ export default function Dashboard() {
   const [filtros, setFiltros] = useState([])
   const [elegidos, setElegidos] = useState({})
   const [error, setError] = useState(null)
+  const irAlCatalogo = useNavigate()
+  const [ver, setVer] = useState(null) // qué cuadrito está abierto para ver sus repuestos
 
   useEffect(() => {
     todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo', 'codigo').then(setProductos, e => setError(e.message))
@@ -61,16 +64,18 @@ export default function Dashboard() {
               {filtros.filter(f => f.grupo === g).map(f => <option key={f.nombre}>{f.nombre}</option>)}
             </select>
           ))}
+          {hayFiltro && <button className="dash-quitar" onClick={() => irAlCatalogo('/', { state: { filtros: elegidos } })}>🔎 Ver en el catálogo</button>}
           {hayFiltro && <button className="dash-quitar" onClick={() => setElegidos({})}>✕ Quitar filtros</button>}
         </div>
       </header>
 
       <div className="dash-tiles">
-        <Tile titulo="Agotados" valor={lista.filter(p => p.stock <= 0).length} estado="critico" icono="✕" />
-        <Tile titulo="Bajo el mínimo" valor={lista.filter(bajoMinimo).length} estado="bajo" icono="⚠" />
-        <ValorOculto valor={lista.reduce((s, p) => s + Math.max(p.stock, 0) * p.costo_promedio, 0)} />
-        <Tile titulo="Productos" valor={lista.length.toLocaleString('es')} chico />
+        {Object.entries(CUADROS).map(([k, c], i) => <Fragment key={k}>
+          {i === 2 && <ValorOculto valor={lista.reduce((s, p) => s + Math.max(p.stock, 0) * p.costo_promedio, 0)} />}
+          <Tile {...c} valor={lista.filter(c.filtro).length.toLocaleString('es')} abierto={ver === k} alTocar={() => setVer(ver === k ? null : k)} />
+        </Fragment>)}
       </div>
+      {ver && <ListaRepuestos titulo={CUADROS[ver].titulo} filas={lista.filter(CUADROS[ver].filtro)} alCerrar={() => setVer(null)} />}
 
       <VentasPorMes ventas={vendidas} />
 
@@ -88,12 +93,41 @@ export default function Dashboard() {
   )
 }
 
-function Tile({ titulo, valor, estado = '', icono, chico }) {
+// Cuadritos de arriba: al tocarlos se ven los repuestos que cuentan.
+const CUADROS = {
+  agotados: { titulo: 'Agotados', estado: 'critico', icono: '✕', filtro: p => p.stock <= 0 },
+  bajo: { titulo: 'Bajo el mínimo', estado: 'bajo', icono: '⚠', filtro: bajoMinimo },
+  todos: { titulo: 'Productos', chico: true, filtro: () => true },
+}
+const MAX_FILAS = 300
+
+function Tile({ titulo, valor, estado = '', icono, chico, abierto, alTocar }) {
   return (
-    <div className={`dash-tile ${estado} ${chico ? 'chico' : ''}`}>
+    <button className={`dash-tile ${estado} ${chico ? 'chico' : ''} ${abierto ? 'abierto' : ''}`} onClick={alTocar} aria-expanded={abierto}>
       <span>{icono && <i aria-hidden="true">{icono}</i>}{titulo}</span>
       <b>{valor}</b>
-    </div>
+      <small>{abierto ? '▲ Ocultar' : '▼ Ver cuáles'}</small>
+    </button>
+  )
+}
+
+function ListaRepuestos({ titulo, filas, alCerrar }) {
+  const orden = [...filas].sort((a, b) => a.stock - b.stock)
+  return (
+    <section className="dash-caja">
+      <div className="dash-periodo"><h3>{titulo} ({filas.length})</h3><button onClick={alCerrar}>✕ Cerrar</button></div>
+      {filas.length === 0 ? <p className="dash-nota">No hay ninguno.</p> : (
+        <table className="dash-tabla">
+          <thead><tr><th>Repuesto</th><th>Stock</th><th>Mínimo</th></tr></thead>
+          <tbody>{orden.slice(0, MAX_FILAS).map(p => (
+            <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td>
+              <td className={p.stock <= 0 ? 'dash-falta' : ''}>{p.stock}</td>
+              <td className={bajoMinimo(p) ? 'dash-falta' : ''}>{p.stock_minimo ?? '—'}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      {filas.length > MAX_FILAS && <p className="dash-nota">Se ven los primeros {MAX_FILAS}. Usa los filtros de arriba para ver menos.</p>}
+    </section>
   )
 }
 
