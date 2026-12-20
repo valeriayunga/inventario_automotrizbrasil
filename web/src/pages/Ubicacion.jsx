@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { LADOS, LUGARES, juntar, separar, textoUbicacion } from '../ubicaciones'
 
-const COLS = 'codigo,nombre,stock,ubicacion'
+const COLS = 'codigo,nombre,stock,ubicacion,imagen_url'
 
 // Mapa del local: busca un repuesto y se pinta dónde está; o toca un lugar y ve qué hay ahí.
 // Para guardar o cambiar la ubicación: con el repuesto elegido, toca el lugar, el nivel (y el lado), y Guardar.
@@ -97,10 +97,10 @@ export default function Ubicacion() {
 
           {elegido && <h3>{elegido.nombre}</h3>}
           {elegido?.niveles > 0 && (
-            <div className="estante" aria-label="Niveles del estante">
+            <div className={elegido.id === 'MA' ? 'estante madera' : 'estante'} aria-label="Niveles del estante">
               {Array.from({ length: elegido.niveles }, (_, i) => elegido.niveles - i).map(n => (
                 <button key={n} className={n === nivel ? 'elegido' : ''} onClick={() => setNivel(n === nivel ? null : n)}>
-                  Nivel {n}{n === 1 && ' (abajo)'}
+                  {n === nivel && '📦 '}Nivel {n}{n === 1 && ' (abajo)'}
                 </button>
               ))}
             </div>
@@ -136,8 +136,11 @@ function Fila({ p, onClick }) {
   return (
     <li>
       <button onClick={onClick}>
-        <span>{p.nombre}</span>
-        <small>{p.codigo} · {p.ubicacion ? textoUbicacion(p.ubicacion) : 'sin ubicación'}</small>
+        {p.imagen_url ? <img src={p.imagen_url} alt="" loading="lazy" /> : <span className="ubic-sin-foto" aria-hidden="true">📦</span>}
+        <span>
+          <span>{p.nombre}</span>
+          <small>{p.codigo} · {p.ubicacion ? textoUbicacion(p.ubicacion) : 'sin ubicación'}</small>
+        </span>
       </button>
     </li>
   )
