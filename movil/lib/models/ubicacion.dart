@@ -24,7 +24,7 @@ const _lugares = {
   'CO': 'Pared de colgantes',
   'PU': 'Pulmones (en el piso, bajo los colgantes)',
   'ES': 'Escalera (turquetas, boyas)',
-  'HO': 'Hojas',
+  'HO': 'Hojas (en los palets)',
 };
 const _lados = {'F': 'Frente', 'A': 'Atrás'};
 

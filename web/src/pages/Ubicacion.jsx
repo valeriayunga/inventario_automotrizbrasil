@@ -105,6 +105,12 @@ export default function Ubicacion() {
           ) : !elegido && <p className="nota-clientes">Busca un repuesto para ver dónde está, o toca un lugar del mapa para ver qué hay ahí.</p>}
 
           {elegido && <h3>{elegido.nombre}</h3>}
+          {elegido?.palet && (
+            <div className="palet" aria-label="Palet de madera">
+              <div className="palet-tablas">{[1, 2, 3, 4, 5].map(i => <i key={i} />)}</div>
+              <div className="palet-tacos">{[1, 2, 3].map(i => <i key={i} />)}</div>
+            </div>
+          )}
           {elegido?.niveles > 0 && (
             <>
             {elegido.lados && lado && <p className={'estante-vista ' + (lado === 'A' ? 'atras' : '')}>

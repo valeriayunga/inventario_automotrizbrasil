@@ -19,7 +19,7 @@ export const LUGARES = [
   { id: 'MA', corto: '9 Madera', nombre: 'Estante 9 (de madera)', niveles: 4, x: 5, y: 19, w: 8, h: 19 },
   { id: 'PI', corto: 'Piso 4', nombre: 'Piso 4 (fondo izquierda)', niveles: 0, x: 2, y: 2, w: 10, h: 14 },
   { id: 'F1', corto: '12', nombre: 'Estante 12 (pequeño del fondo)', niveles: 6, x: 68, y: 12.5, w: 20, h: 6 },
-  { id: 'HO', corto: 'Hojas', nombre: 'Hojas', niveles: 0, x: 84, y: 20, w: 13, h: 23 },
+  { id: 'HO', corto: 'Hojas', nombre: 'Hojas (en los palets)', niveles: 0, palet: true, x: 84, y: 20, w: 13, h: 23 },
   { id: 'VD', corto: 'Vitrina 2', nombre: 'Vitrina 2 (derecha)', niveles: 0, x: 76, y: 66, w: 22, h: 10 },
   { id: 'D1', corto: '13', nombre: 'Estante 13 (derecho, junto a la entrada)', niveles: 6, x: 75, y: 79.5, w: 23, h: 4.5 },
   { id: 'B1', corto: '10', nombre: 'Estante 10 (cuarto del fondo)', niveles: 6, x: 62, y: 3.5, w: 34, h: 2.5 },
