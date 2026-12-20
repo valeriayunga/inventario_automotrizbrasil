@@ -26,6 +26,8 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
   // Desde el Dashboard ("Ver en el catálogo") llegan los filtros ya elegidos.
   const delDashboard = useLocation().state?.filtros
   const [elegidos, setElegidos] = useState(() => (!alAgregar && delDashboard) || {})
+  // El catálogo queda abierto aunque se cambie de página (App.jsx), así que también al volver del Dashboard.
+  useEffect(() => { if (!alAgregar && delDashboard) setElegidos(delDashboard) }, [delDashboard, alAgregar])
   const [ficha, setFicha] = useState(null) // producto abierto en la ficha
   const [etiqueta, setEtiqueta] = useState(null) // producto con la etiqueta térmica abierta
   // shortcut: el carrito guarda el precio del momento en que se agregó; si el precio cambia, vaciar y volver a agregar.

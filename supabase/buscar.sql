@@ -28,10 +28,11 @@ as $$
          and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
      )
   order by
-    -- 1. Código de barras exacto (la máquina lo escribe completo) o código exacto,
-    --    aunque falten los ceros de adelante (2442 = 02442).
-    p.cbarras ilike trim(q) desc,
+    -- 1. Código del repuesto exacto, aunque falten los ceros de adelante (2442 = 02442), y después
+    --    código de barras exacto. El código va primero: algunos códigos de barras cortos son iguales
+    --    al código de otro repuesto (00500 es el código de barras de 01249).
     ltrim(p.codigo, '0') ilike ltrim(trim(q), '0') desc,
+    p.cbarras ilike trim(q) desc,
     p.codigo ilike '%' || trim(q) || '%' desc,
     -- 2. Menos letras cambiadas primero: cruzeta está a 1 de CRUCETA y a 3 de CRUZ.
     (select sum(coalesce(

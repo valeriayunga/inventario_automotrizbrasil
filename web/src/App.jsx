@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BrowserRouter, NavLink, useLocation } from 'react-router-dom'
 import Catalogo from './pages/Catalogo.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Login from './pages/Login.jsx'
@@ -11,15 +11,33 @@ import Ubicacion from './pages/Ubicacion.jsx'
 import Cargando from './Cargando'
 import ColaImpresion from './ColaImpresion'
 
-// Para agregar una página: crea el archivo en pages/, y suma una línea aquí y una ruta abajo.
+// Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
 const paginas = [
-  { ruta: '/', nombre: 'Catálogo', icono: '📦' },
-  { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊' },
-  { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵' },
-  { ruta: '/cotizaciones', nombre: 'Cotizaciones', icono: '🧾' },
-  { ruta: '/clientes', nombre: 'Clientes', icono: '👥' },
-  { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍' },
+  { ruta: '/', nombre: 'Catálogo', icono: '📦', Pagina: Catalogo },
+  { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊', Pagina: Dashboard },
+  { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵', Pagina: PorCobrar },
+  { ruta: '/cotizaciones', nombre: 'Cotizaciones', icono: '🧾', Pagina: Cotizaciones },
+  { ruta: '/clientes', nombre: 'Clientes', icono: '👥', Pagina: Clientes },
+  { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍', Pagina: Ubicacion },
 ]
+
+// Las páginas ya abiertas no se borran al cambiar de pestaña: solo se esconden, así al volver
+// sigue todo como estaba (búsqueda, filtros, ficha abierta, dónde se había bajado).
+function Paginas() {
+  const ruta = useLocation().pathname.toLowerCase()
+  const [abiertas, setAbiertas] = useState([ruta])
+  const bajado = useRef({}) // cuánto se bajó en cada página
+  if (!abiertas.includes(ruta)) setAbiertas([...abiertas, ruta])
+  useLayoutEffect(() => {
+    window.scrollTo(0, bajado.current[ruta] ?? 0)
+    const guardar = () => { bajado.current[ruta] = window.scrollY }
+    window.addEventListener('scroll', guardar)
+    return () => window.removeEventListener('scroll', guardar)
+  }, [ruta])
+  return paginas.filter(p => abiertas.includes(p.ruta)).map(({ ruta: r, Pagina }) => (
+    <div key={r} hidden={r !== ruta}><Pagina /></div>
+  ))
+}
 
 export default function App() {
   // undefined = todavía revisando si hay sesión guardada; null = sin sesión.
@@ -44,14 +62,7 @@ export default function App() {
         <button className="salir" onClick={() => supabase.auth.signOut()}>Salir</button>
       </header>
       <main>
-        <Routes>
-          <Route path="/" element={<Catalogo />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/PorCobrar" element={<PorCobrar />} />
-          <Route path="/cotizaciones" element={<Cotizaciones />} />
-          <Route path="/clientes" element={<Clientes />} />
-          <Route path="/ubicacion" element={<Ubicacion />} />
-        </Routes>
+        <Paginas />
       </main>
       <ColaImpresion />
     </BrowserRouter>
