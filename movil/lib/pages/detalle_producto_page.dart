@@ -28,6 +28,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
   int _pagina = 0; // foto que se está viendo en la ficha
   static const _maxFotos = 5;
   bool _conDescuento = false;
+  bool _verUbicacion =
+      false; // la ubicación sale escondida; se despliega al tocarla
 
   static const _texto = Color(0xDD000000); // casi negro, como en las tiendas
 
@@ -235,11 +237,29 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
         if (_p.ubicacion != null) ...[
           const SizedBox(height: 6),
-          recuadroUbicacion(_p.ubicacion!, alTocar: () {
-            verEnMapa.value = null; // así avisa aunque sea el mismo repuesto
-            verEnMapa.value = _p;
-            Navigator.popUntil(context, (r) => r.isFirst);
-          }),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topLeft,
+            child: _verUbicacion
+                ? recuadroUbicacion(_p.ubicacion!, alTocar: () {
+                    verEnMapa.value =
+                        null; // así avisa aunque sea el mismo repuesto
+                    verEnMapa.value = _p;
+                    Navigator.popUntil(context, (r) => r.isFirst);
+                  })
+                : OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFB45309),
+                      side:
+                          const BorderSide(color: Color(0xFFF59E0B), width: 2),
+                      textStyle: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    icon: const Icon(Icons.place),
+                    label: const Text('Ver ubicación  ▾'),
+                    onPressed: () => setState(() => _verUbicacion = true),
+                  ),
+          ),
         ],
         const SizedBox(height: 6),
         chipsPosicion(_p.nombre),
