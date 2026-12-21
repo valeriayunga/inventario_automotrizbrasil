@@ -34,7 +34,12 @@ as $$
     ltrim(p.codigo, '0') ilike ltrim(trim(q), '0') desc,
     p.cbarras ilike trim(q) desc,
     p.codigo ilike '%' || trim(q) || '%' desc,
-    -- 2. Menos letras cambiadas primero: cruzeta está a 1 de CRUCETA y a 3 de CRUZ.
+    -- 2. El nombre empieza con la primera palabra escrita: "pulmon" trae PULMON... antes que ACCES PULMON.
+    --    Con 5 letras o más acepta hasta 2 cambiadas: "cruzeta" trae CRUCETA... antes que ABRAZADERA CRUCETA.
+    (select lower(split_part(p.nombre, ' ', 1)) like w || '%'
+         or (length(w) >= 5 and levenshtein(w, lower(split_part(p.nombre, ' ', 1))) <= 2)
+     from (select lower(split_part(unaccent(trim(q)), ' ', 1)) w) x) desc,
+    -- 3. Menos letras cambiadas primero: cruzeta está a 1 de CRUCETA y a 3 de CRUZ.
     (select sum(coalesce(
        (select min(levenshtein(lower(t), lower(w)))
         from regexp_split_to_table(p.nombre, '[^A-Za-z0-9]+') w where w <> ''), 99))
