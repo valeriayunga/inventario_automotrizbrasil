@@ -239,11 +239,12 @@ function PorMarca({ productos, filtros, carro, alElegir }) {
   )
 }
 
-// Aviso de "todavía faltan datos" con cuánto falta.
-function Esperando({ dias, hacen, que = 'Se activa' }) {
+// Aviso de "todavía faltan ventas guardadas", con la fecha en que se activa.
+function Esperando({ dias, hacen, que }) {
+  const fecha = new Date(Date.now() + Math.max(hacen - dias, 0) * DIA).toLocaleDateString('es', { day: 'numeric', month: 'long' })
   return (
     <div className="dash-espera">
-      <p>{que} cuando haya <b>{Math.round(hacen / 30)} meses</b> de ventas. Faltan <b>{Math.max(hacen - dias, 0)} días</b>.</p>
+      <p>{que} desde el <b>{fecha}</b>.</p>
       <span className="dash-pista"><span style={{ width: `${Math.min(dias / hacen, 1) * 100}%` }} /></span>
     </div>
   )
@@ -268,7 +269,7 @@ function QuePedir({ productos, ventas, dias }) {
           ))}</tbody>
         </table>
       )}
-      {!conVentas && <Esperando dias={dias} hacen={DIAS_PEDIR} que="Lo de las ventas se activa" />}
+      {!conVentas && <Esperando dias={dias} hacen={DIAS_PEDIR} que="Además, avisará de los repuestos que se venden rápido" />}
     </section>
   )
 }
@@ -281,7 +282,7 @@ function SinMovimiento({ productos, ventas, dias }) {
   return (
     <section className="dash-caja">
       <h3>Sin moverse en 6 meses</h3>
-      {dias < DIAS_QUIETOS ? <Esperando dias={dias} hacen={DIAS_QUIETOS} /> : (
+      {dias < DIAS_QUIETOS ? <Esperando dias={dias} hacen={DIAS_QUIETOS} que="Mostrará los repuestos que no se venden hace 6 meses" /> : (
         <>
           <p className="dash-nota">{quietos.length} repuestos · {dinero(quietos.reduce((s, p) => s + p.valor, 0))} parados (al costo)</p>
           <table className="dash-tabla">

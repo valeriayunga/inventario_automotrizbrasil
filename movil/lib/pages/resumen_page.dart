@@ -482,7 +482,7 @@ class _ResumenPageState extends State<ResumenPage> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 8),
         Text(
-            '$que cuando haya ${(hacen / 30).round()} meses de ventas. Faltan ${max(hacen - dias, 0)} días.',
+            '$que desde el ${fechaCorta(DateTime.now().add(Duration(days: max(hacen - dias, 0))))}.',
             style: const TextStyle(color: _gris)),
         const SizedBox(height: 6),
         LinearProgressIndicator(
@@ -521,7 +521,8 @@ class _ResumenPageState extends State<ResumenPage> {
               alerta: bajoMinimo(p)),
       ],
       if (!conVentas)
-        _esperando(dias, _diasPedir, 'Lo de las ventas se activa'),
+        _esperando(dias, _diasPedir,
+            'Además, avisará de los repuestos que se venden rápido'),
     ]);
   }
 
@@ -529,8 +530,10 @@ class _ResumenPageState extends State<ResumenPage> {
   Widget _sinMovimiento(List<Map<String, dynamic>> lista,
       List<Map<String, dynamic>> ventas, int dias) {
     if (dias < _diasQuietos) {
-      return _seccion('Sin moverse en 6 meses',
-          [_esperando(dias, _diasQuietos, 'Se activa')]);
+      return _seccion('Sin moverse en 6 meses', [
+        _esperando(dias, _diasQuietos,
+            'Mostrará los repuestos que no se venden hace 6 meses')
+      ]);
     }
     final hace = DateTime.now().subtract(const Duration(days: _diasQuietos));
     final vendidos = {

@@ -1,4 +1,6 @@
 // Cálculos del Resumen, igual que el Dashboard de la web (web/src/pages/Dashboard.jsx).
+import 'cuentas.dart' show meses;
+
 const _mes = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov',
   'dic' //
@@ -45,3 +47,7 @@ List<Barra> barrasVentas(String periodo, List<Map<String, dynamic>> ventas,
   }
   return barras;
 }
+
+// "9 de febrero", como en la web.
+String fechaCorta(DateTime d) =>
+    '${d.day} de ${meses[d.month - 1].toLowerCase()}';

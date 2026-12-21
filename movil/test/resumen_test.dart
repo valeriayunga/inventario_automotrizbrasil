@@ -32,4 +32,8 @@ void main() {
     expect(b.last.nombre, '20 dic');
     expect(b.firstWhere((x) => x.nombre == '15 dic').total, 20);
   });
+
+  test('fecha corta', () {
+    expect(fechaCorta(DateTime(2027, 2, 9)), '9 de febrero');
+  });
 }
