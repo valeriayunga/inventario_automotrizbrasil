@@ -9,7 +9,6 @@ import Cotizaciones from './pages/Cotizaciones.jsx'
 import Clientes from './pages/Clientes.jsx'
 import Ubicacion from './pages/Ubicacion.jsx'
 import Cargando from './Cargando'
-import ColaImpresion from './ColaImpresion'
 
 // Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
 const paginas = [
@@ -64,7 +63,6 @@ export default function App() {
       <main>
         <Paginas />
       </main>
-      <ColaImpresion />
     </BrowserRouter>
   )
 }

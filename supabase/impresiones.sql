@@ -1,5 +1,5 @@
--- Etiquetas de envío mandadas a imprimir desde el celular. La web (abierta en la compu de la
--- impresora) las ve, las imprime y las borra.
+-- Etiquetas de envío mandadas a imprimir desde el celular. El programa de la tienda
+-- (impresora/etiquetas.py) las imprime en la Epson y las borra.
 -- Se pega completo en Supabase > SQL Editor > Run. Se puede correr varias veces.
 
 create table if not exists public.impresiones (
@@ -23,5 +23,7 @@ grant all on public.impresiones to service_role;
 alter table public.impresiones add column if not exists tipo text not null default 'envio'
   check (tipo in ('envio', 'pequena', 'grande'));
 alter table public.impresiones add column if not exists codigo text;
+-- Etiqueta de envío pequeña (10 cm de ancho, para paquetes chicos), igual que el botón Pequeña de la web.
+alter table public.impresiones add column if not exists chica boolean not null default false;
 alter table public.impresiones add column if not exists copias int not null default 1
   check (copias between 1 and 50);

@@ -3,7 +3,7 @@ import '../models/carrito.dart';
 import '../services/inventario_service.dart';
 
 // Etiqueta de envío: se elige el cliente (nombre, cédula o el teléfono copiado del WhatsApp)
-// y se manda a la compu de la impresora; la web abierta allá la muestra para imprimir.
+// y se manda a la compu de la tienda; el programa de allá (impresora/etiquetas.py) la imprime en la Epson.
 // Desde Clientes llega con el cliente ya elegido.
 class EnvioPage extends StatefulWidget {
   final Map<String, dynamic>? cliente;
@@ -20,6 +20,7 @@ class _EnvioPageState extends State<EnvioPage> {
   final _destino = TextEditingController();
   Map<String, dynamic>? _cliente;
   bool _enviando = false;
+  bool _chica = false; // Pequeña: para paquetes chicos, igual que en la web
 
   @override
   void initState() {
@@ -45,8 +46,8 @@ class _EnvioPageState extends State<EnvioPage> {
     final c = _cliente!;
     setState(() => _enviando = true);
     try {
-      await _service.mandarImprimir(
-          c['nombre'], c['ruc'], _destino.text.trim());
+      await _service.mandarImprimir(c['nombre'], c['ruc'], _destino.text.trim(),
+          chica: _chica);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content:
@@ -149,6 +150,25 @@ class _EnvioPageState extends State<EnvioPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton(
+                            segments: const [
+                              ButtonSegment(
+                                  value: false,
+                                  icon: Icon(Icons.inventory_2),
+                                  label: Text('Grande')),
+                              ButtonSegment(
+                                  value: true,
+                                  icon: Icon(Icons.inventory_2_outlined),
+                                  label: Text('Pequeña')),
+                            ],
+                            selected: {_chica},
+                            onSelectionChanged: (s) =>
+                                setState(() => _chica = s.first),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(

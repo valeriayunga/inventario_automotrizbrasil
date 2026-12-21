@@ -5,8 +5,7 @@ import { TIENDA, cedula } from './tienda'
 // Etiqueta para pegar en la caja de repuestos que se envía: cliente, cédula (sin 001), destino y remitente.
 // El destino se puede cambiar antes de imprimir (a veces va a una agencia o a otra ciudad).
 // Al imprimir solo sale la etiqueta (ver @media print en index.css).
-// onImpreso (opcional): avisa que ya se mandó a la impresora (la usa ColaImpresion).
-export default function EtiquetaEnvio({ cliente, onCerrar, onImpreso }) {
+export default function EtiquetaEnvio({ cliente, onCerrar }) {
   const [chica, setChica] = useState(false) // pequeña: para paquetes chicos
   const [destino, setDestino] = useState([cliente.direccion, cliente.ciudad].filter(Boolean).join(', '))
 
@@ -26,7 +25,7 @@ export default function EtiquetaEnvio({ cliente, onCerrar, onImpreso }) {
           <button aria-pressed={!chica} onClick={() => setChica(false)}>Grande</button>
           <button aria-pressed={chica} onClick={() => setChica(true)}>Pequeña</button>
         </div>
-        <button className="mas" onClick={() => { window.print(); onImpreso?.() }}>🖨️ Imprimir</button>
+        <button className="mas" onClick={() => window.print()}>🖨️ Imprimir</button>
         <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       </div>
 

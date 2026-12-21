@@ -1,9 +1,11 @@
-"""Imprime solas las etiquetas de producto que mandan desde el celular o la web.
+"""Imprime solas las etiquetas de producto y las hojas de envío que mandan desde el celular o la web.
 
 Va en la compu de la tienda que tiene la impresora térmica 4BARCODE (54 × 27 mm).
 Revisa la lista "impresiones" de Supabase cada 3 segundos y le manda cada etiqueta a la
 impresora en su propio idioma (TSPL): el código de barras lo dibuja la impresora, por eso
 sale nítido, y no pasa por Chrome ni por la ventana de imprimir.
+
+Las hojas de envío (A4) van a la otra impresora (la Epson), por Windows, sin ventana de imprimir.
 
 Uso:  python etiquetas.py          (o Etiquetas.exe, armado con construir.bat)
 La primera vez pide el correo y la clave de la app; después recuerda la sesión.
@@ -19,7 +21,8 @@ from pathlib import Path
 
 import httpx
 import win32print
-from PIL import Image, ImageDraw, ImageFont
+import win32ui
+from PIL import Image, ImageDraw, ImageFont, ImageWin
 
 from config_local import ANON, URL  # lo crea construir.bat desde movil/.env (no va a GitHub)
 
@@ -28,8 +31,10 @@ ANCHO, ALTO = 54 * PUNTOS, 27 * PUNTOS  # 432 × 216 puntos
 IZQ, DER, ABAJO = 3 * PUNTOS, 2 * PUNTOS, 2 * PUNTOS  # márgenes de la plantilla de BarTender
 CARPETA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))  # dentro del .exe o junto al .py
 LOGO = Image.open(CARPETA / "logo-vertical.png").convert("L")
+LOGO_HOJA = Image.open(CARPETA / "logo.webp").convert("L")
 SESION = Path(os.environ.get("APPDATA", ".")) / "EtiquetasAutomotriz" / "sesion.json"
-AJUSTES = SESION.with_name("ajustes.json")  # {"impresora": "...", "giro": 1}
+AJUSTES = SESION.with_name("ajustes.json")  # {"impresora": "...", "hojas": "...", "giro": 1}
+TIENDA, REMITENTE = "AUTOMOTRIZ BRASIL · Loja", "BYRON YUNGA"  # igual que web/src/tienda.js
 
 
 def fuente(tam):
@@ -117,6 +122,67 @@ def tspl(trabajo, ajustes):
     return datos
 
 
+def cedula(ruc):
+    """El RUC de persona (cédula + 001) se muestra sin el 001, igual que la web."""
+    return ruc[:10] if re.fullmatch(r"\d{10}001", ruc or "") else (ruc or "")
+
+
+def hoja_envio(t):
+    """Hoja A4 (150 puntos por pulgada) con la etiqueta de envío, igual que la web:
+    la grande usa el ancho de la hoja; la chica (t["chica"]) es la misma en 10 cm de ancho, arriba a la izquierda."""
+    mm = 150 / 25.4
+    hoja = Image.new("L", (round(210 * mm), round(297 * mm)), 255)
+    img = hoja.copy()
+    d = ImageDraw.Draw(img)
+    x, ancho, y = 22 * mm, 166 * mm, 22 * mm
+
+    def bloque(titulo, texto, tam):
+        nonlocal y
+        d.text((x, y), titulo, font=fuente(26), fill=90)
+        y += 40
+        f = fuente(tam)
+        for renglon in lineas(texto, f, ancho):
+            d.text((x, y), renglon, font=f, fill=0)
+            y += tam * 1.2
+        y += 30
+
+    bloque("PARA", t["nombre"], 74)
+    if t.get("ruc"):
+        d.text((x, y - 20), f"C.I. {cedula(t['ruc'])}", font=fuente(40), fill=0)
+        y += 50
+    bloque("DESTINO", t.get("destino") or "—", 68)
+    y += 20
+    d.line((x, y, x + ancho, y), fill=150, width=3)
+    y += 30
+    logo = LOGO_HOJA.resize((140, round(LOGO_HOJA.height * 140 / LOGO_HOJA.width)))
+    img.paste(logo, (round(x), round(y)))
+    d.text((x + 170, y), "REMITENTE", font=fuente(24), fill=90)
+    d.text((x + 170, y + 36), REMITENTE, font=fuente(40), fill=0)
+    d.text((x + 170, y + 90), TIENDA, font=fuente(28), fill=60)
+    if not t.get("chica"):
+        return img
+    etiqueta = img.crop((0, 0, img.width, round(y + 150)))
+    escala = 100 / 210
+    hoja.paste(etiqueta.resize((round(etiqueta.width * escala), round(etiqueta.height * escala)), Image.LANCZOS))
+    return hoja
+
+
+def imprimir_hoja(nombre_impresora, img):
+    """Manda la imagen a una impresora normal por Windows, lo más grande que entre sin deformarla (A4 o carta)."""
+    dc = win32ui.CreateDC()
+    dc.CreatePrinterDC(nombre_impresora)
+    try:
+        ancho, alto = dc.GetDeviceCaps(8), dc.GetDeviceCaps(10)  # HORZRES, VERTRES
+        dc.StartDoc("Envio")
+        dc.StartPage()
+        escala = min(ancho / img.width, alto / img.height)
+        ImageWin.Dib(img.convert("RGB")).draw(dc.GetHandleOutput(), (0, 0, round(img.width * escala), round(img.height * escala)))
+        dc.EndPage()
+        dc.EndDoc()
+    finally:
+        dc.DeleteDC()
+
+
 def imprimir(nombre_impresora, datos):
     h = win32print.OpenPrinter(nombre_impresora)
     try:
@@ -175,22 +241,23 @@ class Supabase:
         return r.json() if r.content else None
 
     def pendientes(self):
-        return self._pedir("GET", "impresiones?select=*&tipo=in.(pequena,grande)&order=creado")
+        return self._pedir("GET", "impresiones?select=*&order=creado")
 
     def borrar(self, id_):
         self._pedir("DELETE", f"impresiones?id=eq.{id_}")
 
 
-def elegir_impresora(ajustes):
+def elegir_impresora(ajustes, clave, patron, pregunta):
+    """La guardada; si no, la única que se llame como el patrón; si no, se pregunta (una sola vez)."""
     nombres = [p[2] for p in win32print.EnumPrinters(win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS)]
-    if ajustes.get("impresora") in nombres:
-        return ajustes["impresora"]
-    termica = [n for n in nombres if re.search(r"4BARCODE|4B-20", n, re.I)]
-    if len(termica) == 1:
-        return termica[0]
+    if ajustes.get(clave) in nombres:
+        return ajustes[clave]
+    parecidas = [n for n in nombres if re.search(patron, n, re.I)]
+    if len(parecidas) == 1:
+        return parecidas[0]
     for i, n in enumerate(nombres, 1):
         print(f"  {i}. {n}")
-    return nombres[int(input("¿Cuál es la impresora de etiquetas? Escribe el número: ")) - 1]
+    return nombres[int(input(f"¿Cuál es la impresora {pregunta}? Escribe el número: ")) - 1]
 
 
 def main():
@@ -198,10 +265,11 @@ def main():
     ctypes.windll.kernel32.SetConsoleCP(65001)
     sys.stdout.reconfigure(encoding="utf-8")
     ajustes = leer(AJUSTES, {})
-    ajustes["impresora"] = elegir_impresora(ajustes)
+    ajustes["impresora"] = elegir_impresora(ajustes, "impresora", r"4BARCODE|4B-20", "de etiquetas (la térmica)")
+    ajustes["hojas"] = elegir_impresora(ajustes, "hojas", r"EPSON", "de hojas para envíos (la Epson)")
     ajustes.setdefault("giro", 1)
     guardar(AJUSTES, ajustes)
-    print(f"Impresora: {ajustes['impresora']}")
+    print(f"Etiquetas: {ajustes['impresora']}\nHojas de envío: {ajustes['hojas']}")
     if getattr(sys, "frozen", False):  # que se abra solo al prender la compu (minimizado, sin preguntas)
         inicio = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Etiquetas.bat"
         inicio.write_text(f'start "" /min "{sys.executable}" --inicio\n', encoding="utf-8")
@@ -236,6 +304,11 @@ def main():
     while True:
         try:
             for t in db.pendientes():
+                if t["tipo"] == "envio":
+                    imprimir_hoja(ajustes["hojas"], hoja_envio(t))
+                    db.borrar(t["id"])
+                    print(f"{time.strftime('%H:%M')}  Envío {'pequeño' if t.get('chica') else 'grande'} impreso: {t['nombre']} → {t.get('destino') or ''}")
+                    continue
                 imprimir(ajustes["impresora"], tspl(t, ajustes))
                 db.borrar(t["id"])
                 print(f"{time.strftime('%H:%M')}  Impresa: {t['codigo']} {t['nombre']} ×{t.get('copias') or 1}")

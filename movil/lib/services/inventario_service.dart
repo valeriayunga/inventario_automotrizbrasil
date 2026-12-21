@@ -75,9 +75,16 @@ class InventarioService {
       _db.from('abonos').insert({'cliente': cliente, 'monto': monto});
 
   // Manda la etiqueta de envío a la compu de la impresora (supabase/impresiones.sql).
-  Future<void> mandarImprimir(String nombre, String? ruc, String destino) => _db
-      .from('impresiones')
-      .insert({'nombre': nombre, 'ruc': ruc, 'destino': destino});
+  // chica: la pequeña (10 cm de ancho), igual que en la web. Solo se manda si es chica,
+  // así la grande sigue saliendo aunque falte la columna (supabase/impresiones.sql).
+  Future<void> mandarImprimir(String nombre, String? ruc, String destino,
+          {bool chica = false}) =>
+      _db.from('impresiones').insert({
+        'nombre': nombre,
+        'ruc': ruc,
+        'destino': destino,
+        if (chica) 'chica': true,
+      });
 
   // Etiqueta térmica de producto: tipo 'pequena' (1 etiqueta) o 'grande' (2 etiquetas).
   Future<void> mandarEtiqueta(
