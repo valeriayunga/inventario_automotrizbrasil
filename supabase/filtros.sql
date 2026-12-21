@@ -192,4 +192,6 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'MIC', '(^|[^A-Z])MIC ?[0-9]', 55),
   ('marca', 'OE Germany', '(^|[^A-Z])(OE GERMANY)([^A-Z]|$)', 56),
   ('marca', 'Stahl', '(^|[^A-Z])(STAHL|STHAL)([^A-Z]|$)', 57),
+  -- SM: en las bancadas MAHLE "SM48333" es el código de Mahle, no la marca SM.
+  ('marca', 'SM', '^(?!.*MAHLE).*(^|[^A-Z])SM([^A-Z]|$)', 58),
   ('original', 'Original', '(^|[^A-Z])(ORIGINAL)([^A-Z]|$)', 0);
