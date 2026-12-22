@@ -19,7 +19,8 @@ export default function EtiquetaProducto({ trabajo, onCerrar }) {
     setEstado('mandando')
     const { error } = await supabase.from('impresiones').insert({ tipo, codigo, nombre: texto.trim() || trabajo.nombre, copias })
     setEstado(error ? `No se pudo mandar: ${error.message}` : 'listo')
-    if (!error) setTimeout(onCerrar, 1200)
+    // no se cierra: así se puede revisar lo editado y mandar más copias
+    if (!error) setTimeout(() => setEstado(null), 2500)
   }
 
   const una = tipo === 'pequena'
@@ -30,18 +31,18 @@ export default function EtiquetaProducto({ trabajo, onCerrar }) {
 
   return createPortal(
     <div className="documento-fondo">
-      <div className="documento-barra">
+      <div className="documento-barra ep-barra">
         <div className="tamano" role="group" aria-label="Plantilla">
           <button aria-pressed={tipo === 'pequena'} onClick={() => setTipo('pequena')}>Caja pequeña</button>
           <button aria-pressed={tipo === 'grande'} onClick={() => setTipo('grande')}>Caja grande (2)</button>
         </div>
-        <label className="etiqueta-destino">Nombre
-          <input value={texto} onChange={e => setTexto(e.target.value)} />
+        <label className="ep-nombre">Nombre
+          <textarea rows="2" value={texto} onChange={e => setTexto(e.target.value)} />
         </label>
         <label className="ep-copias">Copias
           <input type="number" min="1" max="50" value={copias} onChange={e => setCopias(Math.min(50, Math.max(1, +e.target.value || 1)))} />
         </label>
-        <button className="mas" onClick={mandar} disabled={estado === 'mandando' || estado === 'listo'}>
+        <button className="mas" onClick={mandar} disabled={estado === 'mandando'}>
           {estado === 'listo' ? '✓ Mandada a la impresora' : estado === 'mandando' ? 'Mandando…' : '🖨️ Mandar a la impresora'}
         </button>
         <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
