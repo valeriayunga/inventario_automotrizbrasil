@@ -22,7 +22,7 @@ const esCarro = w => w.split(/[/-]/).some(p => CARROS.has(p)) // FORD-600, 4140/
 const SERIE_SCANIA = /^(K\d{3}|310|360|380|410|460)([/-](K\d{3}|310|360|380|410|460))*$/
 const MEDIDA = /^\d+([.,]\d+)?MM$/
 const GRADOS = /^\d{2,3}[º°]?C$/
-const esOrden = w => /^(\d\/)?\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)$/.test(w) // 5TA CAJA, 1/2DA
+const esOrden = w => /^(\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)?[/>-])*\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)$/.test(w) // 5TA CAJA, 1/2DA, 2DA/3RA/5TA, 1RA>6TA
 
 export function nombreCorto(nombre, etiquetas = []) {
   const marcas = new Set(etiquetas.filter(e => e.startsWith('marca:')).flatMap(e => e.slice(6).toUpperCase().split(' ')))
@@ -64,7 +64,7 @@ export function nombreCorto(nombre, etiquetas = []) {
   const r = (ultimo > 0 ? out.slice(0, ultimo) : out)
   // ...pero las características que se cortaron se agregan al final (una vez cada una).
   for (const w of palabras.map(w => w.replace(/[()]/g, ''))) {
-    if ((CARACTERISTICAS.has(w) || SOBREMEDIDA.test(w)) && !r.includes(w)) r.push(w)
+    if ((CARACTERISTICAS.has(w) || SOBREMEDIDA.test(w) || esOrden(w)) && !r.includes(w)) r.push(w)
   }
   return r.join(' ') || nombre // si no queda nada, el nombre tal cual
 }

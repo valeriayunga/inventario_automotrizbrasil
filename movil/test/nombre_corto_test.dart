@@ -129,6 +129,16 @@ void main() {
         'ABRAZADERA 9/16*2 CUADRADA'
       ],
       [
+        'SINCRONIZADOR CAJA G360  2DA/3RA/5TA EURO 60.53.0148',
+        ['marca:Euroricambi'],
+        'SINCRONIZADOR CAJA G360 2DA/3RA/5TA' // marchas
+      ],
+      [
+        'TOPE HORQUILLA 1RA>6TA VW 17210 EATON 227675-3004491',
+        ['marca:Eaton'],
+        'TOPE HORQUILLA 1RA>6TA VW 17210'
+      ],
+      [
         'BOCIN FRONTAL BRONCE 38MM METALAUTO 20007 38*43*48',
         [],
         'BOCIN FRONTAL BRONCE 38MM'

@@ -121,8 +121,10 @@ bool _esModelo(String w) {
 }
 
 bool _esCarro(String w) => w.split(_separa).any(_carros.contains);
-bool _esOrden(String w) =>
-    RegExp(r'^(\d/)?\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)$').hasMatch(w);
+// 5TA CAJA, 1/2DA, 2DA/3RA/5TA, 1RA>6TA
+bool _esOrden(String w) => RegExp(
+        r'^(\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)?[/>-])*\d+(RA|DA|TA|TO|VA|NA|MA|ER|ERA)$')
+    .hasMatch(w);
 
 String nombreCorto(String nombre, List<String> etiquetas) {
   final marcas = {
@@ -188,7 +190,9 @@ String nombreCorto(String nombre, List<String> etiquetas) {
   final r = ultimo > 0 ? out.sublist(0, ultimo) : out;
   // ...pero las características que se cortaron se agregan al final (una vez cada una).
   for (final w in palabras.map((w) => w.replaceAll(RegExp(r'[()]'), ''))) {
-    if ((_caracteristicas.contains(w) || _sobremedida.hasMatch(w)) &&
+    if ((_caracteristicas.contains(w) ||
+            _sobremedida.hasMatch(w) ||
+            _esOrden(w)) &&
         !r.contains(w)) {
       r.add(w);
     }
