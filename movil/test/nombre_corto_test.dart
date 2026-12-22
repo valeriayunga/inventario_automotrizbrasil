@@ -8,7 +8,7 @@ void main() {
       [
         'RULIMAN CAUCHO CARDAN 1721 REI R-778R 45MM',
         ['marca:REI'],
-        'RULIMAN CAUCHO CARDAN 1721'
+        'RULIMAN CAUCHO CARDAN 1721 45MM' // una sola medida en mm: se queda
       ],
       [
         'PERNO CHISPEADOR ACEITE 352/366 INCODIESEL 01.06.0250',
@@ -33,7 +33,7 @@ void main() {
       [
         'BANDA MOTOR 10PK2474 SCANIA K360 - 410 GATES AMERICANA K100974',
         ['marca:Gates'],
-        'BANDA MOTOR SCANIA'
+        'BANDA MOTOR SCANIA K360 410' // tipo de Scania
       ],
       [
         'PISTA 55437 TIMKEN CONO VW17210 802603',
@@ -77,6 +77,47 @@ void main() {
         'ACCES CIRCUITOS AXOR CAMION 4140/O500'
       ],
       ['GMK606111U', [], 'GMK606111U'],
+      [
+        'BOCIN TEMPLADOR BARRA ESTABILIZADORA SCANIA 67MM DT1.32518',
+        [],
+        'BOCIN TEMPLADOR BARRA ESTABILIZADORA SCANIA 67MM'
+      ],
+      [
+        'AMORTIGUADOR POSTERIOR SCANIA PUNTA/PUNTA K380 COFAP 45078',
+        ['marca:Cofap'],
+        'AMORTIGUADOR POSTERIOR SCANIA PUNTA/PUNTA K380'
+      ],
+      [
+        'AUTOMATICO AUXILIAR 24V 1722/SCANIA ZM 291',
+        [],
+        'AUTOMATICO AUXILIAR 1722/SCANIA' // 24V y 291 no son tipos de Scania
+      ],
+      [
+        'BOMBA ACEITE CAJA GR-801 SCANIA K124 - K380 EURO',
+        [],
+        'BOMBA ACEITE CAJA SCANIA K124 K380' // K con 3 números sí; 24V, 291 no
+      ],
+      [
+        'TERMOSTATO SCANIA K380 75ºC / 80ºC DT 1.11196',
+        ['marca:DT Spare Parts'],
+        'TERMOSTATO SCANIA K380 75ºC 80ºC'
+      ],
+      [
+        'TERMOSTATO 80C VW9150 ORIGINAL MWM 961007570106E',
+        ['marca:MWM'],
+        'TERMOSTATO 80C VW 9150'
+      ],
+      ['TERMOSTATO 71C VALCLEI 2236.71', [], 'TERMOSTATO 71C'],
+      [
+        'BOCIN FRONTAL BRONCE 38MM METALAUTO 20007 38*43*48',
+        [],
+        'BOCIN FRONTAL BRONCE 38MM'
+      ],
+      [
+        'CAMISA MOTOR 352/366 MAHLE BRASIL C48100 / 0.50 101MM EXTERIOR',
+        ['marca:Mahle'],
+        'CAMISA MOTOR 352/366 101MM'
+      ],
     ];
     for (final c in casos) {
       expect(nombreCorto(c[0], List<String>.from(c[1])), c[2], reason: c[0]);

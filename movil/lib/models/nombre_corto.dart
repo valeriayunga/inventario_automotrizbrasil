@@ -1,6 +1,8 @@
 // Nombre corto para la etiqueta térmica: solo el repuesto y para qué carro, sin marca,
 // país ni códigos ("RULIMAN CAUCHO CARDAN 1721 REI R-778R 45MM" → "RULIMAN CAUCHO CARDAN 1721").
-// En Mercedes va solo el modelo (1721, 352/366); Hino, Scania, VW... sí llevan el nombre.
+// En Mercedes va solo el modelo (1721, 352/366); Hino, Scania, VW... sí llevan el nombre,
+// y Hino y Scania también su tipo (HINO AK, SCANIA K380). Se quedan además la medida en mm si es
+// una sola (67MM) y los grados de los termostatos (80C, 75ºC).
 // Igual que nombreCorto() de la web (web/src/nombreCorto.js).
 const _modelos = {
   '1113', '1313', '1318', '1419', '1525', '1620', '1636', '1720', '1721', //
@@ -22,6 +24,11 @@ const _fuera = {
 };
 
 final _separa = RegExp(r'[/-]');
+// Tipos de Scania: cualquier K con 3 números (K124, K380); sin K, solo los de la tienda (360/410).
+final _serieScania = RegExp(
+    r'^(K\d{3}|310|360|380|410|460)([/-](K\d{3}|310|360|380|410|460))*$');
+final _medida = RegExp(r'^\d+([.,]\d+)?MM$');
+final _grados = RegExp(r'^\d{2,3}[º°]?C$');
 
 // "1721", "352/366", "VW17210", "9150-17210": números de modelo.
 bool _esModelo(String w) {
@@ -53,16 +60,32 @@ String nombreCorto(String nombre, List<String> etiquetas) {
   final conModelo = palabras.any(_esModelo);
   final conCarro =
       conModelo || palabras.any((w) => _esCarro(w) || _mercedes.contains(w));
+  final unaMedida = palabras.where(_medida.hasMatch).length == 1;
+  final termostato = palabras.contains('TERMOSTATO');
+  final scania = palabras.any((w) => w.split(_separa).contains('SCANIA'));
   final out = <String>[];
   var ultimo = -1;
   var hino = false, conMarca = false;
   for (final w in palabras) {
+    if (w == '/' || w == '-') continue; // separador suelto: "352/366 / 101MM"
+    if ((unaMedida && _medida.hasMatch(w)) ||
+        (termostato && _grados.hasMatch(w))) {
+      out.add(w);
+      // Sin carro, después de la medida viene la marca o el código.
+      if (!conCarro) break;
+      if (conCarro) ultimo = out.length;
+      hino = false;
+      continue;
+    }
     final serieHino =
         hino && RegExp(r'^[A-Z0-9]{1,3}(/[A-Z0-9]{1,4})*$').hasMatch(w);
+    final serieScania =
+        scania && _serieScania.hasMatch(w); // donde esté en el nombre
     if (_esModelo(w) ||
         _esCarro(w) ||
         (_mercedes.contains(w) && !conModelo) ||
-        serieHino) {
+        serieHino ||
+        serieScania) {
       if (!out.contains(w)) out.add(w);
       ultimo = out.length;
       hino = w == 'HINO' || w == 'DUTRO' || serieHino;
