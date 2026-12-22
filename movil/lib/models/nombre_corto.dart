@@ -16,6 +16,84 @@ const _carros = {
   'AXOR',
 };
 const _mercedes = {'MERCEDES', 'MB', 'BENZ'};
+// Color, tamaño, forma, lado y sobremedida: distinguen repuestos casi iguales, siempre van en la etiqueta.
+const _caracteristicas = {
+  'NEGRO',
+  'NEGRA',
+  'ROJO',
+  'ROJA',
+  'AZUL',
+  'BLANCO',
+  'BLANCA',
+  'GRIS',
+  'VERDE',
+  'AMARILLO',
+  'AMARILLA',
+  'CAFE',
+  'NARANJA',
+  'PLATEADO',
+  'DORADO',
+  'TRANSPARENTE',
+  'GRANDE',
+  'PEQUEÑO',
+  'PEQUEÑA',
+  'CORTO',
+  'CORTA',
+  'LARGO',
+  'LARGA',
+  'ANCHO',
+  'ANCHA',
+  'ALTO',
+  'ALTA',
+  'BAJO',
+  'BAJA',
+  'GRUESO',
+  'GRUESA',
+  'FINO',
+  'FINA',
+  'DELGADO',
+  'DELGADA',
+  'CROMADO',
+  'CROMADA',
+  'PLASTICO',
+  'PLASTICA',
+  'METAL',
+  'METALICO',
+  'METALICA',
+  'BRONCE',
+  'ALUMINIO',
+  'CUADRADO',
+  'CUADRADA',
+  'REDONDO',
+  'REDONDA',
+  'CURVO',
+  'CURVA',
+  'RECTO',
+  'RECTA',
+  'LISO',
+  'LISA',
+  'DOBLE',
+  'SENCILLO',
+  'SENCILLA',
+  'ARMADO',
+  'ARMADA',
+  'ANTIGUO',
+  'ANTIGUA',
+  'MODERNO',
+  'MODERNA',
+  'EXTERIOR',
+  'INTERIOR',
+  'DERECHO',
+  'DERECHA',
+  'IZQUIERDO',
+  'IZQUIERDA',
+  'DELANTERO',
+  'DELANTERA',
+  'POSTERIOR',
+  'BUS',
+  'CAMION',
+};
+final _sobremedida = RegExp(r'^(STD|0[.,](25|50|75)|1[.,]00)$');
 const _fuera = {
   'BRASIL', 'BRASILERO', 'BRASILEÑO', 'BRASILERA', 'ITALIA', 'ITALIANO', //
   'ALEMAN', 'ALEMANIA', 'CHINO', 'CHINOS', 'CHINA', 'JAPON', 'JAPONES',
@@ -106,7 +184,14 @@ String nombreCorto(String nombre, List<String> etiquetas) {
       out.add(w);
     }
   }
-  // Lo que viene después del carro suele ser la marca y el código del proveedor.
-  final r = (ultimo > 0 ? out.sublist(0, ultimo) : out).join(' ');
-  return r.isEmpty ? nombre : r;
+  // Lo que viene después del carro suele ser la marca y el código del proveedor...
+  final r = ultimo > 0 ? out.sublist(0, ultimo) : out;
+  // ...pero las características que se cortaron se agregan al final (una vez cada una).
+  for (final w in palabras.map((w) => w.replaceAll(RegExp(r'[()]'), ''))) {
+    if ((_caracteristicas.contains(w) || _sobremedida.hasMatch(w)) &&
+        !r.contains(w)) {
+      r.add(w);
+    }
+  }
+  return r.isEmpty ? nombre : r.join(' ');
 }

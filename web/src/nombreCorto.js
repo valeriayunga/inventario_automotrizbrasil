@@ -7,6 +7,9 @@
 const MODELOS = new Set(['1113', '1313', '1318', '1419', '1525', '1620', '1636', '1720', '1721', '1722', '1723', '1728', '1730', '1924', '1938', '2632', '352', '366', '17210', '17220', '17230', '17260', '9150', '13180', '15180', '24250'])
 const CARROS = new Set(['HINO', 'DUTRO', 'SCANIA', 'VW', 'VOLKSWAGEN', 'ISUZU', 'NPR', 'NKR', 'NHR', 'FORD', 'VOLVO', 'TOYOTA', 'MITSUBISHI', 'CANTER', 'FUSO', 'KENWORTH', 'ACTROS', 'ATEGO', 'O500', 'YUTONG', 'SPRINTER', 'KRAFTER', 'AXOR'])
 const MERCEDES = new Set(['MERCEDES', 'MB', 'BENZ'])
+// Color, tamaño, forma, lado y sobremedida: distinguen repuestos casi iguales, siempre van en la etiqueta.
+const CARACTERISTICAS = new Set(['NEGRO', 'NEGRA', 'ROJO', 'ROJA', 'AZUL', 'BLANCO', 'BLANCA', 'GRIS', 'VERDE', 'AMARILLO', 'AMARILLA', 'CAFE', 'NARANJA', 'PLATEADO', 'DORADO', 'TRANSPARENTE', 'GRANDE', 'PEQUEÑO', 'PEQUEÑA', 'CORTO', 'CORTA', 'LARGO', 'LARGA', 'ANCHO', 'ANCHA', 'ALTO', 'ALTA', 'BAJO', 'BAJA', 'GRUESO', 'GRUESA', 'FINO', 'FINA', 'DELGADO', 'DELGADA', 'CROMADO', 'CROMADA', 'PLASTICO', 'PLASTICA', 'METAL', 'METALICO', 'METALICA', 'BRONCE', 'ALUMINIO', 'CUADRADO', 'CUADRADA', 'REDONDO', 'REDONDA', 'CURVO', 'CURVA', 'RECTO', 'RECTA', 'LISO', 'LISA', 'DOBLE', 'SENCILLO', 'SENCILLA', 'ARMADO', 'ARMADA', 'ANTIGUO', 'ANTIGUA', 'MODERNO', 'MODERNA', 'EXTERIOR', 'INTERIOR', 'DERECHO', 'DERECHA', 'IZQUIERDO', 'IZQUIERDA', 'DELANTERO', 'DELANTERA', 'POSTERIOR', 'BUS', 'CAMION'])
+const SOBREMEDIDA = /^(STD|0[.,](25|50|75)|1[.,]00)$/
 const FUERA = new Set(['BRASIL', 'BRASILERO', 'BRASILEÑO', 'BRASILERA', 'ITALIA', 'ITALIANO', 'ALEMAN', 'ALEMANIA', 'CHINO', 'CHINOS', 'CHINA', 'JAPON', 'JAPONES', 'TAIWAN', 'ARGENTINA', 'MEXICO', 'USA', 'COLOMBIA', 'TURQUIA', 'INDIA', 'EUROPEO', 'NACIONAL', 'IMPORTADO', 'ORIGINAL', 'GENUINO', 'TIPO'])
 
 // "1721", "352/366", "VW17210", "9150-17210": números de modelo.
@@ -57,6 +60,11 @@ export function nombreCorto(nombre, etiquetas = []) {
     if (marcas.has(w)) conMarca = true
     else if (!FUERA.has(w) && !MERCEDES.has(w)) out.push(w)
   }
-  // Lo que viene después del carro suele ser la marca y el código del proveedor.
-  return (ultimo > 0 ? out.slice(0, ultimo) : out).join(' ') || nombre // si no queda nada, el nombre tal cual
+  // Lo que viene después del carro suele ser la marca y el código del proveedor...
+  const r = (ultimo > 0 ? out.slice(0, ultimo) : out)
+  // ...pero las características que se cortaron se agregan al final (una vez cada una).
+  for (const w of palabras.map(w => w.replace(/[()]/g, ''))) {
+    if ((CARACTERISTICAS.has(w) || SOBREMEDIDA.test(w)) && !r.includes(w)) r.push(w)
+  }
+  return r.join(' ') || nombre // si no queda nada, el nombre tal cual
 }

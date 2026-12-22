@@ -48,7 +48,7 @@ void main() {
       [
         'MOTOR PLUMAS 12V PEQUEÑO BRASILERO TIPO CAMION MTP024-R',
         [],
-        'MOTOR PLUMAS 12V'
+        'MOTOR PLUMAS 12V PEQUEÑO CAMION'
       ],
       ['FILTRO ACEITE MERCEDES BENZ', [], 'FILTRO ACEITE MERCEDES BENZ'],
       [
@@ -109,6 +109,26 @@ void main() {
       ],
       ['TERMOSTATO 71C VALCLEI 2236.71', [], 'TERMOSTATO 71C'],
       [
+        'AUTOMATICO ARRANQUE 1721 28MT 24V LARGO ZM-2-818',
+        ['marca:ZM'],
+        'AUTOMATICO ARRANQUE 1721 LARGO'
+      ],
+      [
+        'PULMON FRENO POSTERIOR 24/24 FORD SAP (NEGRO)',
+        ['marca:SAP'],
+        'PULMON FRENO POSTERIOR FORD NEGRO'
+      ],
+      [
+        '1/2 LUNA CIGUEÑAL VW 17210 MWM 961003400067E STD',
+        ['marca:MWM'],
+        'LUNA CIGUEÑAL VW 17210 STD'
+      ],
+      [
+        'ABRAZADERA 9/16*2 3/4*5 CUADRADA 9/16*72*125',
+        [],
+        'ABRAZADERA 9/16*2 CUADRADA'
+      ],
+      [
         'BOCIN FRONTAL BRONCE 38MM METALAUTO 20007 38*43*48',
         [],
         'BOCIN FRONTAL BRONCE 38MM'
@@ -116,7 +136,7 @@ void main() {
       [
         'CAMISA MOTOR 352/366 MAHLE BRASIL C48100 / 0.50 101MM EXTERIOR',
         ['marca:Mahle'],
-        'CAMISA MOTOR 352/366 101MM'
+        'CAMISA MOTOR 352/366 101MM 0.50 EXTERIOR'
       ],
     ];
     for (final c in casos) {

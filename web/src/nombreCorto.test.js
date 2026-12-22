@@ -13,7 +13,7 @@ test('nombreCorto deja solo el repuesto y el carro', () => {
     ['BANDA MOTOR 10PK2474 SCANIA K360 - 410 GATES AMERICANA K100974', ['marca:Gates'], 'BANDA MOTOR SCANIA K360 410'], // tipo de Scania
     ['PISTA 55437 TIMKEN CONO VW17210 802603', ['marca:Timken'], 'PISTA CONO VW 17210'],
     ['TERMINAL DIRECCION DER/IZQ CORTO FORD-600 BUFFALO ES373LR', [], 'TERMINAL DIRECCION DER/IZQ CORTO FORD-600'],
-    ['MOTOR PLUMAS 12V PEQUEÑO BRASILERO TIPO CAMION MTP024-R', [], 'MOTOR PLUMAS 12V'], // sin carro, la primera medida se queda
+    ['MOTOR PLUMAS 12V PEQUEÑO BRASILERO TIPO CAMION MTP024-R', [], 'MOTOR PLUMAS 12V PEQUEÑO CAMION'], // sin carro, la primera medida se queda
     ['FILTRO ACEITE MERCEDES BENZ', [], 'FILTRO ACEITE MERCEDES BENZ'],
     ['EMPAQUE CABEZOTE MERCEDES 352 ELRING', ['marca:Elring'], 'EMPAQUE CABEZOTE 352'],
     ['BANDA 9380 GATES 13A0965', ['marca:Gates'], 'BANDA 9380'],
@@ -28,8 +28,13 @@ test('nombreCorto deja solo el repuesto y el carro', () => {
     ['TERMOSTATO SCANIA K380 75ºC / 80ºC DT 1.11196', ['marca:DT Spare Parts'], 'TERMOSTATO SCANIA K380 75ºC 80ºC'],
     ['TERMOSTATO 80C VW9150 ORIGINAL MWM 961007570106E', ['marca:MWM'], 'TERMOSTATO 80C VW 9150'],
     ['TERMOSTATO 71C VALCLEI 2236.71', [], 'TERMOSTATO 71C'],
+    // color, tamaño, forma y sobremedida se quedan aunque vengan después del carro o la medida
+    ['AUTOMATICO ARRANQUE 1721 28MT 24V LARGO ZM-2-818', ['marca:ZM'], 'AUTOMATICO ARRANQUE 1721 LARGO'],
+    ['PULMON FRENO POSTERIOR 24/24 FORD SAP (NEGRO)', ['marca:SAP'], 'PULMON FRENO POSTERIOR FORD NEGRO'],
+    ['1/2 LUNA CIGUEÑAL VW 17210 MWM 961003400067E STD', ['marca:MWM'], 'LUNA CIGUEÑAL VW 17210 STD'],
+    ['ABRAZADERA 9/16*2 3/4*5 CUADRADA 9/16*72*125', [], 'ABRAZADERA 9/16*2 CUADRADA'],
     ['BOCIN FRONTAL BRONCE 38MM METALAUTO 20007 38*43*48', [], 'BOCIN FRONTAL BRONCE 38MM'],
-    ['CAMISA MOTOR 352/366 MAHLE BRASIL C48100 / 0.50 101MM EXTERIOR', ['marca:Mahle'], 'CAMISA MOTOR 352/366 101MM'],
+    ['CAMISA MOTOR 352/366 MAHLE BRASIL C48100 / 0.50 101MM EXTERIOR', ['marca:Mahle'], 'CAMISA MOTOR 352/366 101MM 0.50 EXTERIOR'],
   ]
   for (const [nombre, etiquetas, esperado] of casos) assert.equal(nombreCorto(nombre, etiquetas), esperado, nombre)
 })
