@@ -24,7 +24,7 @@ const CON_LOGO = new Set([
   'ntn', 'okami', 'rei', 'reserplastic', 'robiel', 'sabo', 'sachs', 'sampa',
   'schadek', 'skf', 'stahl', 'tecfil', 'timken', 'tmv', 'topdiesel', 'trucktec',
   'trw', 'vannucci', 'wabco', 'zf', 'masiero', 'oe-germany', 'marilia',
-  'urba', 'rigitec', 'b-rho', 'sm', 'sorl', 'sap',
+  'urba', 'rigitec', 'b-rho', 'sm', 'sorl', 'sap', 'recflex',
 ])
 const archivoMarca = m => m.toLowerCase().replace(/\s+/g, '-')
 

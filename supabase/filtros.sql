@@ -197,4 +197,5 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   -- SORL a veces va pegado al número de parte: "SORLRD5-...".
   ('marca', 'SORL', '(^|[^A-Z])SORL', 59),
   ('marca', 'SAP', '(^|[^A-Z])SAP([^A-Z]|$)', 60), -- SAP1016L también
+  ('marca', 'Recflex', '(^|[^A-Z])RECFLEX([^A-Z]|$)', 61),
   ('original', 'Original', '(^|[^A-Z])(ORIGINAL)([^A-Z]|$)', 0);
