@@ -194,4 +194,7 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'Stahl', '(^|[^A-Z])(STAHL|STHAL)([^A-Z]|$)', 57),
   -- SM: en las bancadas MAHLE "SM48333" es el código de Mahle, no la marca SM.
   ('marca', 'SM', '^(?!.*MAHLE).*(^|[^A-Z])SM([^A-Z]|$)', 58),
+  -- SORL a veces va pegado al número de parte: "SORLRD5-...".
+  ('marca', 'SORL', '(^|[^A-Z])SORL', 59),
+  ('marca', 'SAP', '(^|[^A-Z])SAP([^A-Z]|$)', 60), -- SAP1016L también
   ('original', 'Original', '(^|[^A-Z])(ORIGINAL)([^A-Z]|$)', 0);
