@@ -274,7 +274,8 @@ def main():
         inicio = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Etiquetas.bat"
         inicio.write_text(f'start "" /min "{sys.executable}" --inicio\n', encoding="utf-8")
 
-    if "--inicio" not in sys.argv and input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
+    # la prueba solo la primera vez (o con --prueba); después ya queda acomodada y no pregunta nada
+    if ("x" not in ajustes or "--prueba" in sys.argv) and input("¿Imprimir una etiqueta de prueba? (s/n): ").strip().lower() == "s":
         while True:
             prueba = {"tipo": "pequena", "codigo": "01467", "nombre": "RULIMAN CAUCHO CARDAN 1721", "copias": 1}
             imprimir(ajustes["impresora"], tspl(prueba, ajustes))
@@ -292,6 +293,9 @@ def main():
                     ajustes["y"] = ajustes.get("y", 0) + {"a": -8, "b": 8}.get(letra, 0)
                 print("La muevo y la imprimo otra vez. (Si se fue al lado contrario, escribe la letra contraria.)")
             guardar(AJUSTES, ajustes)
+    ajustes.setdefault("x", 0)
+    ajustes.setdefault("y", 0)
+    guardar(AJUSTES, ajustes)
 
     while True:
         try:
@@ -300,7 +304,8 @@ def main():
         except httpx.HTTPError:  # al prender la compu el internet tarda en llegar
             print("Sin internet todavía. Reintento en 10 s.")
             time.sleep(10)
-    print("Listo. Esperando etiquetas... (deja esta ventana abierta, puedes minimizarla)")
+    print("Listo. Esperando etiquetas... (no cierres esta ventana, queda abajo en la barra)")
+    ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 6)  # se minimiza sola
     while True:
         try:
             for t in db.pendientes():
