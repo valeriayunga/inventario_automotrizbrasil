@@ -54,80 +54,108 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
   }
 
   // Etiqueta térmica del producto: se elige la plantilla y se manda a la compu de la
-  // impresora (la web abierta allá la imprime, como las etiquetas de envío).
+  // impresora (el programa Etiquetas.exe de la tienda la imprime solo).
   Future<void> _etiqueta() async {
     final nombre =
         TextEditingController(text: nombreCorto(_p.nombre, _p.etiquetas));
     var tipo = 'pequena';
     var copias = 1;
-    final ok = await showDialog<bool>(
+    String? estado; // null | 'mandando' | 'listo' | mensaje de error
+    // El diálogo no se cierra al mandar: así se revisa lo editado y se mandan más copias.
+    await showDialog<void>(
       context: context,
       builder: (d) => StatefulBuilder(
-        builder: (d, set) => AlertDialog(
-          title: const Text('Imprimir etiqueta'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'pequena', label: Text('Caja pequeña')),
-                  ButtonSegment(value: 'grande', label: Text('Caja grande')),
-                ],
-                selected: {tipo},
-                showSelectedIcon: false,
-                onSelectionChanged: (v) => set(() => tipo = v.first),
+        builder: (d, set) {
+          Future<void> mandar() async {
+            set(() => estado = 'mandando');
+            final texto = nombre.text.trim();
+            try {
+              await _service.mandarEtiqueta(
+                  _p.codigo, texto.isEmpty ? _p.nombre : texto, tipo, copias);
+              if (!d.mounted) return; // cerraron el diálogo mientras mandaba
+              set(() => estado = 'listo');
+              await Future.delayed(const Duration(milliseconds: 2500));
+              if (d.mounted && estado == 'listo') set(() => estado = null);
+            } catch (e) {
+              if (d.mounted) set(() => estado = 'No se pudo mandar: $e');
+            }
+          }
+
+          return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            title: const Text('Imprimir etiqueta'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                            value: 'pequena', label: Text('Caja pequeña')),
+                        ButtonSegment(
+                            value: 'grande', label: Text('Caja grande')),
+                      ],
+                      selected: {tipo},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (v) => set(() => tipo = v.first),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: nombre,
+                      minLines: 3,
+                      maxLines: null,
+                      style: const TextStyle(fontSize: 18),
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                          labelText: 'Nombre en la etiqueta',
+                          helperText: 'Puedes acortarlo',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      const Text('Copias'),
+                      const Spacer(),
+                      IconButton(
+                          onPressed:
+                              copias > 1 ? () => set(() => copias--) : null,
+                          icon: const Icon(Icons.remove)),
+                      Text('$copias', style: const TextStyle(fontSize: 18)),
+                      IconButton(
+                          onPressed:
+                              copias < 50 ? () => set(() => copias++) : null,
+                          icon: const Icon(Icons.add)),
+                    ]),
+                    if (estado != null &&
+                        estado != 'mandando' &&
+                        estado != 'listo')
+                      Text(estado!,
+                          style: TextStyle(
+                              color: Theme.of(d).colorScheme.error)),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: nombre,
-                maxLines: null,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                    labelText: 'Nombre en la etiqueta',
-                    helperText: 'Puedes acortarlo',
-                    border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 12),
-              Row(children: [
-                const Text('Copias'),
-                const Spacer(),
-                IconButton(
-                    onPressed: copias > 1 ? () => set(() => copias--) : null,
-                    icon: const Icon(Icons.remove)),
-                Text('$copias', style: const TextStyle(fontSize: 18)),
-                IconButton(
-                    onPressed: copias < 50 ? () => set(() => copias++) : null,
-                    icon: const Icon(Icons.add)),
-              ]),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(d),
+                  child: const Text('Cerrar')),
+              FilledButton.icon(
+                  onPressed: estado == 'mandando' ? null : mandar,
+                  icon: Icon(estado == 'listo' ? Icons.check : Icons.print),
+                  label: Text(estado == 'listo'
+                      ? 'Mandada'
+                      : estado == 'mandando'
+                          ? 'Mandando…'
+                          : 'Mandar a imprimir')),
             ],
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(d, false),
-                child: const Text('Cancelar')),
-            FilledButton.icon(
-                onPressed: () => Navigator.pop(d, true),
-                icon: const Icon(Icons.print),
-                label: const Text('Mandar a imprimir')),
-          ],
-        ),
+          );
+        },
       ),
     );
     // Sin dispose: el diálogo todavía usa el campo mientras se cierra.
-    final texto = nombre.text.trim();
-    if (ok != true || !mounted) return;
-    try {
-      await _service.mandarEtiqueta(
-          _p.codigo, texto.isEmpty ? _p.nombre : texto, tipo, copias);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content:
-              Text('Listo: la etiqueta ya está en la compu para imprimir')));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('No se pudo mandar: $e')));
-    }
   }
 
   // Abre la pantalla de fotos o de descripción; si se guardó, la ficha se actualiza.
