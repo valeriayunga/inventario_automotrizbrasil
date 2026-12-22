@@ -212,4 +212,5 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'HNTC', '(^|[^A-Z])HNTC([^A-Z]|$)', 72),
   ('marca', 'DNI', '(^|[^A-Z])DNI([^A-Z]|$)', 73),
   ('marca', 'Cabovel', 'CAVOBEL|CABOVEL', 74),
+  ('marca', 'ZM', '(^|[^A-Z])ZM([^A-Z]|$)', 75), -- ZM531, ZM-810 también
   ('original', 'Original', '(^|[^A-Z])(ORIGINAL)([^A-Z]|$)', 0);
