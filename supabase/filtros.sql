@@ -174,7 +174,7 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'Sabo', '(^|[^A-Z])(SABO)([^A-Z]|$)', 37),
   ('marca', 'Sachs', '(^|[^A-Z])(SACHS)([^A-Z]|$)', 38),
   ('marca', 'Sampa', '(^|[^A-Z])(SAMPA)([^A-Z]|$)', 39),
-  ('marca', 'Schadek', '(^|[^A-Z])(SCHADEK)([^A-Z]|$)', 40),
+  ('marca', 'Schadek', '(^|[^A-Z])(SCHADEK|SCHADEX)([^A-Z]|$)', 40), -- SCHADEX: mal escrito en SITAC
   ('marca', 'SKF', '(^|[^A-Z])(SKF)([^A-Z]|$)', 41),
   ('marca', 'Tecfil', '(^|[^A-Z])(TECFIL)([^A-Z]|$)', 42),
   ('marca', 'Timken', '(^|[^A-Z])(TIMKEN)([^A-Z]|$)', 43),
