@@ -198,4 +198,18 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('marca', 'SORL', '(^|[^A-Z])SORL', 59),
   ('marca', 'SAP', '(^|[^A-Z])SAP([^A-Z]|$)', 60), -- SAP1016L también
   ('marca', 'Recflex', '(^|[^A-Z])RECFLEX([^A-Z]|$)', 61),
+  -- En SITAC Cabovel está escrito CAVOBEL.
+  ('marca', 'LNG', '(^|[^A-Z])LNG([^A-Z]|$)', 62),
+  ('marca', 'Bull', '(^|[^A-Z])BULL([^A-Z]|$)', 63),
+  ('marca', 'Fey', '(^|[^A-Z])FEY([^A-Z]|$)', 64),
+  ('marca', 'Jamaica', 'JAMAICA', 65),
+  ('marca', 'OML', '(^|[^A-Z])OML([^A-Z]|$)', 66),
+  ('marca', 'Peter', '(^|[^A-Z])PETERS?([^A-Z]|$)', 67),
+  ('marca', 'BR Company', '(^|[^A-Z])BR ?COMPANY', 68),
+  ('marca', 'VDC', '(^|[^A-Z])VDC([^A-Z]|$)', 69),
+  ('marca', 'Corteco', 'CORTECO', 70),
+  ('marca', 'Fersa', 'FERSA', 71),
+  ('marca', 'HNTC', '(^|[^A-Z])HNTC([^A-Z]|$)', 72),
+  ('marca', 'DNI', '(^|[^A-Z])DNI([^A-Z]|$)', 73),
+  ('marca', 'Cabovel', 'CAVOBEL|CABOVEL', 74),
   ('original', 'Original', '(^|[^A-Z])(ORIGINAL)([^A-Z]|$)', 0);

@@ -25,6 +25,7 @@ const CON_LOGO = new Set([
   'schadek', 'skf', 'stahl', 'tecfil', 'timken', 'tmv', 'topdiesel', 'trucktec',
   'trw', 'vannucci', 'wabco', 'zf', 'masiero', 'oe-germany', 'marilia',
   'urba', 'rigitec', 'b-rho', 'sm', 'sorl', 'sap', 'recflex',
+  'lng', 'bull', 'fey', 'jamaica', 'oml', 'peter', 'br-company', 'vdc', 'corteco', 'fersa', 'hntc', 'dni', 'cabovel',
 ])
 const archivoMarca = m => m.toLowerCase().replace(/\s+/g, '-')
 
