@@ -8,3 +8,6 @@ impresora/build/
 impresora/dist/
 impresora/*.spec
 impresora/__pycache__/
+
+# facturas del SRI: datos de clientes, solo en esta compu
+facturas_sri/

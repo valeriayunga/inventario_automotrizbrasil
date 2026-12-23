@@ -91,13 +91,13 @@ def etiquetas(trabajo):
         img, d = nueva()
         x = con_logo(d, img)
         escribir(d, nombre, (x, 4, ANCHO - DER, 100), 40)
-        d.text((x + 12, 158), codigo, font=fuente(40), fill=0)
+        d.text((x + 12, 150), codigo, font=fuente(40), fill=0)
         salida.append((img, (x + 12, 108, 46, 2)))
     else:  # caja grande: [logo | barras + código grande] y [solo el nombre]
         img, d = nueva()
         x = con_logo(d, img)
-        d.text((x + 10, 108), codigo, font=fuente(78), fill=0)
-        salida.append((img, (x + 10, 8, 92, 3)))
+        d.text((x + 10, 104), codigo, font=fuente(78), fill=0)
+        salida.append((img, (x + 10, 20, 92, 3)))  # bajadas 1.5 mm para que queden centradas
         img, d = nueva()
         escribir(d, nombre, (IZQ, 4, ANCHO - DER, ALTO - ABAJO - 4), 56)
         salida.append((img, None))
@@ -229,6 +229,7 @@ class Supabase:
         return self._token("refresh_token", {"refresh_token": refresh})
 
     def _entrar(self):
+        ventana(9)  # si estaba escondida, se muestra para pedir el correo
         print("Entra con el mismo correo y clave de la app.")
         while not self._token("password", {"email": input("Correo: ").strip(), "password": getpass.getpass("Clave: ")}):
             print("Correo o clave incorrectos, intenta otra vez.")
@@ -260,10 +261,21 @@ def elegir_impresora(ajustes, clave, patron, pregunta):
     return nombres[int(input(f"¿Cuál es la impresora {pregunta}? Escribe el número: ")) - 1]
 
 
+def ventana(modo):
+    """0 = esconder (solo se ve en el Administrador de tareas), 9 = mostrar."""
+    ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), modo)
+
+
 def main():
     ctypes.windll.kernel32.SetConsoleOutputCP(65001)  # tildes y ¿ bien en la ventana negra
     ctypes.windll.kernel32.SetConsoleCP(65001)
     sys.stdout.reconfigure(encoding="utf-8")
+    # escondido no se ve si ya está abierto: uno solo, para no imprimir dos veces
+    ctypes.windll.kernel32.CreateMutexW(None, False, "EtiquetasAutomotrizBrasil")
+    if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+        print("El programa ya está abierto y funcionando (escondido). Esta ventana se cierra sola.")
+        time.sleep(5)
+        return
     ajustes = leer(AJUSTES, {})
     ajustes["impresora"] = elegir_impresora(ajustes, "impresora", r"4BARCODE|4B-20", "de etiquetas (la térmica)")
     ajustes["hojas"] = elegir_impresora(ajustes, "hojas", r"EPSON", "de hojas para envíos (la Epson)")
@@ -304,8 +316,8 @@ def main():
         except httpx.HTTPError:  # al prender la compu el internet tarda en llegar
             print("Sin internet todavía. Reintento en 10 s.")
             time.sleep(10)
-    print("Listo. Esperando etiquetas... (no cierres esta ventana, queda abajo en la barra)")
-    ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 6)  # se minimiza sola
+    print("Listo. Esperando etiquetas...")
+    ventana(0)  # sigue funcionando escondido; se cierra desde el Administrador de tareas
     while True:
         try:
             for t in db.pendientes():
