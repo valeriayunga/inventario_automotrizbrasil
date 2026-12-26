@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import Cargando from '../Cargando'
@@ -242,6 +243,7 @@ function Efectivo() {
   const [error, setError] = useState(null)
   const [modo, setModo] = useState('semana')
   const [dia, setDia] = useState(null) // cualquier día de la semana o del mes elegido
+  const [imprimir, setImprimir] = useState(false)
 
   useEffect(() => {
     todas('facturas', 'clave,fecha,numero,efectivo,total', 'clave').then(setFacturas, e => setError(e.message))
@@ -309,12 +311,43 @@ function Efectivo() {
         <tfoot><tr><th>Total a depositar</th><th></th><th>{dinero(suma('efectivo'))}</th></tr></tfoot>
       </table>
       {enEfectivo.length === 0 && <p className="dash-nota">No hay facturas en efectivo en estas fechas.</p>}
+      {enEfectivo.length > 0 && <button className="dash-quitar" onClick={() => setImprimir(true)}>🖨️ Imprimir hoja de depósito</button>}
+      {imprimir && <HojaDeposito facturas={enEfectivo} onCerrar={() => setImprimir(false)} />}
       <p className="dash-nota">
         Facturas cargadas hasta el {fechaBonita(ultima)}.
         {deposito && ` Último depósito: hasta el ${fechaBonita(deposito.hasta)}.`}
         {porDepositar > 0 && <> <button className="dash-quitar" onClick={yaDeposite}>✓ Ya deposité {dinero(porDepositar)}</button></>}
       </p>
     </details>
+  )
+}
+
+// La hoja que antes se hacía a mano y en Excel: "Del 14 al 19 de diciembre", cada factura en
+// efectivo con su valor y la suma al final. Se imprime con los estilos de .documento.
+function HojaDeposito({ facturas, onCerrar }) {
+  const desde = new Date(facturas[0].fecha + 'T12:00'), hasta = new Date(facturas.reduce((m, f) => f.fecha > m ? f.fecha : m, '') + 'T12:00')
+  const mes = d => d.toLocaleDateString('es', { month: 'long' })
+  const titulo = desde.getMonth() === hasta.getMonth()
+    ? `Del ${desde.getDate()} al ${hasta.getDate()} de ${mes(hasta)} del ${hasta.getFullYear()}`
+    : `Del ${desde.getDate()} de ${mes(desde)} al ${hasta.getDate()} de ${mes(hasta)} del ${hasta.getFullYear()}`
+  const total = facturas.reduce((a, f) => a + Number(f.efectivo), 0)
+  return createPortal(
+    <div className="documento-fondo">
+      <div className="documento-barra">
+        <button className="mas" onClick={() => window.print()}>🖨️ Imprimir</button>
+        <span>Hoja de depósito</span>
+        <button className="cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
+      </div>
+      <article className="documento hoja-deposito">
+        <h2>{titulo.charAt(0).toUpperCase() + titulo.slice(1)}</h2>
+        <table>
+          <thead><tr><th>Factura</th><th>Valor</th></tr></thead>
+          <tbody>{facturas.map(f => <tr key={f.clave}><td>F# {Number(f.numero.slice(-9))}</td><td>{dinero(Number(f.efectivo))}</td></tr>)}</tbody>
+          <tfoot><tr><td>TOTAL</td><td>{dinero(total)}</td></tr></tfoot>
+        </table>
+      </article>
+    </div>,
+    document.body,
   )
 }
 
