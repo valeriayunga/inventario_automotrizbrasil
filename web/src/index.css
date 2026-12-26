@@ -473,7 +473,22 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .dash-link { font: inherit; border: 0; background: none; padding: 0; color: var(--d-acento); font-weight: 600; cursor: pointer; text-decoration: underline; }
 .dash-elegir { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .dash-elegir b { min-width: 220px; text-align: center; text-transform: capitalize; }
-.dash-tabla tfoot th { border-top: 2px solid var(--d-linea); }
+.efectivo-arriba { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-left: 6px solid #15803d; }
+.efectivo-arriba span { font-size: 16px; font-weight: 600; color: var(--d-suave); }
+.efectivo-arriba b { font-size: 52px; font-weight: 800; color: #14532d; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.efectivo-arriba small { color: var(--d-suave); font-size: 14px; }
+.efectivo-arriba .dash-boton { margin-top: 8px; }
+.dash-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 8px; }
+.dash-boton { padding: 12px 22px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); }
+.dash-boton:hover { background: #4338ca; }
+.dash-boton.verde { background: #15803d; } .dash-boton.verde:hover { background: #166534; }
+.dash-total td { padding: 10px 8px; background: #dcfce7; color: #14532d; font-size: 18px; font-weight: 800; border-top: 2px solid #15803d; }
+.dash-total td:last-child { font-size: 24px; white-space: nowrap; }
+/* Botón visible para abrir y cerrar las cajas plegables */
+.dash-plegable summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+.dash-plegable summary::-webkit-details-marker { display: none; }
+.dash-plegable summary::after { content: '▼ Abrir'; margin-left: auto; padding: 4px 12px; border: 1px solid var(--d-linea); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--d-texto); white-space: nowrap; }
+.dash-plegable[open] summary::after { content: '▲ Cerrar'; }
 .dash-nota { margin: 0; color: var(--d-suave); font-size: 13px; }
 .dash-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .dash-dos > .dash-caja, .dash-columna > .dash-caja:last-child { margin-bottom: 14px; }
