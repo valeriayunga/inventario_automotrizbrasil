@@ -64,9 +64,12 @@ class _UbicacionPageState extends State<UbicacionPage> {
     _espera = Timer(const Duration(milliseconds: 300), () async {
       try {
         final r = await _service.buscarProductos(texto);
-        if (mounted) setState(() => _resultados = r.take(12).toList());
+        // Si ya se escribió otra cosa, esta respuesta llegó tarde y no cuenta.
+        if (mounted && texto == _q.text) {
+          setState(() => _resultados = r.take(12).toList());
+        }
       } catch (e) {
-        if (mounted) setState(() => _error = '$e');
+        if (mounted && texto == _q.text) setState(() => _error = '$e');
       }
     });
   }

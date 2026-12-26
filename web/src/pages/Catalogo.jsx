@@ -37,7 +37,10 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
   // Se guarda en el navegador para no perderlo al ir al Dashboard o recargar.
   useEffect(() => localStorage.setItem('carrito', JSON.stringify(carrito)), [carrito])
 
+  // Solo vale la última búsqueda: la de "0" tarda más que la de "02442" y al llegar tarde la tapaba.
+  const turno = useRef(0)
   async function buscar(desde = 0) {
+    const mio = ++turno.current
     setCargando(true)
     // Con texto se usa la misma función que el celular (supabase/buscar.sql): tolera errores y ordena por parecido.
     let q = texto.trim()
@@ -47,6 +50,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
     const etiquetas = Object.entries(elegidos).filter(([, v]) => v).map(([g, v]) => `"${g}:${v}"`)
     if (etiquetas.length) q = q.filter('etiquetas', 'cs', `{${etiquetas.join(',')}}`)
     const { data, error } = await q.range(desde, desde + POR_PAGINA - 1)
+    if (mio !== turno.current) return
     setCargando(false)
     setError(error?.message ?? null)
     if (error) return

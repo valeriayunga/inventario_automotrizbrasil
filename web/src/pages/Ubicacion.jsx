@@ -30,9 +30,10 @@ export default function Ubicacion() {
 
   useEffect(() => {
     if (!q.trim()) return setResultados([])
+    let vigente = true // si se siguió escribiendo, la respuesta vieja no cuenta
     const t = setTimeout(() => supabase.rpc('buscar_productos', { q: q.trim() }).select(COLS).limit(12)
-      .then(({ data, error }) => { if (error) return setError(error.message); setResultados(data); setBuscado(q.trim()) }), 300)
-    return () => clearTimeout(t)
+      .then(({ data, error }) => { if (!vigente) return; if (error) return setError(error.message); setResultados(data); setBuscado(q.trim()) }), 300)
+    return () => { vigente = false; clearTimeout(t) }
   }, [q])
 
   useEffect(() => {

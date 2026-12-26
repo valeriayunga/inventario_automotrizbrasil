@@ -238,6 +238,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   final _service = InventarioService();
   final _searchController = TextEditingController();
   Timer? _debounce;
+  int _turno = 0; // solo vale la última búsqueda; una vieja puede llegar tarde
 
   List<Producto> _productos = [];
   Map<String, List<String>> _filtros = {};
@@ -273,6 +274,7 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
   }
 
   Future<void> _cargarProductos(String query) async {
+    final mio = ++_turno;
     setState(() {
       _cargando = true;
       _error = null;
@@ -283,13 +285,13 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
         query,
         etiquetas: [for (final e in _elegidos.entries) '${e.key}:${e.value}'],
       );
-      if (!mounted) return;
+      if (!mounted || mio != _turno) return;
       setState(() {
         _productos = resultados;
         _cargando = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || mio != _turno) return;
       setState(() {
         _error = 'Error al consultar inventario: $e';
         _cargando = false;
