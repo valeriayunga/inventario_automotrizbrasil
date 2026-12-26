@@ -65,7 +65,7 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('carro', 'VW 17210', '(^|[^0-9])(17210|17-210|17/210)([^0-9]|$)', 4),
   ('carro', 'VW 9150', '(^|[^0-9])(9150|9-150|9/150)([^0-9]|$)', 5),
   ('carro', 'VW (todos)', '(^|[^A-Z])(VW|VOLKSWAGEN)([^A-Z]|$)|(^|[^0-9])(17210|17220|17230|17260|9150|9/150|13180|15180|24250)([^0-9]|$)', 6),
-  -- Tipos de Scania: solo si dice SCANIA; con K o el número suelto (P460 solo con P; G380 y P420 no llevan etiqueta).
+  -- Tipos de Scania: solo si dice SCANIA; con K o el número suelto (G380, P420 y P460 solo con su letra).
   ('carro', 'Scania K94', '^(?=.*SCANIA).*K94([^0-9]|$)', 7), -- solo con K: 94 suelto es medida (38*94*31.50)
   ('carro', 'Scania K124', '^(?=.*SCANIA).*(^|[^A-Z0-9.]|K|SCANIA)124([^0-9.]|$)', 7),
   ('carro', 'Scania K310', '^(?=.*SCANIA).*(^|[^A-Z0-9.]|K|SCANIA)310([^0-9.]|$)', 7),
@@ -73,6 +73,8 @@ insert into public.filtros (grupo, nombre, patron, orden) values
   ('carro', 'Scania K360', '^(?=.*SCANIA).*(^|[^A-Z0-9.]|K|SCANIA)360([^0-9.]|$)', 7),
   ('carro', 'Scania K380', '^(?=.*SCANIA).*((^|[^A-Z0-9.]|K|SCANIA)380([^0-9.]|$)|K38([^0-9]|$))', 7), -- K38: mal escrito en SITAC (01165)
   ('carro', 'Scania K410', '^(?=.*SCANIA).*(^|[^A-Z0-9.]|K|SCANIA)410([^0-9.]|$)', 7),
+  ('carro', 'Scania G380', '^(?=.*SCANIA).*G380([^0-9]|$)', 7),
+  ('carro', 'Scania P420', '^(?=.*SCANIA).*P420([^0-9]|$)', 7),
   ('carro', 'Scania P460', '^(?=.*SCANIA).*P460([^0-9]|$)', 7),
   ('carro', 'Scania (todos)', '(^|[^A-Z])(SCANIA)([^A-Z]|$)', 7),
   ('carro', 'Hino', '(^|[^A-Z])(HINO|DUTRO)([^A-Z]|$)', 8),
