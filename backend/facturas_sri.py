@@ -1,14 +1,16 @@
 """Carga las facturas del SRI: qué repuestos se vendieron y cuánto se pagó en efectivo.
 
-Uso:  python facturas_sri.py
+Uso:  python facturas_sri.py          (carga las facturas nuevas)
+      python facturas_sri.py --pdf    (vuelve a hacer y subir el PDF de todas)
 Lee los reportes .txt que se bajan de SRI en línea (Comprobantes electrónicos emitidos) y que
 se guardan en la carpeta facturas_sri/ del proyecto. Con cada clave de acceso le pide el XML
 al servicio público del SRI (no hace falta la clave del SRI), lo guarda en facturas_sri/xml/
 (para no pedirlo dos veces) y sube a Supabase:
   - ventas: cada repuesto de la factura (origen 'factura'), para "lo más vendido".
   - facturas: número, fecha, total y efectivo, para "efectivo por depositar".
-Los datos del cliente NO se suben (las facturas solo quedan en esta compu).
-Antes hay que correr supabase/facturas.sql. Se puede correr varias veces: no duplica.
+  - el PDF de cada factura (ride.py, igual al del SRI) al lugar privado "facturas" de Storage.
+Las tablas no llevan datos del cliente; el PDF sí (por eso el lugar es privado, solo con sesión).
+Antes hay que correr supabase/facturas.sql y supabase/facturas_pdf.sql. Se puede correr varias veces: no duplica.
 """
 import csv
 import glob
@@ -31,13 +33,13 @@ EFECTIVO = "01"  # forma de pago del SRI: sin utilizar el sistema financiero
 
 
 def claves():
-    """Claves de acceso de las facturas de todos los reportes .txt."""
-    out = set()
+    """{clave de acceso: fecha de autorización} de las facturas de todos los reportes .txt."""
+    out = {}
     for f in glob.glob(os.path.join(CARPETA, "*.txt")):
         with open(f, encoding="latin-1") as a:
-            out |= {r["CLAVE_ACCESO"] for r in csv.DictReader(a, delimiter="\t")
+            out |= {r["CLAVE_ACCESO"]: r.get("FECHA_AUTORIZACION", "") for r in csv.DictReader(a, delimiter="\t")
                     if r.get("COMPROBANTE") == "Factura" and r.get("CLAVE_ACCESO")}
-    return sorted(out)
+    return out
 
 
 def bajar(http, clave):
@@ -75,15 +77,39 @@ def leer(clave, xml):
         x[1] += float(d.findtext("precioTotalSinImpuesto")) + sum(float(i.findtext("valor")) for i in d.iterfind("impuestos/impuesto"))
     factura = {"clave": clave, "numero": numero, "fecha": fecha,
                "total": float(f.findtext("infoFactura/importeTotal")), "efectivo": round(efectivo, 2)}
-    ventas = [{"factura": clave, "fecha": fecha, "codigo": c, "cantidad": round(n), "origen": "factura",
+    # mediodía en Ecuador: a medianoche UTC la venta caería el día anterior
+    ventas = [{"factura": clave, "fecha": f"{fecha}T12:00:00-05:00", "codigo": c, "cantidad": round(n), "origen": "factura",
                "precio": round(plata / n, 2) if n else 0} for c, (n, plata) in por_codigo.items()]
     return factura, ventas
 
 
+def subir_pdf(s, clave, xml, fecha_aut):
+    from ride import ride
+    s.storage.from_("facturas").upload(f"{clave}.pdf", ride(xml, fecha_aut),
+                                       {"content-type": "application/pdf", "upsert": "true"})
+
+
 def main():
+    import sys
     from descripciones import supabase as s  # llave de servicio (backend/.env)
-    todas = claves()
-    ya = {r["clave"] for r in s.table("facturas").select("clave").in_("clave", todas).execute().data} if todas else set()
+    autorizadas = claves()
+    todas = sorted(autorizadas)
+    if "--pdf" in sys.argv:
+        hechos = 0
+        for c in todas:
+            ruta = os.path.join(XMLS, c + ".xml")
+            if os.path.exists(ruta):
+                with open(ruta, encoding="utf-8") as a:
+                    subir_pdf(s, c, a.read(), autorizadas[c])
+                hechos += 1
+        print(f"Listo: {hechos} PDF subidos.")
+        return
+    ya = set()  # las ya cargadas, de a 1000 (máximo de Supabase por pedido)
+    while True:
+        lote = s.table("facturas").select("clave").order("clave").range(len(ya), len(ya) + 999).execute().data
+        ya |= {r["clave"] for r in lote}
+        if len(lote) < 1000:
+            break
     nuevas = [c for c in todas if c not in ya]
     print(f"{len(todas)} facturas en los reportes, {len(nuevas)} nuevas.")
     facturas, ventas, malas = [], [], []
@@ -99,6 +125,7 @@ def main():
                 malas.append(c)
                 continue
             fa, ve = leer(c, xml)
+            subir_pdf(s, c, xml, autorizadas[c])
             facturas.append(fa)
             ventas += ve
             if i % 20 == 0:

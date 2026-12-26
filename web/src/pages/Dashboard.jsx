@@ -146,120 +146,175 @@ function ValorOculto({ valor }) {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-// Cada periodo: cuántas barras y dónde empieza la barra i (fecha de inicio).
-const PERIODOS = {
-  mes: { nombre: 'Por mes', n: 12, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth() - 11 + i, 1), etq: d => `${MESES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` },
-  semana: { nombre: 'Por semana', n: 12, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth(), h.getDate() - (h.getDay() + 6) % 7 - 7 * (11 - i)), etq: d => `${d.getDate()} ${MESES[d.getMonth()]}`, largo: 'Semana del ' },
-  dia: { nombre: 'Por día', n: 14, inicio: (h, i) => new Date(h.getFullYear(), h.getMonth(), h.getDate() - 13 + i), etq: d => `${d.getDate()} ${MESES[d.getMonth()]}` },
-}
+// Barras de lo vendido: cada día de la semana (lunes a domingo) o del mes elegido, o cada mes del año.
+const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const MODOS = { semana: 'Por semana', mes: 'Por mes', anio: 'Por año' }
 
-// Barras verticales: cuánto se vendió por mes, semana o día, con el detalle al pasar el mouse.
 function VentasPorMes({ ventas }) {
   const [sobre, setSobre] = useState(null)
-  const [periodo, setPeriodo] = useState('mes')
-  const P = PERIODOS[periodo]
-  const hoy = new Date()
-  const meses = Array.from({ length: P.n }, (_, i) => {
-    const d = P.inicio(hoy, i)
-    return { clave: +d, desde: d, hasta: i < P.n - 1 ? P.inicio(hoy, i + 1) : Infinity, nombre: P.etq(d), total: 0, unidades: 0 }
-  })
+  const [modo, setModo] = useState('semana')
+  const [dia, setDia] = useState(null) // cualquier día del periodo elegido
+  const ultima = ventas.reduce((m, v) => v.fecha > m ? v.fecha : m, '')
+  const elegido = dia ?? (ultima ? new Date(ultima.slice(0, 10) + 'T12:00') : new Date())
+
+  const barras = modo === 'anio'
+    ? Array.from({ length: 12 }, (_, m) => ({ clave: m, nombre: MESES[m], largo: `${MESES[m]} ${elegido.getFullYear()}`,
+        es: d => d.getFullYear() === elegido.getFullYear() && d.getMonth() === m }))
+    : diasDel(modo, elegido).map(d => ({ clave: isoDia(d), nombre: modo === 'semana' ? `${DIAS_SEMANA[d.getDay()]} ${d.getDate()}` : String(d.getDate()),
+        largo: fechaBonita(isoDia(d)), es: x => isoDia(x) === isoDia(d) }))
+  for (const b of barras) { b.total = 0; b.unidades = 0 }
   for (const v of ventas) {
     const d = new Date(v.fecha)
-    const m = meses.find(x => d >= x.desde && d < x.hasta)
-    if (m) { m.total += v.cantidad * v.precio; m.unidades += v.cantidad }
+    const b = barras.find(x => x.es(d))
+    if (b) { b.total += v.cantidad * v.precio; b.unidades += v.cantidad }
   }
-  const max = Math.max(...meses.map(m => m.total), 1)
-  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / P.n
+  const mover = paso => { setSobre(null); setDia(modo === 'semana'
+    ? new Date(elegido.getFullYear(), elegido.getMonth(), elegido.getDate() + 7 * paso)
+    : modo === 'mes' ? new Date(elegido.getFullYear(), elegido.getMonth() + paso, 1)
+      : new Date(elegido.getFullYear() + paso, 0, 1)) }
+  const titulo = modo === 'semana' ? `Semana del ${barras[0].largo} al ${barras[6].largo}`
+    : modo === 'mes' ? elegido.toLocaleDateString('es', { month: 'long', year: 'numeric' }) : String(elegido.getFullYear())
+  const totalPeriodo = barras.reduce((a, b) => a + b.total, 0)
+  const max = Math.max(...barras.map(m => m.total), 1)
+  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / barras.length
 
   return (
-    <section className="dash-caja">
+    <details className="dash-caja dash-plegable" open>
+      <summary>Ventas · {titulo}: {dinero(totalPeriodo)}</summary>
       <div className="dash-periodo">
-        <h3>Ventas {P.nombre.toLowerCase()}</h3>
-        {Object.entries(PERIODOS).map(([k, x]) => (
-          <button key={k} className={k === periodo ? 'activo' : ''} onClick={() => { setPeriodo(k); setSobre(null) }}>{x.nombre}</button>
+        {Object.entries(MODOS).map(([k, nombre]) => (
+          <button key={k} className={k === modo ? 'activo' : ''} onClick={() => { setModo(k); setSobre(null) }}>{nombre}</button>
         ))}
+        <span className="dash-elegir">
+          <button onClick={() => mover(-1)} aria-label="Anterior">‹</button>
+          <b>{titulo}</b>
+          <button onClick={() => mover(1)} aria-label="Siguiente">›</button>
+        </span>
       </div>
-      {ventas.length === 0 ? <p className="dash-nota">Todavía no hay ventas. Se cuentan solas cada vez que se carga el Excel y baja el stock.</p> : (
+      {ventas.length === 0 ? <p className="dash-nota">Todavía no hay ventas.</p> : (
         <div className="dash-grafico">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Ventas ${P.nombre.toLowerCase()}`}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Ventas: ${titulo}`}>
             <line className="dash-base" x1="0" x2={W} y1={H - abajo} y2={H - abajo} />
-            {meses.map((m, i) => {
+            {barras.map((m, i) => {
               const h = (m.total / max) * (H - abajo - arriba)
               const x = i * ancho
+              const hueco = Math.min(14, ancho * 0.15)
               return (
                 <g key={m.clave} onMouseEnter={() => setSobre(i)} onMouseLeave={() => setSobre(null)}>
                   <rect className="dash-hit" x={x} y="0" width={ancho} height={H} />
                   {m.total > 0 && <path className={`dash-barra ${sobre === i ? 'sobre' : ''}`}
-                    d={`M${x + 14} ${H - abajo} V${H - abajo - h + 4} q0 -4 4 -4 h${ancho - 36} q4 0 4 4 V${H - abajo} Z`} />}
-                  {m.total > 0 && <text className="dash-etq" x={x + ancho / 2} y={H - abajo - h - 6}>{'$' + Math.round(m.total).toLocaleString('es')}</text>}
+                    d={`M${x + hueco} ${H - abajo} V${H - abajo - h + 4} q0 -4 4 -4 h${ancho - 2 * hueco - 8} q4 0 4 4 V${H - abajo} Z`} />}
+                  {m.total > 0 && barras.length <= 12 && <text className="dash-etq" x={x + ancho / 2} y={H - abajo - h - 6}>{'$' + Math.round(m.total).toLocaleString('es')}</text>}
                   <text className="dash-eje" x={x + ancho / 2} y={H - 6}>{m.nombre}</text>
                 </g>
               )
             })}
           </svg>
-          {sobre !== null && meses[sobre].total > 0 && (
-            <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / P.n) * 100}%` }}>
-              <b>{(P.largo ?? '') + meses[sobre].nombre}</b>
-              <span>{dinero(meses[sobre].total)}</span>
-              <span>{meses[sobre].unidades} unidades</span>
+          {sobre !== null && barras[sobre].total > 0 && (
+            <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / barras.length) * 100}%` }}>
+              <b>{barras[sobre].largo}</b>
+              <span>{dinero(barras[sobre].total)}</span>
+              <span>{barras[sobre].unidades} unidades</span>
             </div>
           )}
         </div>
       )}
-    </section>
+    </details>
   )
 }
 
-// Efectivo de las facturas (forma de pago 01) que todavía no se depositó en el banco.
+// Efectivo de las facturas (forma de pago 01): lo de cada día de la semana (lunes a domingo)
+// o del mes que se elija, y cuánto falta depositar en el banco.
+const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const fechaBonita = f => new Date(f + 'T12:00').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long' })
+
+function diasDel(modo, d) {
+  const desde = modo === 'semana'
+    ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7) // lunes
+    : new Date(d.getFullYear(), d.getMonth(), 1)
+  const n = modo === 'semana' ? 7 : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  return Array.from({ length: n }, (_, i) => new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() + i))
+}
+
 function Efectivo() {
   const [facturas, setFacturas] = useState(null)
   const [deposito, setDeposito] = useState(undefined) // el último "Ya deposité"
   const [error, setError] = useState(null)
+  const [modo, setModo] = useState('semana')
+  const [dia, setDia] = useState(null) // cualquier día de la semana o del mes elegido
 
   useEffect(() => {
-    todas('facturas', 'fecha,numero,efectivo', 'clave').then(setFacturas, e => setError(e.message))
+    todas('facturas', 'clave,fecha,numero,efectivo,total', 'clave').then(setFacturas, e => setError(e.message))
     supabase.from('depositos').select('hasta,efectivo').order('id', { ascending: false }).limit(1)
       .then(({ data, error }) => error ? setError(error.message) : setDeposito(data[0] ?? null))
   }, [])
 
-  if (error) return <section className="dash-caja"><h3>Efectivo por depositar</h3><p className="dash-nota">No se pudo leer: {error}</p></section>
-  if (!facturas || deposito === undefined) return null
-  if (facturas.length === 0) return null // todavía no se cargaron facturas del SRI
+  if (error) return <section className="dash-caja"><h3>Efectivo</h3><p className="dash-nota">No se pudo leer: {error}</p></section>
+  if (!facturas || deposito === undefined || facturas.length === 0) return null // sin facturas del SRI todavía
 
-  const fechaBonita = f => new Date(f + 'T12:00').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long' })
-  const pendientes = facturas.filter(f => f.efectivo > 0 && (!deposito || f.fecha > deposito.hasta))
-  const porDia = {}
-  for (const f of pendientes) porDia[f.fecha] = (porDia[f.fecha] ?? 0) + Number(f.efectivo)
-  const total = Object.values(porDia).reduce((a, b) => a + b, 0)
   const ultima = facturas.reduce((m, f) => f.fecha > m ? f.fecha : m, '')
+  const elegido = dia ?? new Date(ultima + 'T12:00')
+  const porDia = {}
+  for (const f of facturas) {
+    const x = (porDia[f.fecha] ??= { efectivo: 0, total: 0 })
+    x.efectivo += Number(f.efectivo)
+    x.total += Number(f.total)
+  }
+  const dias = diasDel(modo, elegido).map(d => ({ fecha: isoDia(d), ...(porDia[isoDia(d)] ?? { efectivo: 0, total: 0 }) }))
+  const suma = k => dias.reduce((a, d) => a + d[k], 0)
+  const enEfectivo = facturas.filter(f => f.efectivo > 0 && f.fecha >= dias[0].fecha && f.fecha <= dias.at(-1).fecha)
+    .sort((a, b) => a.numero.localeCompare(b.numero))
+  const porDepositar = facturas.filter(f => !deposito || f.fecha > deposito.hasta).reduce((a, f) => a + Number(f.efectivo), 0)
+  const mover = paso => setDia(modo === 'semana'
+    ? new Date(elegido.getFullYear(), elegido.getMonth(), elegido.getDate() + 7 * paso)
+    : new Date(elegido.getFullYear(), elegido.getMonth() + paso, 1))
+  const titulo = modo === 'semana'
+    ? `Semana del ${fechaBonita(dias[0].fecha)} al ${fechaBonita(dias[6].fecha)}`
+    : elegido.toLocaleDateString('es', { month: 'long', year: 'numeric' })
+
+  // El PDF (igual al del SRI) está en el lugar privado "facturas": se abre con un link de 10 minutos.
+  async function verPdf(clave) {
+    const ventana = window.open('', '_blank') // se abre ya, si no el navegador lo bloquea
+    const { data, error } = await supabase.storage.from('facturas').createSignedUrl(`${clave}.pdf`, 600)
+    if (error) { ventana?.close(); setError(`No se encontró el PDF: ${error.message}`) }
+    else if (ventana) ventana.location = data.signedUrl
+  }
 
   async function yaDeposite() {
-    if (!confirm(`¿Ya depositaste ${dinero(total)}? Se pone en cero hasta el ${fechaBonita(ultima)}.`)) return
-    const { error } = await supabase.from('depositos').insert({ hasta: ultima, efectivo: total })
+    if (!confirm(`¿Ya depositaste ${dinero(porDepositar)}? Se pone en cero hasta el ${fechaBonita(ultima)}.`)) return
+    const { error } = await supabase.from('depositos').insert({ hasta: ultima, efectivo: porDepositar })
     if (error) setError(error.message)
-    else setDeposito({ hasta: ultima, efectivo: total })
+    else setDeposito({ hasta: ultima, efectivo: porDepositar })
   }
 
   return (
-    <section className="dash-caja dash-efectivo">
+    <details className="dash-caja dash-plegable" open>
+      <summary>Efectivo · por depositar {dinero(porDepositar)}</summary>
       <div className="dash-periodo">
-        <h3>Efectivo por depositar</h3>
-        {total > 0 && <button onClick={yaDeposite}>✓ Ya deposité</button>}
+        <button className={modo === 'semana' ? 'activo' : ''} onClick={() => setModo('semana')}>Por semana</button>
+        <button className={modo === 'mes' ? 'activo' : ''} onClick={() => setModo('mes')}>Por mes</button>
+        <span className="dash-elegir">
+          <button onClick={() => mover(-1)} aria-label="Anterior">‹</button>
+          <b>{titulo}</b>
+          <button onClick={() => mover(1)} aria-label="Siguiente">›</button>
+        </span>
       </div>
-      <b className="dash-efectivo-total">{dinero(total)}</b>
+      {/* Igual que la hoja de la tienda: cada factura con efectivo (forma de pago 01) y la suma al final. */}
+      <table className="dash-tabla">
+        <thead><tr><th>Factura</th><th>Día</th><th>Efectivo</th></tr></thead>
+        <tbody>{enEfectivo.map(f => (
+          <tr key={f.clave}><td><button className="dash-link" onClick={() => verPdf(f.clave)}>📄 F# {Number(f.numero.slice(-9))}</button></td>
+            <td>{fechaBonita(f.fecha)}</td><td>{dinero(Number(f.efectivo))}</td></tr>
+        ))}</tbody>
+        <tfoot><tr><th>Total a depositar</th><th></th><th>{dinero(suma('efectivo'))}</th></tr></tfoot>
+      </table>
+      {enEfectivo.length === 0 && <p className="dash-nota">No hay facturas en efectivo en estas fechas.</p>}
       <p className="dash-nota">
-        {deposito ? `Desde el último depósito (hasta el ${fechaBonita(deposito.hasta)}). ` : ''}
         Facturas cargadas hasta el {fechaBonita(ultima)}.
+        {deposito && ` Último depósito: hasta el ${fechaBonita(deposito.hasta)}.`}
+        {porDepositar > 0 && <> <button className="dash-quitar" onClick={yaDeposite}>✓ Ya deposité {dinero(porDepositar)}</button></>}
       </p>
-      {total > 0 && (
-        <table className="dash-tabla">
-          <thead><tr><th>Día</th><th>Efectivo</th></tr></thead>
-          <tbody>{Object.entries(porDia).sort().reverse().map(([d, v]) => (
-            <tr key={d}><td>{fechaBonita(d)}</td><td>{dinero(v)}</td></tr>
-          ))}</tbody>
-        </table>
-      )}
-    </section>
+    </details>
   )
 }
 

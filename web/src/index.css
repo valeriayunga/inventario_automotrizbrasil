@@ -463,7 +463,10 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .dash-caja h3, .dash-plegable summary { margin: 0 0 12px; font-size: 15px; color: var(--d-texto); font-weight: 700; }
 .dash-plegable summary { margin: 0; cursor: pointer; }
 .dash-plegable[open] summary { margin-bottom: 12px; }
-.dash-efectivo-total { display: block; font-size: 40px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+.dash-link { font: inherit; border: 0; background: none; padding: 0; color: var(--d-acento); font-weight: 600; cursor: pointer; text-decoration: underline; }
+.dash-elegir { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.dash-elegir b { min-width: 220px; text-align: center; text-transform: capitalize; }
+.dash-tabla tfoot th { border-top: 2px solid var(--d-linea); }
 .dash-nota { margin: 0; color: var(--d-suave); font-size: 13px; }
 .dash-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .dash-dos > .dash-caja, .dash-columna > .dash-caja:last-child { margin-bottom: 14px; }

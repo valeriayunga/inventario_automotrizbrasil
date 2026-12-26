@@ -28,4 +28,4 @@ def test_leer():
     assert factura == {"clave": "clave", "numero": "001-001-000000123", "fecha": "2026-12-21", "total": 34.5, "efectivo": 20.0}
     por = {v["codigo"]: v for v in ventas}
     assert por["02500"]["cantidad"] == 2 and por["02500"]["precio"] == 11.5
-    assert por["01467"]["cantidad"] == 1 and por["01467"]["origen"] == "factura"
+    assert por["01467"]["cantidad"] == 1 and por["01467"]["origen"] == "factura" and por["01467"]["fecha"] == "2026-12-21T12:00:00-05:00"
