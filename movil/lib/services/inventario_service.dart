@@ -117,9 +117,22 @@ class InventarioService {
       'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo',
       'codigo');
 
-  // Ventas deducidas del stock (supabase/ventas.sql).
-  Future<List<Map<String, dynamic>>> ventas() =>
-      _todas('ventas', 'fecha,codigo,cantidad,precio', 'id');
+  // Ventas de las facturas del SRI y, antes de la primera factura, las deducidas del stock
+  // (igual que ventasReales en la web: así no se cuentan dos veces).
+  Future<List<Map<String, dynamic>>> ventas() async {
+    final todas =
+        await _todas('ventas', 'fecha,codigo,cantidad,precio,origen', 'id');
+    final facturas = todas.where((v) => v['origen'] == 'factura');
+    if (facturas.isEmpty) return todas;
+    final desde = facturas
+        .map((v) => DateTime.parse(v['fecha']))
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    return todas
+        .where((v) =>
+            v['origen'] == 'factura' ||
+            DateTime.parse(v['fecha']).isBefore(desde))
+        .toList();
+  }
 
   static const _columnasProducto =
       'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion';

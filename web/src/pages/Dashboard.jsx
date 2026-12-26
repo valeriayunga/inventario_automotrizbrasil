@@ -4,7 +4,7 @@ import { supabase } from '../supabase'
 import Cargando from '../Cargando'
 import { contar, marcas } from '../marcas'
 import { logoDe } from '../etiquetas'
-import { DIA, bajoMinimo, quePedir } from '../prediccion'
+import { DIA, bajoMinimo, quePedir, ventasReales } from '../prediccion'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
@@ -24,7 +24,7 @@ async function todas(tabla, columnas, orden) {
 }
 
 // Resumen del negocio. Los filtros de arriba (carro, sistema, tipo) cambian todo lo de abajo.
-// Las ventas salen de supabase/ventas.sql: se cuentan cuando se carga el Excel y baja el stock.
+// Las ventas salen de las facturas del SRI (backend/facturas_sri.py) y, antes de eso, del stock (supabase/ventas.sql).
 export default function Dashboard() {
   const [productos, setProductos] = useState(null)
   const [ventas, setVentas] = useState([])
@@ -36,7 +36,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo', 'codigo').then(setProductos, e => setError(e.message))
-    todas('ventas', 'fecha,codigo,cantidad,precio', 'id').then(setVentas, e => setError(e.message))
+    todas('ventas', 'fecha,codigo,cantidad,precio,origen', 'id').then(v => setVentas(ventasReales(v)), e => setError(e.message))
     supabase.from('filtros').select('grupo,nombre').order('orden').then(({ data }) => setFiltros(data ?? []))
   }, [])
 
@@ -77,6 +77,7 @@ export default function Dashboard() {
       </div>
       {ver && <ListaRepuestos titulo={CUADROS[ver].titulo} filas={lista.filter(CUADROS[ver].filtro)} alCerrar={() => setVer(null)} />}
 
+      <Efectivo />
       <VentasPorMes ventas={vendidas} />
 
       <div className="dash-dos">
@@ -204,6 +205,59 @@ function VentasPorMes({ ventas }) {
             </div>
           )}
         </div>
+      )}
+    </section>
+  )
+}
+
+// Efectivo de las facturas (forma de pago 01) que todavía no se depositó en el banco.
+function Efectivo() {
+  const [facturas, setFacturas] = useState(null)
+  const [deposito, setDeposito] = useState(undefined) // el último "Ya deposité"
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    todas('facturas', 'fecha,numero,efectivo', 'clave').then(setFacturas, e => setError(e.message))
+    supabase.from('depositos').select('hasta,efectivo').order('id', { ascending: false }).limit(1)
+      .then(({ data, error }) => error ? setError(error.message) : setDeposito(data[0] ?? null))
+  }, [])
+
+  if (error) return <section className="dash-caja"><h3>Efectivo por depositar</h3><p className="dash-nota">No se pudo leer: {error}</p></section>
+  if (!facturas || deposito === undefined) return null
+  if (facturas.length === 0) return null // todavía no se cargaron facturas del SRI
+
+  const fechaBonita = f => new Date(f + 'T12:00').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long' })
+  const pendientes = facturas.filter(f => f.efectivo > 0 && (!deposito || f.fecha > deposito.hasta))
+  const porDia = {}
+  for (const f of pendientes) porDia[f.fecha] = (porDia[f.fecha] ?? 0) + Number(f.efectivo)
+  const total = Object.values(porDia).reduce((a, b) => a + b, 0)
+  const ultima = facturas.reduce((m, f) => f.fecha > m ? f.fecha : m, '')
+
+  async function yaDeposite() {
+    if (!confirm(`¿Ya depositaste ${dinero(total)}? Se pone en cero hasta el ${fechaBonita(ultima)}.`)) return
+    const { error } = await supabase.from('depositos').insert({ hasta: ultima, efectivo: total })
+    if (error) setError(error.message)
+    else setDeposito({ hasta: ultima, efectivo: total })
+  }
+
+  return (
+    <section className="dash-caja dash-efectivo">
+      <div className="dash-periodo">
+        <h3>Efectivo por depositar</h3>
+        {total > 0 && <button onClick={yaDeposite}>✓ Ya deposité</button>}
+      </div>
+      <b className="dash-efectivo-total">{dinero(total)}</b>
+      <p className="dash-nota">
+        {deposito ? `Desde el último depósito (hasta el ${fechaBonita(deposito.hasta)}). ` : ''}
+        Facturas cargadas hasta el {fechaBonita(ultima)}.
+      </p>
+      {total > 0 && (
+        <table className="dash-tabla">
+          <thead><tr><th>Día</th><th>Efectivo</th></tr></thead>
+          <tbody>{Object.entries(porDia).sort().reverse().map(([d, v]) => (
+            <tr key={d}><td>{fechaBonita(d)}</td><td>{dinero(v)}</td></tr>
+          ))}</tbody>
+        </table>
       )}
     </section>
   )

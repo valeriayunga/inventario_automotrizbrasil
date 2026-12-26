@@ -1,5 +1,12 @@
 export const DIA = 86400000
 
+// Desde que hay facturas del SRI, esas son las ventas de verdad: las deducidas del stock
+// en esas fechas se quitan para no contar dos veces.
+export function ventasReales(ventas) {
+  const desde = Math.min(...ventas.filter(v => v.origen === 'factura').map(v => +new Date(v.fecha)))
+  return ventas.filter(v => v.origen === 'factura' || +new Date(v.fecha) < desde)
+}
+
 export const bajoMinimo = p => p.stock_minimo > 0 && p.stock < p.stock_minimo
 
 // Qué pedir: los que están bajo su stock mínimo, y (con ventas) los que se acaban en menos de 30 días

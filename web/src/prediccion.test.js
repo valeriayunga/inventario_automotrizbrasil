@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DIA, bajoMinimo, quePedir } from './prediccion.js'
+import { DIA, bajoMinimo, quePedir, ventasReales } from './prediccion.js'
 
 test('qué pedir: lo que se acaba en menos de 30 días', () => {
   const hoy = Date.UTC(2027, 5, 1)
@@ -23,4 +23,14 @@ test('qué pedir: bajo el mínimo, aunque no haya ventas', () => {
   assert.deepEqual(quePedir(productos, [], { conVentas: false }).map(p => p.codigo), ['F'])
   assert.equal(bajoMinimo({ stock: 0, stock_minimo: 1 }), true)
   assert.equal(bajoMinimo({ stock: 0, stock_minimo: null }), false)
+})
+
+test('ventas reales: desde la primera factura no cuentan las del stock', () => {
+  const ventas = [
+    { codigo: 'A', origen: 'stock', fecha: '2026-11-20T10:00:00Z' },
+    { codigo: 'B', origen: 'stock', fecha: '2026-12-05T10:00:00Z' },
+    { codigo: 'C', origen: 'factura', fecha: '2026-12-01' },
+  ]
+  assert.deepEqual(ventasReales(ventas).map(v => v.codigo), ['A', 'C'])
+  assert.equal(ventasReales(ventas.slice(0, 2)).length, 2) // sin facturas, todas
 })
