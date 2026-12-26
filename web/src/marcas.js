@@ -1,10 +1,10 @@
 // Marcas de carro de cada repuesto, sacadas de sus etiquetas "carro:..." (supabase/filtros.sql).
-// "Mercedes (todos)" y "VW (todos)" cuentan como la marca; los modelos (Mercedes 1721, VW 9150...) no se repiten.
+// "Mercedes (todos)", "VW (todos)" y "Scania (todos)" cuentan como la marca; los modelos (Mercedes 1721, Scania K380...) no se repiten.
 export function marcas(p) {
   const m = (p.etiquetas ?? [])
     .filter(e => e.startsWith('carro:'))
     .map(e => e.slice(6))
-    .filter(e => !/^(Mercedes|VW) (?!\(todos\))/.test(e))
+    .filter(e => !/^(Mercedes|VW|Scania) (?!\(todos\))/.test(e))
     .map(e => e.replace(' (todos)', ''))
   return m.length ? m : ['Sin marca']
 }

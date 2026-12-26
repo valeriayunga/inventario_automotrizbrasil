@@ -50,7 +50,7 @@ List<String> marcasCarro(List<String> etiquetas) {
   final m = [
     for (final e in etiquetas)
       if (e.startsWith('carro:') &&
-          !RegExp(r'^(Mercedes|VW) (?!\(todos\))').hasMatch(e.substring(6)))
+          !RegExp(r'^(Mercedes|VW|Scania) (?!\(todos\))').hasMatch(e.substring(6)))
         e.substring(6).replaceAll(' (todos)', ''),
   ];
   return m.isEmpty ? ['Sin marca'] : m;

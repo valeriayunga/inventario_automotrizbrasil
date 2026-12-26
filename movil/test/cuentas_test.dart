@@ -33,6 +33,7 @@ void main() {
         marcasCarro(
             ['carro:Mercedes 1721', 'carro:Mercedes (todos)', 'carro:Hino']),
         ['Mercedes', 'Hino']);
+    expect(marcasCarro(['carro:Scania K380', 'carro:Scania (todos)']), ['Scania']);
     expect(marcasCarro(['marca:Bosch']), ['Sin marca']);
     expect(contar(['a', 'b', 'b']).first.key, 'b');
   });
