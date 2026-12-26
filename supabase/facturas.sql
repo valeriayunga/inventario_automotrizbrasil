@@ -33,4 +33,4 @@ alter table public.depositos enable row level security;
 drop policy if exists "con sesion" on public.depositos;
 create policy "con sesion" on public.depositos for all to authenticated using (true) with check (true);
 grant select, insert on public.depositos to authenticated;
-grant select on public.depositos to service_role;
+grant select, insert on public.depositos to service_role;

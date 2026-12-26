@@ -11,7 +11,7 @@ const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, max
 // Las facturas las carga backend/facturas_sri.py.
 export default function Efectivo() {
   const [facturas, setFacturas] = useState(null)
-  const [deposito, setDeposito] = useState(undefined) // el último "Ya deposité"
+  const [depositos, setDepositos] = useState(undefined) // registro de "Ya deposité", el último primero
   const [error, setError] = useState(null)
   const [modo, setModo] = useState('semana')
   const [dia, setDia] = useState(null) // cualquier día de la semana o del mes elegido
@@ -19,12 +19,13 @@ export default function Efectivo() {
 
   useEffect(() => {
     todas('facturas', 'clave,fecha,numero,efectivo,total', 'clave').then(setFacturas, e => setError(e.message))
-    supabase.from('depositos').select('hasta,efectivo').order('id', { ascending: false }).limit(1)
-      .then(({ data, error }) => error ? setError(error.message) : setDeposito(data[0] ?? null))
+    supabase.from('depositos').select('id,hasta,efectivo,creado').order('id', { ascending: false })
+      .then(({ data, error }) => error ? setError(error.message) : setDepositos(data))
   }, [])
 
   if (error) return <p className="error">No se pudo leer: {error}</p>
-  if (!facturas || deposito === undefined) return <Cargando />
+  if (!facturas || depositos === undefined) return <Cargando />
+  const deposito = depositos[0]
   if (facturas.length === 0) return <p className="dash-nota">Todavía no hay facturas del SRI cargadas.</p>
 
   const ultima = facturas.reduce((m, f) => f.fecha > m ? f.fecha : m, '')
@@ -49,11 +50,17 @@ export default function Efectivo() {
     else if (ventana) ventana.location = data.signedUrl
   }
 
+  // "Ya deposité" vale hasta el último día de la semana o mes que se está viendo (o la última factura).
+  const hastaElegida = dias.at(-1).fecha < ultima ? dias.at(-1).fecha : ultima
+  const aDepositar = facturas.filter(f => (!deposito || f.fecha > deposito.hasta) && f.fecha <= hastaElegida)
+    .reduce((a, f) => a + Number(f.efectivo), 0)
+
   async function yaDeposite() {
-    if (!confirm(`¿Ya depositaste ${dinero(porDepositar)}? Se pone en cero hasta el ${fechaBonita(ultima)}.`)) return
-    const { error } = await supabase.from('depositos').insert({ hasta: ultima, efectivo: porDepositar })
+    if (!confirm(`¿Ya depositaste ${dinero(aDepositar)}? Queda pagado todo hasta el ${fechaBonita(hastaElegida)}.`)) return
+    const { data, error } = await supabase.from('depositos').insert({ hasta: hastaElegida, efectivo: Math.round(aDepositar * 100) / 100 })
+      .select('id,hasta,efectivo,creado').single()
     if (error) setError(error.message)
-    else setDeposito({ hasta: ultima, efectivo: porDepositar })
+    else setDepositos([data, ...depositos])
   }
 
   return (
@@ -66,7 +73,6 @@ export default function Efectivo() {
           Facturas cargadas hasta el {fechaBonita(ultima)}.
           {deposito && ` Último depósito: hasta el ${fechaBonita(deposito.hasta)}.`}
         </small>
-        {porDepositar > 0 && <button className="dash-boton verde" onClick={yaDeposite}>✓ Ya deposité {dinero(porDepositar)}</button>}
       </section>
 
       <section className="dash-caja">
@@ -91,8 +97,22 @@ export default function Efectivo() {
       {enEfectivo.length === 0 && <p className="dash-nota">No hay facturas en efectivo en estas fechas.</p>}
       <div className="dash-acciones">
         {enEfectivo.length > 0 && <button className="dash-boton" onClick={() => setImprimir(true)}>🖨️ Imprimir hoja de depósito</button>}
+        {aDepositar > 0 && <button className="dash-boton verde" onClick={yaDeposite}>✓ Ya deposité {dinero(aDepositar)}</button>}
       </div>
       {imprimir && <HojaDeposito facturas={enEfectivo} onCerrar={() => setImprimir(false)} />}
+      </section>
+
+      <section className="dash-caja">
+        <h3>Registro de depósitos</h3>
+        {depositos.length === 0 ? <p className="dash-nota">Todavía no hay depósitos anotados.</p> : (
+          <table className="dash-tabla">
+            <thead><tr><th>Pagado hasta</th><th>Valor</th><th>Anotado el</th></tr></thead>
+            <tbody>{depositos.map(d => (
+              <tr key={d.id}><td>{fechaBonita(d.hasta)}</td><td>{dinero(Number(d.efectivo))}</td>
+                <td>{new Date(d.creado).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
       </section>
     </div>
   )
