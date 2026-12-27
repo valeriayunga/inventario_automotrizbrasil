@@ -696,6 +696,9 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .calendario td.pagado::after { content: '✓'; font-size: 10px; color: #15803d; vertical-align: super; }
 .calendario td.elegido, .calendario tr[role=button]:hover td.elegido { background: #16a34a; color: #fff; }
 .efectivo-calendario .dash-boton { width: 100%; }
+.dash-desde { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 12px; }
+.dash-desde label { font-weight: 600; }
+.dash-desde select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 16px; }
 .dash-boton.blanco { background: #fff; color: var(--brand); border: 2px solid var(--brand); }
 .dash-boton.blanco:hover { background: #eef2ff; }
 .calendario td button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

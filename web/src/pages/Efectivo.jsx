@@ -19,6 +19,7 @@ export default function Efectivo() {
   const [editar, setEditar] = useState(false) // tocar días sueltos para agregar o quitar
   const [imprimir, setImprimir] = useState(false)
   const [juntando, setJuntando] = useState(false) // juntando los PDF de todas las facturas
+  const [desdeNumero, setDesdeNumero] = useState(null) // imprimir desde esta factura (si está en los días elegidos)
 
   useEffect(() => {
     todas('facturas', 'clave,fecha,numero,efectivo,total', 'clave').then(setFacturas, e => setError(e.message))
@@ -39,6 +40,8 @@ export default function Efectivo() {
   const enEfectivo = facturas.filter(f => f.efectivo > 0 && f.fecha >= inicio && f.fecha <= fin)
     .sort((a, b) => a.numero.localeCompare(b.numero))
   const todasDelRango = facturas.filter(f => f.fecha >= inicio && f.fecha <= fin).sort((a, b) => a.numero.localeCompare(b.numero))
+  const desde = todasDelRango.some(f => f.numero === desdeNumero) ? desdeNumero : todasDelRango[0]?.numero
+  const aImprimir = todasDelRango.filter(f => f.numero >= desde)
   const totalPeriodo = enEfectivo.reduce((a, f) => a + Number(f.efectivo), 0)
   const porDepositar = facturas.filter(f => !deposito || f.fecha > deposito.hasta).reduce((a, f) => a + Number(f.efectivo), 0)
   const mesVisto = mes ?? new Date(fin + 'T12:00')
@@ -78,7 +81,7 @@ export default function Efectivo() {
     const ventana = window.open('', '_blank') // se abre ya, si no el navegador lo bloquea
     setJuntando(true)
     try {
-      const { data, error } = await supabase.storage.from('facturas').createSignedUrls(todasDelRango.map(f => `${f.clave}.pdf`), 600)
+      const { data, error } = await supabase.storage.from('facturas').createSignedUrls(aImprimir.map(f => `${f.clave}.pdf`), 600)
       if (error) throw error
       const faltan = data.filter(x => x.error)
       if (faltan.length) throw new Error(`faltan ${faltan.length} PDF`)
@@ -139,8 +142,17 @@ export default function Efectivo() {
       {enEfectivo.length === 0 && <p className="dash-nota">No hay facturas en efectivo en estas fechas.</p>}
       <div className="dash-acciones">
         {enEfectivo.length > 0 && <button className="dash-boton" onClick={() => setImprimir(true)}>🖨️ Imprimir hoja de depósito</button>}
-        {todasDelRango.length > 0 && <button className="dash-boton" disabled={juntando} onClick={imprimirFacturas}>
-          {juntando ? 'Juntando facturas…' : `🧾 Imprimir todas las facturas (${todasDelRango.length})`}</button>}
+        {todasDelRango.length > 0 && (
+          <span className="dash-desde">
+            <label>Desde la factura{' '}
+              <select value={desde} onChange={e => setDesdeNumero(e.target.value)}>
+                {todasDelRango.map(f => <option key={f.clave} value={f.numero}>F# {Number(f.numero.slice(-9))} ({fechaBonita(f.fecha)})</option>)}
+              </select>
+            </label>
+            <button className="dash-boton" disabled={juntando} onClick={imprimirFacturas}>
+              {juntando ? 'Juntando facturas…' : `🧾 Imprimir ${aImprimir.length === todasDelRango.length ? 'todas las' : aImprimir.length} facturas${aImprimir.length === todasDelRango.length ? ` (${aImprimir.length})` : ''}`}</button>
+          </span>
+        )}
         {aDepositar > 0 && <button className="dash-boton verde" onClick={yaDeposite}>✓ Ya deposité {dinero(aDepositar)}</button>}
       </div>
       {imprimir && <HojaDeposito facturas={enEfectivo} onCerrar={() => setImprimir(false)} />}
