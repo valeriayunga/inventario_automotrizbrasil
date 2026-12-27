@@ -18,6 +18,7 @@ export default function Efectivo() {
   const [mes, setMes] = useState(null) // el mes que muestra el calendario
   const [editar, setEditar] = useState(false) // tocar días sueltos para agregar o quitar
   const [imprimir, setImprimir] = useState(false)
+  const [juntando, setJuntando] = useState(false) // juntando los PDF de todas las facturas
 
   useEffect(() => {
     todas('facturas', 'clave,fecha,numero,efectivo,total', 'clave').then(setFacturas, e => setError(e.message))
@@ -37,6 +38,7 @@ export default function Efectivo() {
   const { inicio, fin } = rango ?? { inicio: semanaUltima[0], fin: semanaUltima[5] } // lunes a sábado: el domingo casi no se vende
   const enEfectivo = facturas.filter(f => f.efectivo > 0 && f.fecha >= inicio && f.fecha <= fin)
     .sort((a, b) => a.numero.localeCompare(b.numero))
+  const todasDelRango = facturas.filter(f => f.fecha >= inicio && f.fecha <= fin).sort((a, b) => a.numero.localeCompare(b.numero))
   const totalPeriodo = enEfectivo.reduce((a, f) => a + Number(f.efectivo), 0)
   const porDepositar = facturas.filter(f => !deposito || f.fecha > deposito.hasta).reduce((a, f) => a + Number(f.efectivo), 0)
   const mesVisto = mes ?? new Date(fin + 'T12:00')
@@ -68,6 +70,32 @@ export default function Efectivo() {
     const { data, error } = await supabase.storage.from('facturas').createSignedUrl(`${clave}.pdf`, 600)
     if (error) { ventana?.close(); setError(`No se encontró el PDF: ${error.message}`) }
     else if (ventana) ventana.location = data.signedUrl
+  }
+
+  // Todas las facturas de las fechas elegidas (efectivo, transferencia, tarjeta) en un solo PDF para imprimir
+  // de una vez, en vez de una por una en el programa de facturación.
+  async function imprimirFacturas() {
+    const ventana = window.open('', '_blank') // se abre ya, si no el navegador lo bloquea
+    setJuntando(true)
+    try {
+      const { data, error } = await supabase.storage.from('facturas').createSignedUrls(todasDelRango.map(f => `${f.clave}.pdf`), 600)
+      if (error) throw error
+      const faltan = data.filter(x => x.error)
+      if (faltan.length) throw new Error(`faltan ${faltan.length} PDF`)
+      const { PDFDocument } = await import('pdf-lib') // se carga solo cuando se usa
+      const archivos = await Promise.all(data.map(x => fetch(x.signedUrl).then(r => r.arrayBuffer())))
+      const junto = await PDFDocument.create()
+      for (const archivo of archivos) {
+        const pdf = await PDFDocument.load(archivo)
+        for (const pagina of await junto.copyPages(pdf, pdf.getPageIndices())) junto.addPage(pagina)
+      }
+      const url = URL.createObjectURL(new Blob([await junto.save()], { type: 'application/pdf' }))
+      if (ventana) ventana.location = url
+    } catch (e) {
+      ventana?.close()
+      setError(`No se pudieron juntar las facturas: ${e.message}`)
+    }
+    setJuntando(false)
   }
 
   // "Ya deposité" vale hasta el último día que se está viendo (o la última factura).
@@ -111,6 +139,8 @@ export default function Efectivo() {
       {enEfectivo.length === 0 && <p className="dash-nota">No hay facturas en efectivo en estas fechas.</p>}
       <div className="dash-acciones">
         {enEfectivo.length > 0 && <button className="dash-boton" onClick={() => setImprimir(true)}>🖨️ Imprimir hoja de depósito</button>}
+        {todasDelRango.length > 0 && <button className="dash-boton" disabled={juntando} onClick={imprimirFacturas}>
+          {juntando ? 'Juntando facturas…' : `🧾 Imprimir todas las facturas (${todasDelRango.length})`}</button>}
         {aDepositar > 0 && <button className="dash-boton verde" onClick={yaDeposite}>✓ Ya deposité {dinero(aDepositar)}</button>}
       </div>
       {imprimir && <HojaDeposito facturas={enEfectivo} onCerrar={() => setImprimir(false)} />}
