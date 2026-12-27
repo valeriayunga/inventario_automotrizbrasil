@@ -4,17 +4,19 @@ import { supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
 import { diasDel, fechaBonita, isoDia } from '../fechas'
 
+const mas = (f, n) => { const d = new Date(f + 'T12:00'); return isoDia(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)) }
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // Efectivo de las facturas del SRI (forma de pago 01, sin utilización del sistema financiero):
-// la hoja de cada semana (lunes a domingo) o mes, para imprimir y depositar en el banco.
+// la hoja de la semana (lunes a domingo) o semanas que se toquen en el calendario, para imprimir y depositar en el banco.
 // Las facturas las carga backend/facturas_sri.py.
 export default function Efectivo() {
   const [facturas, setFacturas] = useState(null)
   const [depositos, setDepositos] = useState(undefined) // registro de "Ya deposité", el último primero
   const [error, setError] = useState(null)
-  const [modo, setModo] = useState('semana')
-  const [dia, setDia] = useState(null) // cualquier día de la semana o del mes elegido
+  const [rango, setRango] = useState(null) // { inicio, fin } elegido en el calendario
+  const [mes, setMes] = useState(null) // el mes que muestra el calendario
+  const [editar, setEditar] = useState(false) // tocar días sueltos para agregar o quitar
   const [imprimir, setImprimir] = useState(false)
 
   useEffect(() => {
@@ -29,18 +31,36 @@ export default function Efectivo() {
   if (facturas.length === 0) return <p className="dash-nota">Todavía no hay facturas del SRI cargadas.</p>
 
   const ultima = facturas.reduce((m, f) => f.fecha > m ? f.fecha : m, '')
-  const elegido = dia ?? new Date(ultima + 'T12:00')
-  const dias = diasDel(modo, elegido).map(d => ({ fecha: isoDia(d) }))
-  const enEfectivo = facturas.filter(f => f.efectivo > 0 && f.fecha >= dias[0].fecha && f.fecha <= dias.at(-1).fecha)
+  const primera = facturas.reduce((m, f) => f.fecha < m ? f.fecha : m, ultima)
+  const despuesDelDeposito = deposito ? mas(deposito.hasta, 1) : primera
+  const semanaUltima = diasDel('semana', new Date(ultima + 'T12:00')).map(isoDia)
+  const { inicio, fin } = rango ?? { inicio: semanaUltima[0], fin: semanaUltima[5] } // lunes a sábado: el domingo casi no se vende
+  const enEfectivo = facturas.filter(f => f.efectivo > 0 && f.fecha >= inicio && f.fecha <= fin)
     .sort((a, b) => a.numero.localeCompare(b.numero))
   const totalPeriodo = enEfectivo.reduce((a, f) => a + Number(f.efectivo), 0)
   const porDepositar = facturas.filter(f => !deposito || f.fecha > deposito.hasta).reduce((a, f) => a + Number(f.efectivo), 0)
-  const mover = paso => setDia(modo === 'semana'
-    ? new Date(elegido.getFullYear(), elegido.getMonth(), elegido.getDate() + 7 * paso)
-    : new Date(elegido.getFullYear(), elegido.getMonth() + paso, 1))
-  const titulo = modo === 'semana'
-    ? `Semana del ${fechaBonita(dias[0].fecha)} al ${fechaBonita(dias[6].fecha)}`
-    : elegido.toLocaleDateString('es', { month: 'long', year: 'numeric' })
+  const mesVisto = mes ?? new Date(fin + 'T12:00')
+
+  // Tocar una semana elige solo esa; para juntar más días está "Agregar o quitar días".
+  function tocarSemana(lunes, domingo) {
+    setRango({ inicio: lunes, fin: domingo })
+    setMes(mesVisto) // que el calendario no salte de mes si la semana termina en el siguiente
+  }
+  // Editar: un día de afuera estira lo verde hasta ahí; un día verde lo achica desde la orilla más cercana.
+  function tocarDia(f) {
+    const n = x => new Date(x + 'T12:00') / 864e5
+    if (f < inicio) setRango({ inicio: f, fin })
+    else if (f > fin) setRango({ inicio, fin: f })
+    else if (inicio === fin) return // queda al menos un día
+    else if (n(f) - n(inicio) <= n(fin) - n(f)) setRango({ inicio: mas(f, 1), fin })
+    else setRango({ inicio, fin: mas(f, -1) })
+    setMes(mesVisto)
+  }
+  function todoLoQueFalta() {
+    const hoy = isoDia(new Date()) // hasta hoy, aunque falten facturas por cargar
+    setRango({ inicio: despuesDelDeposito, fin: hoy > ultima ? hoy : ultima })
+    setMes(null)
+  }
 
   // El PDF (igual al del SRI) está en el lugar privado "facturas": se abre con un link de 10 minutos.
   async function verPdf(clave) {
@@ -50,8 +70,8 @@ export default function Efectivo() {
     else if (ventana) ventana.location = data.signedUrl
   }
 
-  // "Ya deposité" vale hasta el último día de la semana o mes que se está viendo (o la última factura).
-  const hastaElegida = dias.at(-1).fecha < ultima ? dias.at(-1).fecha : ultima
+  // "Ya deposité" vale hasta el último día que se está viendo (o la última factura).
+  const hastaElegida = fin < ultima ? fin : ultima
   const aDepositar = facturas.filter(f => (!deposito || f.fecha > deposito.hasta) && f.fecha <= hastaElegida)
     .reduce((a, f) => a + Number(f.efectivo), 0)
 
@@ -76,15 +96,9 @@ export default function Efectivo() {
       </section>
 
       <section className="dash-caja">
-      <div className="dash-periodo">
-        <button className={modo === 'semana' ? 'activo' : ''} onClick={() => setModo('semana')}>Por semana</button>
-        <button className={modo === 'mes' ? 'activo' : ''} onClick={() => setModo('mes')}>Por mes</button>
-        <span className="dash-elegir">
-          <button onClick={() => mover(-1)} aria-label="Anterior">‹</button>
-          <b>{titulo}</b>
-          <button onClick={() => mover(1)} aria-label="Siguiente">›</button>
-        </span>
-      </div>
+      <div className="efectivo-cuerpo">
+      <div className="efectivo-tabla">
+      <h3>Del {fechaBonita(inicio)} al {fechaBonita(fin)}</h3>
       {/* Igual que la hoja de la tienda: cada factura con efectivo (forma de pago 01) y la suma al final. */}
       <table className="dash-tabla">
         <thead><tr><th>Factura</th><th>Día</th><th>Efectivo</th></tr></thead>
@@ -100,6 +114,16 @@ export default function Efectivo() {
         {aDepositar > 0 && <button className="dash-boton verde" onClick={yaDeposite}>✓ Ya deposité {dinero(aDepositar)}</button>}
       </div>
       {imprimir && <HojaDeposito facturas={enEfectivo} onCerrar={() => setImprimir(false)} />}
+      </div>
+      <aside className="efectivo-calendario">
+        <Calendario mes={mesVisto} onMes={p => setMes(new Date(mesVisto.getFullYear(), mesVisto.getMonth() + p, 1))}
+          inicio={inicio} fin={fin} pagadoHasta={deposito?.hasta} onSemana={tocarSemana} onDia={editar && tocarDia} />
+        <p className="dash-nota">{editar ? 'Toca un día de afuera para agregarlo, o un día verde para quitarlo.'
+          : 'Toca una semana para verla. Para juntar más días usa el botón de abajo.'}</p>
+        <button className="dash-boton blanco" onClick={() => setEditar(!editar)}>{editar ? '✓ Listo' : '✏️ Agregar o quitar días'}</button>
+        {porDepositar > 0 && <button className="dash-boton" onClick={todoLoQueFalta}>Todo lo que falta depositar</button>}
+      </aside>
+      </div>
       </section>
 
       <section className="dash-caja">
@@ -114,6 +138,42 @@ export default function Efectivo() {
           </table>
         )}
       </section>
+    </div>
+  )
+}
+
+// Calendario del mes: cada fila es una semana y al tocarla se elige de lunes a sábado.
+// Verde: lo elegido. Gris con ✓: ya depositado. Raya: la semana de hoy.
+function Calendario({ mes, onMes, inicio, fin, pagadoHasta, onSemana, onDia }) {
+  const hoy = isoDia(new Date())
+  const semanas = []
+  for (let l = diasDel('semana', new Date(mes.getFullYear(), mes.getMonth(), 1))[0]; l <= new Date(mes.getFullYear(), mes.getMonth() + 1, 0); l = new Date(l.getFullYear(), l.getMonth(), l.getDate() + 7))
+    semanas.push(diasDel('semana', l))
+  return (
+    <div className="calendario">
+      <div className="cal-cabeza">
+        <button onClick={() => onMes(-1)} aria-label="Mes anterior">‹</button>
+        <b>{mes.toLocaleDateString('es', { month: 'long', year: 'numeric' })}</b>
+        <button onClick={() => onMes(1)} aria-label="Mes siguiente">›</button>
+      </div>
+      <table>
+        <thead><tr>{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => <th key={i}>{x}</th>)}</tr></thead>
+        <tbody>{semanas.map(s => {
+          const f = s.map(isoDia)
+          return (
+            <tr key={f[0]} className={f.includes(hoy) ? 'hoy' : ''} {...!onDia && {
+              tabIndex: 0, role: 'button', 'aria-label': `Semana del ${fechaBonita(f[0])} al ${fechaBonita(f[5])}`,
+              onClick: () => onSemana(f[0], f[5]), onKeyDown: e => e.key === 'Enter' && onSemana(f[0], f[5]),
+            }}>
+              {s.map((d, i) => (
+                <td key={f[i]} className={[d.getMonth() !== mes.getMonth() && 'fuera', f[i] >= inicio && f[i] <= fin && 'elegido',
+                  pagadoHasta && f[i] <= pagadoHasta && 'pagado'].filter(Boolean).join(' ')}>
+                  {onDia && !(pagadoHasta && f[i] <= pagadoHasta) ? <button onClick={() => onDia(f[i])} aria-label={fechaBonita(f[i])}>{d.getDate()}</button> : d.getDate()}</td>
+              ))}
+            </tr>
+          )
+        })}</tbody>
+      </table>
     </div>
   )
 }

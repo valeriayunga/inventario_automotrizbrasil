@@ -676,3 +676,27 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .palet-carga svg { width: 26%; }
 .palet-carga.hojas { flex-direction: column; align-items: stretch; gap: 0; padding: 0 22px; margin-bottom: -12px; }
 .palet-carga.hojas svg { width: 100%; margin-top: -9px; }
+.efectivo-cuerpo { display: flex; flex-wrap: wrap-reverse; gap: 24px; align-items: flex-start; }
+.efectivo-tabla { flex: 1 1 360px; }
+.efectivo-tabla h3 { margin-top: 0; text-transform: capitalize; }
+.efectivo-calendario { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; }
+.calendario { border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #fff; }
+.cal-cabeza { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-cabeza b { font-size: 17px; }
+.cal-cabeza b::first-letter { text-transform: uppercase; }
+.cal-cabeza button { width: 40px; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 22px; cursor: pointer; }
+.calendario table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+.calendario th { font-size: 13px; color: var(--d-suave); }
+.calendario td { text-align: center; padding: 8px 0; font-size: 16px; font-weight: 600; }
+.calendario tr[role=button] { cursor: pointer; }
+.calendario tr[role=button]:hover td { background: #e0f2fe; }
+.calendario tr.hoy td { border-bottom: 3px solid #1d4ed8; }
+.calendario td.fuera { color: #94a3b8; font-weight: 400; }
+.calendario td.pagado { color: #94a3b8; background: #f1f5f9; }
+.calendario td.pagado::after { content: '✓'; font-size: 10px; color: #15803d; vertical-align: super; }
+.calendario td.elegido, .calendario tr[role=button]:hover td.elegido { background: #16a34a; color: #fff; }
+.efectivo-calendario .dash-boton { width: 100%; }
+.dash-boton.blanco { background: #fff; color: var(--brand); border: 2px solid var(--brand); }
+.dash-boton.blanco:hover { background: #eef2ff; }
+.calendario td button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.calendario td:has(button):hover { outline: 2px solid #1d4ed8; outline-offset: -2px; }
