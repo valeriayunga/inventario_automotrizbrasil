@@ -36,14 +36,14 @@ def plata(v):
     return f"{float(v or 0):,.2f}"
 
 
-def ride(xml, fecha_autorizacion=""):
+def ride(xml, fecha_autorizacion="", con_logo=True):
     f = ET.fromstring(xml.encode("utf-8"))
     t = lambda ruta, raiz=f: (raiz.findtext(ruta) or "").strip()
     P = lambda texto, estilo=CHICA: Paragraph(texto, estilo)
     clave = t("infoTributaria/claveAcceso")
 
     # Arriba a la izquierda: logo y datos del emisor. A la derecha: RUC, número, autorización y clave.
-    logo = Image(logo_chico(), width=70 * mm, height=28 * mm, kind="proportional") if os.path.exists(LOGO) else P("NO TIENE LOGO", NEGRA)
+    logo = Image(logo_chico(), width=70 * mm, height=28 * mm, kind="proportional") if con_logo and os.path.exists(LOGO) else P("NO TIENE LOGO", NEGRA)  # las de proveedores no llevan nuestro logo
     emisor = Table([[P(t("infoTributaria/razonSocial"), NEGRA)],
                     [P(t("infoTributaria/nombreComercial"))],
                     [P(f"<b>Dirección Matriz:</b> {t('infoTributaria/dirMatriz')}")],

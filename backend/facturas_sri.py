@@ -83,9 +83,9 @@ def leer(clave, xml):
     return factura, ventas
 
 
-def subir_pdf(s, clave, xml, fecha_aut):
+def subir_pdf(s, clave, xml, fecha_aut, con_logo=True):
     from ride import ride
-    s.storage.from_("facturas").upload(f"{clave}.pdf", ride(xml, fecha_aut),
+    s.storage.from_("facturas").upload(f"{clave}.pdf", ride(xml, fecha_aut, con_logo),
                                        {"content-type": "application/pdf", "upsert": "true"})
 
 

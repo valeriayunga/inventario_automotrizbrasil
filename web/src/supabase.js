@@ -15,3 +15,11 @@ export async function todas(tabla, columnas, orden) {
     if (data.length < 1000) return filas
   }
 }
+
+// El PDF de una factura (igual al del SRI) está en el lugar privado "facturas": se abre con un link de 10 minutos.
+export async function abrirPdf(clave) {
+  const ventana = window.open('', '_blank') // se abre ya, si no el navegador lo bloquea
+  const { data, error } = await supabase.storage.from('facturas').createSignedUrl(`${clave}.pdf`, 600)
+  if (error) { ventana?.close(); throw new Error(`No se encontró el PDF: ${error.message}`) }
+  if (ventana) ventana.location = data.signedUrl
+}

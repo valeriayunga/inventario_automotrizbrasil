@@ -23,11 +23,15 @@ export default function Dashboard() {
   const [error, setError] = useState(null)
   const irAlCatalogo = useNavigate()
   const [ver, setVer] = useState(null) // qué cuadrito está abierto para ver sus repuestos
+  const [compras, setCompras] = useState(null) // { facturas, compras, proveedores } para Compras y ventas
 
   useEffect(() => {
     todas('productos', 'codigo,nombre,stock,costo_promedio,precio_1,etiquetas,stock_minimo', 'codigo').then(setProductos, e => setError(e.message))
     todas('ventas', 'fecha,codigo,cantidad,precio,origen', 'id').then(v => setVentas(ventasReales(v)), e => setError(e.message))
     supabase.from('filtros').select('grupo,nombre').order('orden').then(({ data }) => setFiltros(data ?? []))
+    // si todavía no hay compras cargadas, el cuadro no sale (el resto del resumen sigue)
+    Promise.all([todas('facturas', 'fecha,total', 'clave'), todas('compras', 'fecha,total,ruc', 'clave'), todas('proveedores_sri', 'ruc,nombre,repuestos', 'ruc')])
+      .then(([facturas, compras, proveedores]) => setCompras({ facturas, compras, proveedores }), () => {})
   }, [])
 
   if (error) return <p className="error">Error: {error}</p>
@@ -68,6 +72,7 @@ export default function Dashboard() {
       {ver && <ListaRepuestos titulo={CUADROS[ver].titulo} filas={lista.filter(CUADROS[ver].filtro)} alCerrar={() => setVer(null)} />}
 
       <VentasPorMes ventas={vendidas} />
+      {compras?.compras.length > 0 && <ComprasYVentas {...compras} />}
 
       <div className="dash-dos">
         <PorMarca productos={lista} filtros={filtros} carro={elegidos.carro} alElegir={c => elegir('carro', c)} />
@@ -207,6 +212,74 @@ function VentasPorMes({ ventas }) {
             </div>
           )}
         </div>
+      )}
+    </details>
+  )
+}
+
+// Compras a proveedores de repuestos y ventas (facturas del SRI) mes a mes, y a quién se compra más.
+function ComprasYVentas({ facturas, compras, proveedores }) {
+  const [sobre, setSobre] = useState(null)
+  const ultima = compras.reduce((m, c) => c.fecha > m ? c.fecha : m, '')
+  const [anio, setAnio] = useState(Number(ultima.slice(0, 4)))
+  const repuestos = new Map(proveedores.filter(p => p.repuestos).map(p => [p.ruc, p.nombre]))
+  const delAnio = compras.filter(c => repuestos.has(c.ruc) && c.fecha.startsWith(anio))
+  const meses = MESES.map((nombre, m) => {
+    const es = f => f.startsWith(`${anio}-${String(m + 1).padStart(2, '0')}`)
+    return { nombre, ventas: facturas.filter(f => es(f.fecha)).reduce((a, f) => a + Number(f.total), 0),
+      compras: delAnio.filter(c => es(c.fecha)).reduce((a, c) => a + Number(c.total), 0) }
+  })
+  const porProveedor = Object.entries(Object.groupBy(delAnio, c => c.ruc))
+    .map(([ruc, l]) => ({ nombre: repuestos.get(ruc), total: l.reduce((a, c) => a + Number(c.total), 0) }))
+    .sort((a, b) => b.total - a.total).slice(0, 5)
+  const max = Math.max(...meses.flatMap(m => [m.ventas, m.compras]), 1)
+  const W = 1100, H = 230, abajo = 24, arriba = 22, ancho = W / 12, barra = ancho * 0.32
+  const alto = v => (v / max) * (H - abajo - arriba)
+  const columna = (x, v, clase) => v > 0 && <path className={`dash-barra ${clase}`}
+    d={`M${x} ${H - abajo} V${H - abajo - alto(v) + 4} q0 -4 4 -4 h${barra - 8} q4 0 4 4 V${H - abajo} Z`} />
+
+  return (
+    <details className="dash-caja dash-plegable" open>
+      <summary>Compras y ventas · {anio}</summary>
+      <div className="dash-periodo">
+        <span className="dash-leyenda"><i className="ventas" /> Ventas <i className="compras" /> Compras de repuestos</span>
+        <span className="dash-elegir">
+          <button onClick={() => setAnio(anio - 1)} aria-label="Año anterior">‹</button>
+          <b>{anio}</b>
+          <button onClick={() => setAnio(anio + 1)} aria-label="Año siguiente">›</button>
+        </span>
+      </div>
+      <div className="dash-grafico">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Compras y ventas de ${anio}`}>
+          <line className="dash-base" x1="0" x2={W} y1={H - abajo} y2={H - abajo} />
+          {meses.map((m, i) => (
+            <g key={m.nombre} onMouseEnter={() => setSobre(i)} onMouseLeave={() => setSobre(null)}>
+              <rect className="dash-hit" x={i * ancho} y="0" width={ancho} height={H} />
+              {columna(i * ancho + ancho / 2 - barra - 1, m.ventas, 'ventas')}
+              {columna(i * ancho + ancho / 2 + 1, m.compras, 'compras')}
+              <text className="dash-eje" x={i * ancho + ancho / 2} y={H - 6}>{m.nombre}</text>
+            </g>
+          ))}
+        </svg>
+        {sobre !== null && (meses[sobre].ventas > 0 || meses[sobre].compras > 0) && (
+          <div className="dash-tooltip" style={{ left: `${((sobre + 0.5) / 12) * 100}%` }}>
+            <b>{meses[sobre].nombre} {anio}</b>
+            <span>Ventas: {dinero(meses[sobre].ventas)}</span>
+            <span>Compras: {dinero(meses[sobre].compras)}</span>
+          </div>
+        )}
+      </div>
+      <table className="dash-tabla dash-solo-lector">
+        <caption>Compras y ventas por mes</caption>
+        <thead><tr><th>Mes</th><th>Ventas</th><th>Compras</th></tr></thead>
+        <tbody>{meses.map(m => <tr key={m.nombre}><td>{m.nombre}</td><td>{dinero(m.ventas)}</td><td>{dinero(m.compras)}</td></tr>)}</tbody>
+      </table>
+      <h3>A quién le compras más · {anio}</h3>
+      {porProveedor.length === 0 ? <p className="dash-nota">No hay compras de repuestos este año.</p> : (
+        <ul className="dash-ranking">{porProveedor.map(p => (
+          <li key={p.nombre}><span>{p.nombre}</span>
+            <i style={{ width: `${(p.total / porProveedor[0].total) * 100}%` }} /><b>{dinero(p.total)}</b></li>
+        ))}</ul>
       )}
     </details>
   )

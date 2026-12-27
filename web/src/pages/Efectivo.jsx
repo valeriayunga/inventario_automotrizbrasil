@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { supabase, todas } from '../supabase'
+import { abrirPdf, supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
 import { diasDel, fechaBonita, isoDia } from '../fechas'
 
@@ -67,13 +67,7 @@ export default function Efectivo() {
     setMes(null)
   }
 
-  // El PDF (igual al del SRI) está en el lugar privado "facturas": se abre con un link de 10 minutos.
-  async function verPdf(clave) {
-    const ventana = window.open('', '_blank') // se abre ya, si no el navegador lo bloquea
-    const { data, error } = await supabase.storage.from('facturas').createSignedUrl(`${clave}.pdf`, 600)
-    if (error) { ventana?.close(); setError(`No se encontró el PDF: ${error.message}`) }
-    else if (ventana) ventana.location = data.signedUrl
-  }
+  const verPdf = clave => abrirPdf(clave).catch(e => setError(e.message))
 
   // Todas las facturas de las fechas elegidas (efectivo, transferencia, tarjeta) en un solo PDF para imprimir
   // de una vez, en vez de una por una en el programa de facturación.

@@ -703,3 +703,25 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .dash-boton.blanco:hover { background: #eef2ff; }
 .calendario td button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .calendario td:has(button):hover { outline: 2px solid #1d4ed8; outline-offset: -2px; }
+/* Compras y ventas (Dashboard) y página Proveedores */
+.dash-barra.ventas { fill: #4f46e5; }
+.dash-barra.compras { fill: #d97706; }
+.dash-leyenda { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--d-texto); }
+.dash-leyenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.dash-leyenda i.ventas { background: #4f46e5; } .dash-leyenda i.compras { background: #d97706; margin-left: 10px; }
+.dash-solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.dash-ranking { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.dash-ranking li { display: grid; grid-template-columns: minmax(140px, 260px) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.dash-ranking span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-ranking i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: #d97706; min-width: 4px; }
+.dash-ranking b { font-variant-numeric: tabular-nums; }
+.por-pagar { border-left-color: #b45309; } .por-pagar b { color: #7c2d12; }
+.proveedores .dash-tabla { font-size: 14px; }
+.proveedores tr.vencida td { background: #fef2f2; color: #991b1b; font-weight: 600; }
+.proveedores tr.pronto td { background: #fffbeb; }
+.proveedores tr.fila-tocable { cursor: pointer; } .proveedores tr.fila-tocable:hover td { background: #f8fafc; }
+.proveedores tr.sub td { background: #f8fafc; font-size: 13px; padding-left: 24px; }
+.dash-boton.chico { padding: 8px 14px; font-size: 14px; }
+.lista-proveedores { list-style: none; padding: 0; columns: 2 320px; }
+.lista-proveedores li { padding: 6px 0; break-inside: avoid; }
+.lista-proveedores input { width: 20px; height: 20px; vertical-align: middle; }

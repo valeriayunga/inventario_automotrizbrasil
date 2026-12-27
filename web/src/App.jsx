@@ -9,6 +9,7 @@ import Cotizaciones from './pages/Cotizaciones.jsx'
 import Clientes from './pages/Clientes.jsx'
 import Ubicacion from './pages/Ubicacion.jsx'
 import Efectivo from './pages/Efectivo.jsx'
+import Proveedores from './pages/Proveedores.jsx'
 import Cargando from './Cargando'
 
 // Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
@@ -17,6 +18,7 @@ const paginas = [
   { ruta: '/clientes', nombre: 'Clientes', icono: '👥', Pagina: Clientes },
   { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊', Pagina: Dashboard },
   { ruta: '/efectivo', nombre: 'Efectivo', icono: '💰', Pagina: Efectivo },
+  { ruta: '/proveedores', nombre: 'Proveedores', icono: '🚚', Pagina: Proveedores },
   { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍', Pagina: Ubicacion },
   { ruta: '/porcobrar', nombre: 'Por Cobrar', icono: '💵', Pagina: PorCobrar },
   { ruta: '/cotizaciones', nombre: 'Cotizaciones', icono: '🧾', Pagina: Cotizaciones },
