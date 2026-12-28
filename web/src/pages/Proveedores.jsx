@@ -5,6 +5,7 @@ import { fechaBonita, isoDia } from '../fechas'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const numero = c => `F# ${Number(c.numero.slice(-9))}`
+const otroMes = (m, n) => isoDia(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)).slice(0, 7)
 const mesBonito = m => { const t = new Date(m + '-15T12:00').toLocaleDateString('es', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
 
 // Facturas de los proveedores (las carga backend/compras_sri.py): qué falta pagar y cuánto se compró.
@@ -15,6 +16,7 @@ export default function Proveedores() {
   const [notas, setNotas] = useState(null) // notas de crédito: devoluciones que se restan de una factura
   const [error, setError] = useState(null)
   const [mes, setMes] = useState(null) // cualquier día del mes elegido
+  const [mesPagar, setMesPagar] = useState(null) // "2027-01": mes de "faltan pagar" que se ve
   const [abierto, setAbierto] = useState(null) // ruc del proveedor que muestra sus facturas
   const [precios, setPrecios] = useState(null) // { detalle, equivalencias, productos } para Precios de compra
 
@@ -43,6 +45,9 @@ export default function Proveedores() {
   const sumaSaldo = l => l.reduce((a, c) => a + saldo(c), 0)
   const devoluciones = notas.filter(n => deRepuestos.has(n.ruc)).sort((a, b) => b.fecha.localeCompare(a.fecha))
   const vencidas = porPagar.filter(c => c.vence < hoy)
+  // empieza en el primer mes con algo por pagar (así no se esconde nada vencido)
+  const verPagar = mesPagar ?? porPagar[0]?.vence.slice(0, 7) ?? hoy.slice(0, 7)
+  const delMesPagar = porPagar.filter(c => c.vence.startsWith(verPagar))
 
   const ultima = compras.reduce((m, c) => c.fecha > m ? c.fecha : m, '')
   const elegido = mes ?? new Date(ultima + 'T12:00')
@@ -75,14 +80,21 @@ export default function Proveedores() {
       </section>
 
       <section className="dash-caja">
-        <h3>Facturas a crédito que faltan pagar</h3>
-        {porPagar.length === 0 ? <p className="dash-nota">No hay nada por pagar.</p> : (
+        <div className="dash-periodo">
+          <h3>Facturas a crédito que faltan pagar</h3>
+          {porPagar.length > 0 && <span className="dash-elegir">
+            <button onClick={() => setMesPagar(otroMes(verPagar, -1))} aria-label="Mes anterior">‹</button>
+            <b>{mesBonito(verPagar)}</b>
+            <button onClick={() => setMesPagar(otroMes(verPagar, 1))} aria-label="Mes siguiente">›</button>
+          </span>}
+        </div>
+        {porPagar.length === 0 ? <p className="dash-nota">No hay nada por pagar.</p> : delMesPagar.length === 0 ? <p className="dash-nota">No hay nada que pagar en {mesBonito(verPagar).toLowerCase()}.</p> : (
           <table className="dash-tabla">
             <thead><tr><th>Proveedor</th><th>Factura</th><th>Hay que pagar hasta</th><th>Valor</th><th></th></tr></thead>
-            {/* por el mes en que hay que pagar */}
-            {Object.entries(Object.groupBy(porPagar, c => c.vence.slice(0, 7))).map(([mes, lista]) => (
-              <tbody key={mes}>
-                <tr className="mes-pagar"><td colSpan="3">{mesBonito(mes)}</td><td colSpan="2">{dinero(sumaSaldo(lista))}</td></tr>
+            {/* solo el mes elegido (el mes en que hay que pagar) */}
+            {[delMesPagar].map(lista => (
+              <tbody key={verPagar}>
+                <tr className="mes-pagar"><td colSpan="3">Hay que pagar en {mesBonito(verPagar).toLowerCase()}</td><td colSpan="2">{dinero(sumaSaldo(lista))}</td></tr>
                 {lista.map(c => (
                   <tr key={c.clave} className={c.vence < hoy ? 'vencida' : c.vence <= enUnaSemana ? 'pronto' : ''}>
                     <td>{nombre[c.ruc]}</td>
