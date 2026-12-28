@@ -725,3 +725,6 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .lista-proveedores { list-style: none; padding: 0; columns: 2 320px; }
 .lista-proveedores li { padding: 6px 0; break-inside: avoid; }
 .lista-proveedores input { width: 20px; height: 20px; vertical-align: middle; }
+.dash-buscar { width: 100%; max-width: 420px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 16px; }
+.dash-barato { color: #15803d; font-weight: 700; white-space: nowrap; }
+.dash-subio { color: #b91c1c; font-weight: 700; }

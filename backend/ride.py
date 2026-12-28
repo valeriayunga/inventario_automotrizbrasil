@@ -98,9 +98,10 @@ def ride(xml, fecha_autorizacion="", con_logo=True):
     adicional = [[P("Información Adicional", NEGRA), ""]] + [
         [P(c.get("nombre", "")), P(c.text or "")] for c in f.iterfind("infoAdicional/campoAdicional")]
     info = Table(adicional, colWidths=[30 * mm, 80 * mm], style=CAJA + [("SPAN", (0, 0), (-1, 0))])
-    pagos = Table([[P("Forma de pago", NEGRA), P("Valor", NEGRA)]] + [
-        [P(PAGOS.get(t("formaPago", p), t("formaPago", p))), P(plata(t("total", p)), DER)] for p in f.iterfind("infoFactura/pagos/pago")],
-        colWidths=[80 * mm, 30 * mm], style=[("GRID", (0, 0), (-1, -1), 0.6, colors.black), ("ALIGN", (1, 1), (1, -1), "RIGHT")])
+    pagos = Table([[P("Forma de pago", NEGRA), P("Plazo", NEGRA), P("Valor", NEGRA)]] + [
+        [P(PAGOS.get(t("formaPago", p), t("formaPago", p))), P(f"{t('plazo', p)} {t('unidadTiempo', p).lower()}".strip()),
+         P(plata(t("total", p)), DER)] for p in f.iterfind("infoFactura/pagos/pago")],
+        colWidths=[62 * mm, 20 * mm, 28 * mm], style=[("GRID", (0, 0), (-1, -1), 0.6, colors.black), ("ALIGN", (2, 1), (2, -1), "RIGHT")])
     pie = Table([[Table([[info], [Spacer(1, 3 * mm)], [pagos]], colWidths=[112 * mm]), totales]],
                 colWidths=[116 * mm, 70 * mm], style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])
 

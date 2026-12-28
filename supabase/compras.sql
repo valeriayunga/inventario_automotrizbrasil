@@ -38,3 +38,29 @@ create policy "pagar con sesion" on public.compras for update to authenticated u
 grant select on public.compras to authenticated;
 grant update (pagada) on public.compras to authenticated;
 grant select, insert, update on public.compras to service_role;
+
+-- Cada línea de la factura del proveedor: su código, su nombre y el costo unitario sin IVA.
+create table if not exists public.compras_detalle (
+  clave text not null,             -- compras.clave
+  linea int not null,
+  codigo_proveedor text not null,
+  descripcion text not null,
+  cantidad numeric(12, 4) not null,
+  costo numeric(12, 4) not null,
+  primary key (clave, linea)
+);
+-- Qué repuesto nuestro es cada código de cada proveedor (se revisa uno por uno).
+create table if not exists public.equivalencias (
+  ruc text not null,
+  codigo_proveedor text not null,
+  codigo text not null,            -- productos.codigo
+  primary key (ruc, codigo_proveedor)
+);
+alter table public.compras_detalle enable row level security;
+alter table public.equivalencias enable row level security;
+drop policy if exists "leer con sesion" on public.compras_detalle;
+create policy "leer con sesion" on public.compras_detalle for select to authenticated using (true);
+drop policy if exists "leer con sesion" on public.equivalencias;
+create policy "leer con sesion" on public.equivalencias for select to authenticated using (true);
+grant select on public.compras_detalle, public.equivalencias to authenticated;
+grant select, insert, update on public.compras_detalle, public.equivalencias to service_role;

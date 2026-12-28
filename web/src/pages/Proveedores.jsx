@@ -14,10 +14,14 @@ export default function Proveedores() {
   const [error, setError] = useState(null)
   const [mes, setMes] = useState(null) // cualquier día del mes elegido
   const [abierto, setAbierto] = useState(null) // ruc del proveedor que muestra sus facturas
+  const [precios, setPrecios] = useState(null) // { detalle, equivalencias, productos } para Precios de compra
 
   useEffect(() => {
     todas('proveedores_sri', 'ruc,nombre,repuestos', 'ruc').then(setProveedores, e => setError(e.message))
     todas('compras', 'clave,ruc,numero,fecha,total,vence,pagada', 'clave').then(setCompras, e => setError(e.message))
+    Promise.all([todas('compras_detalle', 'clave,codigo_proveedor,costo', 'clave'), todas('equivalencias', 'ruc,codigo_proveedor,codigo', 'ruc'),
+      todas('productos', 'codigo,nombre', 'codigo')])
+      .then(([detalle, equivalencias, productos]) => setPrecios({ detalle, equivalencias, productos }), e => setError(e.message))
   }, [])
 
   if (error) return <p className="error">No se pudo leer: {error}</p>
@@ -95,7 +99,7 @@ export default function Proveedores() {
             {porProveedor.map(([ruc, lista]) => (
               <tbody key={ruc}>
                 <tr className="fila-tocable" onClick={() => setAbierto(abierto === ruc ? null : ruc)}>
-                  <td><button className="dash-link">{abierto === ruc ? '▲' : '▼'} {nombre[ruc]}</button></td>
+                  <td><button className="dash-link">{abierto === ruc ? '▲' : '▼'} {nombre[ruc]}</button> <small>RUC {ruc}</small></td>
                   <td>{lista.length}</td><td>{dinero(suma(lista))}</td>
                 </tr>
                 {abierto === ruc && lista.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(c => (
@@ -112,15 +116,62 @@ export default function Proveedores() {
         )}
       </section>
 
+      {precios && <PreciosDeCompra {...precios} compras={compras} nombre={nombre} />}
+
       <details className="dash-caja dash-plegable">
         <summary>¿Cuáles son de repuestos?</summary>
         <p className="dash-nota">Los que no tienen visto (oficina, supermercado, banco...) no se cuentan en ninguna parte.</p>
         <ul className="lista-proveedores">
           {[...proveedores].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => (
-            <li key={p.ruc}><label><input type="checkbox" checked={p.repuestos} onChange={() => cambiarRepuestos(p)} /> {p.nombre}</label></li>
+            <li key={p.ruc}><label><input type="checkbox" checked={p.repuestos} onChange={() => cambiarRepuestos(p)} /> {p.nombre} <small>RUC {p.ruc}</small></label></li>
           ))}
         </ul>
       </details>
     </div>
+  )
+}
+
+// Cuánto costó cada repuesto (sin IVA) a cada proveedor: el último precio, si subió desde la compra
+// anterior y quién lo vende más barato. Solo los códigos ya unidos en la tabla equivalencias.
+function PreciosDeCompra({ detalle, equivalencias, productos, compras, nombre }) {
+  const [buscar, setBuscar] = useState('')
+  const deCompra = Object.fromEntries(compras.map(c => [c.clave, c]))
+  const nuestro = Object.fromEntries(equivalencias.map(e => [`${e.ruc}|${e.codigo_proveedor}`, e.codigo]))
+  const nombreDe = Object.fromEntries(productos.map(p => [p.codigo, p.nombre]))
+  const lineas = detalle.map(d => ({ ...d, compra: deCompra[d.clave] })).filter(d => d.compra)
+    .map(d => ({ ...d, codigo: nuestro[`${d.compra.ruc}|${d.codigo_proveedor}`] })).filter(d => d.codigo)
+    .sort((a, b) => a.compra.fecha.localeCompare(b.compra.fecha))
+  // por repuesto y proveedor: la última compra y la anterior
+  const filas = []
+  for (const [codigo, l] of Object.entries(Object.groupBy(lineas, d => d.codigo))) {
+    const porProveedor = Object.values(Object.groupBy(l, d => d.compra.ruc)).map(x => ({ ultima: x.at(-1), antes: x.at(-2) }))
+    const barato = porProveedor.length > 1 && Math.min(...porProveedor.map(x => Number(x.ultima.costo)))
+    for (const x of porProveedor) filas.push({ codigo, ...x, barato: Number(x.ultima.costo) === barato })
+  }
+  const q = buscar.trim().toUpperCase()
+  const vistas = filas.filter(f => !q || f.codigo.includes(q) || nombreDe[f.codigo]?.toUpperCase().includes(q))
+    .sort((a, b) => a.codigo.localeCompare(b.codigo))
+
+  return (
+    <details className="dash-caja dash-plegable" open>
+      <summary>Precio de compra de cada repuesto</summary>
+      <input className="dash-buscar" type="search" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar por código o nombre" />
+      {vistas.length === 0 ? <p className="dash-nota">No hay repuestos con precio de compra todavía.</p> : (
+        <table className="dash-tabla">
+          <thead><tr><th>Repuesto</th><th>Proveedor</th><th>Último precio (sin IVA)</th><th>Antes</th></tr></thead>
+          <tbody>{vistas.map(f => {
+            const subio = f.antes && Number(f.ultima.costo) > Number(f.antes.costo)
+            return (
+              <tr key={f.codigo + f.ultima.compra.ruc}>
+                <td><b>{f.codigo}</b> {nombreDe[f.codigo]}</td>
+                <td>{nombre[f.ultima.compra.ruc]}{f.barato && <span className="dash-barato"> ★ Más barato</span>}</td>
+                <td>{dinero(Number(f.ultima.costo))} <small>{fechaBonita(f.ultima.compra.fecha)}</small></td>
+                <td className={subio ? 'dash-subio' : ''}>{f.antes ? `${subio ? '▲ Subió · ' : ''}${dinero(Number(f.antes.costo))}` : '—'}</td>
+              </tr>
+            )
+          })}</tbody>
+        </table>
+      )}
+    </details>
   )
 }
