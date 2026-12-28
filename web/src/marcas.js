@@ -21,3 +21,9 @@ export function contar(productos, grupos) {
   for (const p of productos) for (const g of grupos(p)) n[g] = (n[g] ?? 0) + 1
   return Object.entries(n).sort((a, b) => b[1] - a[1])
 }
+
+// Marcas de las gráficas y del pedido, en orden fijo. Lo demás va a "Otras / sin marca".
+export const MARCAS_VENTA = ['Mercedes', 'Scania', 'VW', 'Hino', 'Otras / sin marca']
+export const OTRAS = MARCAS_VENTA.length - 1
+// índices de MARCAS_VENTA de un repuesto
+export const marcaIndices = p => [...new Set(marcas(p).map(m => { const i = MARCAS_VENTA.indexOf(m); return i < 0 ? OTRAS : i }))]

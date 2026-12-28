@@ -9,16 +9,23 @@ export function ventasReales(ventas) {
 
 export const bajoMinimo = p => p.stock_minimo > 0 && p.stock < p.stock_minimo
 
-// Qué pedir: los que están bajo su stock mínimo, y (con ventas) los que se acaban en menos de 30 días
-// según lo vendido en los últimos 90. conVentas = false mientras no haya ventas suficientes.
-export function quePedir(productos, ventas, { hoy = Date.now(), conVentas = true } = {}) {
-  const n = {}
-  if (conVentas) for (const v of ventas) if (hoy - new Date(v.fecha) <= 90 * DIA) n[v.codigo] = (n[v.codigo] ?? 0) + v.cantidad
-  return productos
-    .map(p => ({ ...p, porMes: n[p.codigo] ? n[p.codigo] / 3 : null, alcanza: n[p.codigo] ? Math.max(p.stock, 0) / (n[p.codigo] / 90) : null }))
-    .filter(p => bajoMinimo(p) || (p.alcanza != null && p.alcanza < 30))
-    // Primero lo más urgente: los días que alcanza, o qué tan lejos está del mínimo (0 = no hay).
-    .sort((a, b) => urgencia(a) - urgencia(b))
-}
+// "2026-12" + n meses → "2027-01" (n puede ser negativo).
+export const otroMes = (mes, n) => new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7)
 
-const urgencia = p => Math.min(p.alcanza ?? Infinity, bajoMinimo(p) ? (Math.max(p.stock, 0) / p.stock_minimo) * 30 : Infinity)
+export const CARO = 100 // desde este precio de venta, solo se sugiere tener 1 (poco capital)
+
+// Sugerencia de pedido de un mes: se necesita lo que más se vendió en ese mes o el anterior (o el mínimo);
+// pedir = eso menos lo que hay. Los caros, como mucho tener 1.
+export function sugerirPedido(productos, ventas, mes) {
+  const antes = otroMes(mes, -1), n = {}
+  for (const v of ventas) {
+    const m = v.fecha.slice(0, 7)
+    if (m === mes || m === antes) (n[v.codigo] ??= { antes: 0, ahora: 0 })[m === mes ? 'ahora' : 'antes'] += v.cantidad
+  }
+  return productos.flatMap(p => {
+    const { antes = 0, ahora = 0 } = n[p.codigo] ?? {}
+    const hay = Math.max(p.stock, 0), caro = p.precio_1 >= CARO
+    const pedir = Math.min(Math.max(ahora, antes, p.stock_minimo ?? 0), caro ? 1 : Infinity) - hay
+    return pedir > 0 ? [{ ...p, antes, ahora, pedir, caro }] : []
+  })
+}

@@ -1,16 +1,15 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
-import { contar, marcas } from '../marcas'
+import { MARCAS_VENTA, OTRAS, contar, marcaIndices } from '../marcas'
 import { deGrupo, logoDe } from '../etiquetas'
-import { DIA, bajoMinimo, quePedir, ventasReales } from '../prediccion'
+import { DIA, bajoMinimo, sugerirPedido, ventasReales } from '../prediccion'
 import { diasDel, fechaBonita, isoDia } from '../fechas'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
 // Días de ventas que hacen falta para que las predicciones tengan sentido.
-const DIAS_PEDIR = 60
 const DIAS_QUIETOS = 180
 
 // Resumen del negocio. Los filtros de arriba (carro, sistema, tipo) cambian todo lo de abajo.
@@ -74,12 +73,11 @@ export default function Dashboard() {
       <VentasPorMes ventas={vendidas} productos={lista} />
       {compras?.compras.length > 0 && <ComprasYVentas {...compras} />}
 
+      <AvisoPedir productos={lista} ventas={vendidas} />
+
       <div className="dash-dos">
         <PorMarca productos={lista} filtros={filtros} carro={elegidos.carro} alElegir={c => elegir('carro', c)} />
-        <div className="dash-columna">
-          <QuePedir productos={lista} ventas={vendidas} dias={diasDeVentas} />
-          <SinMovimiento productos={lista} ventas={vendidas} dias={diasDeVentas} />
-        </div>
+        <SinMovimiento productos={lista} ventas={vendidas} dias={diasDeVentas} />
       </div>
 
       <MasVendidos productos={lista} ventas={vendidas} />
@@ -144,14 +142,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const MODOS = { semana: 'Por semana', mes: 'Por mes', anio: 'Por año' }
 
-// Marcas de la gráfica de ventas, en orden fijo (abajo → arriba). Lo demás va a "Otras / sin marca".
-const MARCAS_VENTA = ['Mercedes', 'Scania', 'VW', 'Hino', 'Otras / sin marca']
-const OTRAS = MARCAS_VENTA.length - 1
-
 function VentasPorMes({ ventas, productos }) {
   const [detalle, setDetalle] = useState(null) // { marca, titulo, barras } que se ve en la ventanita
   // índice de MARCAS_VENTA de cada repuesto (un repuesto de 2 marcas reparte la venta entre las 2)
-  const marcasDe = new Map(productos.map(p => [p.codigo, marcas(p).map(m => { const i = MARCAS_VENTA.indexOf(m); return i < 0 ? OTRAS : i })]))
+  const marcasDe = new Map(productos.map(p => [p.codigo, marcaIndices(p)]))
   const [sobre, setSobre] = useState(null)
   const [modo, setModo] = useState('semana')
   const [dia, setDia] = useState(null) // cualquier día del periodo elegido
@@ -367,8 +361,8 @@ function PorMarca({ productos, filtros, carro, alElegir }) {
   // Mercedes y VW tienen modelos: su filtro es "Mercedes (todos)".
   const filtroDe = m => filtros.find(f => f.grupo === 'carro' && (f.nombre === m || f.nombre === `${m} (todos)`))?.nombre
   return (
-    <section className="dash-caja">
-      <h3>Repuestos por marca de carro</h3>
+    <details className="dash-caja dash-plegable">
+      <summary>Repuestos por marca de carro</summary>
       <ul className="dash-marcas">
         {filas.map(([m, n]) => {
           const f = filtroDe(m)
@@ -386,7 +380,7 @@ function PorMarca({ productos, filtros, carro, alElegir }) {
         })}
       </ul>
       {filas.length === 0 && <p className="dash-nota">No hay repuestos con esos filtros.</p>}
-    </section>
+    </details>
   )
 }
 
@@ -401,27 +395,16 @@ function Esperando({ dias, hacen, que }) {
   )
 }
 
-// Lo que está bajo su mínimo sale desde ya; lo de las ventas, cuando haya DIAS_PEDIR días de ventas.
-function QuePedir({ productos, ventas, dias }) {
-  const conVentas = dias >= DIAS_PEDIR
-  const todas = quePedir(productos, ventas, { conVentas })
-  const filas = todas.slice(0, 15)
+// Aviso chico: cuántos hay para pedir (del último mes con ventas); el detalle está en la página Qué pedir.
+function AvisoPedir({ productos, ventas }) {
+  const mes = ventas.reduce((m, v) => v.fecha > m ? v.fecha : m, '').slice(0, 7)
+  if (!mes) return null
+  const lista = sugerirPedido(productos, ventas, mes)
   return (
-    <section className="dash-caja">
-      <h3>Qué hay que pedir{todas.length > 0 && ` (${todas.length})`}</h3>
-      {filas.length === 0 ? <p className="dash-nota">{conVentas ? 'Todo alcanza para más de un mes.' : 'Nada está bajo su mínimo.'}</p> : (
-        <table className="dash-tabla">
-          <thead><tr><th>Repuesto</th><th>Stock</th><th>Mínimo</th>{conVentas && <><th>Se venden al mes</th><th>Alcanza para</th></>}</tr></thead>
-          <tbody>{filas.map(p => (
-            <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td>
-              <td className={bajoMinimo(p) ? 'dash-falta' : ''}>{p.stock_minimo ?? '—'}</td>
-              {conVentas && <><td>{p.porMes ? Math.round(p.porMes) : '—'}</td>
-                <td>{p.alcanza == null ? '—' : p.alcanza < 1 ? 'Ya no hay' : `${Math.round(p.alcanza)} días`}</td></>}</tr>
-          ))}</tbody>
-        </table>
-      )}
-      {!conVentas && <Esperando dias={dias} hacen={DIAS_PEDIR} que="Además, avisará de los repuestos que se venden rápido" />}
-    </section>
+    <Link to="/pedir" className="dash-caja dash-aviso-pedir">
+      <span>🛒 <b>{lista.length} repuestos para pedir</b> ({lista.filter(p => p.stock <= 0).length} no hay)</span>
+      <span className="dash-boton">Ver sugerencias →</span>
+    </Link>
   )
 }
 
