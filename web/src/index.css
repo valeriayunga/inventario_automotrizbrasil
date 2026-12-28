@@ -734,3 +734,4 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .tipo-contacto { align-self: flex-start; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
 .tipo-contacto.proveedor { background: #ffedd5; color: #9a3412; }
 .cliente-card.es-proveedor { border-left: 5px solid #d97706; }
+.proveedores tr.mes-pagar td { background: #1e293b; color: #fff; font-weight: 700; font-size: 15px; padding: 8px 10px; }

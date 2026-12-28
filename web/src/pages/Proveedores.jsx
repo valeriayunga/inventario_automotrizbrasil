@@ -5,6 +5,7 @@ import { fechaBonita, isoDia } from '../fechas'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const numero = c => `F# ${Number(c.numero.slice(-9))}`
+const mesBonito = m => { const t = new Date(m + '-15T12:00').toLocaleDateString('es', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
 
 // Facturas de los proveedores (las carga backend/compras_sri.py): qué falta pagar y cuánto se compró.
 // Solo cuentan los proveedores de repuestos; los de oficina, supermercado o banco se apagan abajo.
@@ -78,15 +79,21 @@ export default function Proveedores() {
         {porPagar.length === 0 ? <p className="dash-nota">No hay nada por pagar.</p> : (
           <table className="dash-tabla">
             <thead><tr><th>Proveedor</th><th>Factura</th><th>Hay que pagar hasta</th><th>Valor</th><th></th></tr></thead>
-            <tbody>{porPagar.map(c => (
-              <tr key={c.clave} className={c.vence < hoy ? 'vencida' : c.vence <= enUnaSemana ? 'pronto' : ''}>
-                <td>{nombre[c.ruc]}</td>
-                <td><button className="dash-link" onClick={() => verPdf(c.clave)}>📄 {numero(c)}</button></td>
-                <td>{c.vence < hoy ? '⚠ Vencida: ' : c.vence <= enUnaSemana ? '⏰ Esta semana: ' : ''}{fechaBonita(c.vence)}</td>
-                <td>{dinero(saldo(c))}{devuelto(c) > 0 && <small> (devolución −{dinero(devuelto(c))})</small>}</td>
-                <td><button className="dash-boton verde chico" onClick={() => yaPague(c)}>✓ Ya pagué</button></td>
-              </tr>
-            ))}</tbody>
+            {/* por el mes en que hay que pagar */}
+            {Object.entries(Object.groupBy(porPagar, c => c.vence.slice(0, 7))).map(([mes, lista]) => (
+              <tbody key={mes}>
+                <tr className="mes-pagar"><td colSpan="3">{mesBonito(mes)}</td><td colSpan="2">{dinero(sumaSaldo(lista))}</td></tr>
+                {lista.map(c => (
+                  <tr key={c.clave} className={c.vence < hoy ? 'vencida' : c.vence <= enUnaSemana ? 'pronto' : ''}>
+                    <td>{nombre[c.ruc]}</td>
+                    <td><button className="dash-link" onClick={() => verPdf(c.clave)}>📄 {numero(c)}</button></td>
+                    <td>{c.vence < hoy ? '⚠ Vencida: ' : c.vence <= enUnaSemana ? '⏰ Esta semana: ' : ''}{fechaBonita(c.vence)}</td>
+                    <td>{dinero(saldo(c))}{devuelto(c) > 0 && <small> (devolución −{dinero(devuelto(c))})</small>}</td>
+                    <td><button className="dash-boton verde chico" onClick={() => yaPague(c)}>✓ Ya pagué</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
         )}
       </section>
