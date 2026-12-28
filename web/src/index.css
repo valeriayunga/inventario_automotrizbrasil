@@ -735,3 +735,12 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .tipo-contacto.proveedor { background: #ffedd5; color: #9a3412; }
 .cliente-card.es-proveedor { border-left: 5px solid #d97706; }
 .proveedores tr.mes-pagar td { background: #1e293b; color: #fff; font-weight: 700; font-size: 15px; padding: 8px 10px; }
+/* Ventas por marca (paleta validada; orden fijo: Mercedes, Scania, VW, Hino, otras) */
+.dash-barra.marca-0, .marca-0 { fill: #257de0; background: #257de0; }
+.dash-barra.marca-1, .marca-1 { fill: #f47230; background: #f47230; }
+.dash-barra.marca-2, .marca-2 { fill: #00b894; background: #00b894; }
+.dash-barra.marca-3, .marca-3 { fill: #f2a600; background: #f2a600; }
+.dash-barra.marca-4, .marca-4 { fill: #a1a1aa; background: #a1a1aa; }
+.sobre > .dash-barra { opacity: .8; }
+.dash-leyenda i[class^="marca-"] { margin-left: 6px; }
+.dash-punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }

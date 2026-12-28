@@ -71,7 +71,7 @@ export default function Dashboard() {
       </div>
       {ver && <ListaRepuestos titulo={CUADROS[ver].titulo} filas={lista.filter(CUADROS[ver].filtro)} alCerrar={() => setVer(null)} />}
 
-      <VentasPorMes ventas={vendidas} />
+      <VentasPorMes ventas={vendidas} productos={lista} />
       {compras?.compras.length > 0 && <ComprasYVentas {...compras} />}
 
       <div className="dash-dos">
@@ -144,7 +144,13 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const MODOS = { semana: 'Por semana', mes: 'Por mes', anio: 'Por año' }
 
-function VentasPorMes({ ventas }) {
+// Marcas de la gráfica de ventas, en orden fijo (abajo → arriba). Lo demás va a "Otras / sin marca".
+const MARCAS_VENTA = ['Mercedes', 'Scania', 'VW', 'Hino', 'Otras / sin marca']
+const OTRAS = MARCAS_VENTA.length - 1
+
+function VentasPorMes({ ventas, productos }) {
+  // índice de MARCAS_VENTA de cada repuesto (un repuesto de 2 marcas reparte la venta entre las 2)
+  const marcasDe = new Map(productos.map(p => [p.codigo, marcas(p).map(m => { const i = MARCAS_VENTA.indexOf(m); return i < 0 ? OTRAS : i })]))
   const [sobre, setSobre] = useState(null)
   const [modo, setModo] = useState('semana')
   const [dia, setDia] = useState(null) // cualquier día del periodo elegido
@@ -156,11 +162,14 @@ function VentasPorMes({ ventas }) {
         es: d => d.getFullYear() === elegido.getFullYear() && d.getMonth() === m }))
     : diasDel(modo, elegido).map(d => ({ clave: isoDia(d), nombre: modo === 'semana' ? `${DIAS_SEMANA[d.getDay()]} ${d.getDate()}` : String(d.getDate()),
         largo: fechaBonita(isoDia(d)), es: x => isoDia(x) === isoDia(d) }))
-  for (const b of barras) { b.total = 0; b.unidades = 0 }
+  for (const b of barras) { b.total = 0; b.unidades = 0; b.marca = MARCAS_VENTA.map(() => 0) }
   for (const v of ventas) {
     const d = new Date(v.fecha)
     const b = barras.find(x => x.es(d))
-    if (b) { b.total += v.cantidad * v.precio; b.unidades += v.cantidad }
+    if (!b) continue
+    const valor = v.cantidad * v.precio, ms = marcasDe.get(v.codigo) ?? [OTRAS]
+    b.total += valor; b.unidades += v.cantidad
+    for (const m of ms) b.marca[m] += valor / ms.length
   }
   const mover = paso => { setSobre(null); setDia(modo === 'semana'
     ? new Date(elegido.getFullYear(), elegido.getMonth(), elegido.getDate() + 7 * paso)
@@ -179,6 +188,7 @@ function VentasPorMes({ ventas }) {
         {Object.entries(MODOS).map(([k, nombre]) => (
           <button key={k} className={k === modo ? 'activo' : ''} onClick={() => { setModo(k); setSobre(null) }}>{nombre}</button>
         ))}
+        <span className="dash-leyenda">{MARCAS_VENTA.map((m, i) => <Fragment key={m}><i className={`marca-${i}`} /> {m} </Fragment>)}</span>
         <span className="dash-elegir">
           <button onClick={() => mover(-1)} aria-label="Anterior">‹</button>
           <b>{titulo}</b>
@@ -196,8 +206,11 @@ function VentasPorMes({ ventas }) {
               return (
                 <g key={m.clave} onMouseEnter={() => setSobre(i)} onMouseLeave={() => setSobre(null)}>
                   <rect className="dash-hit" x={x} y="0" width={ancho} height={H} />
-                  {m.total > 0 && <path className={`dash-barra ${sobre === i ? 'sobre' : ''}`}
-                    d={`M${x + hueco} ${H - abajo} V${H - abajo - h + 4} q0 -4 4 -4 h${ancho - 2 * hueco - 8} q4 0 4 4 V${H - abajo} Z`} />}
+                  {m.total > 0 && <g className={sobre === i ? 'sobre' : ''}>{pedazos(m.marca, h).map(([k, y0, alto, arriba]) => (
+                    <path key={k} className={`dash-barra marca-${k}`} d={arriba
+                      ? `M${x + hueco} ${y0} V${y0 - alto + 4} q0 -4 4 -4 h${ancho - 2 * hueco - 8} q4 0 4 4 V${y0} Z`
+                      : `M${x + hueco} ${y0} V${y0 - alto} H${x + ancho - hueco} V${y0} Z`} />
+                  ))}</g>}
                   {m.total > 0 && barras.length <= 12 && <text className="dash-etq" x={x + ancho / 2} y={H - abajo - h - 6}>{'$' + Math.round(m.total).toLocaleString('es')}</text>}
                   <text className="dash-eje" x={x + ancho / 2} y={H - 6}>{m.nombre}</text>
                 </g>
@@ -209,12 +222,32 @@ function VentasPorMes({ ventas }) {
               <b>{barras[sobre].largo}</b>
               <span>{dinero(barras[sobre].total)}</span>
               <span>{barras[sobre].unidades} unidades</span>
+              {MARCAS_VENTA.map((m, k) => barras[sobre].marca[k] > 0 && (
+                <span key={m}><i className={`dash-punto marca-${k}`} /> {m}: {dinero(barras[sobre].marca[k])}</span>
+              ))}
             </div>
           )}
+          <table className="dash-tabla dash-solo-lector">
+            <caption>Ventas por marca: {titulo}</caption>
+            <thead><tr><th>Día</th>{MARCAS_VENTA.map(m => <th key={m}>{m}</th>)}<th>Total</th></tr></thead>
+            <tbody>{barras.map(b => <tr key={b.clave}><td>{b.largo}</td>{b.marca.map((v, k) => <td key={k}>{dinero(v)}</td>)}<td>{dinero(b.total)}</td></tr>)}</tbody>
+          </table>
         </div>
       )}
     </details>
   )
+
+  // Pedazos de una barra, de abajo hacia arriba: [marca, y de abajo, alto, es el de arriba]. 2px de aire entre pedazos.
+  function pedazos(valores, h) {
+    const hay = valores.map((v, k) => [k, v]).filter(([, v]) => v > 0)
+    let y = H - abajo
+    return hay.map(([k, v], j) => {
+      const alto = (v / valores.reduce((a, b) => a + b, 0)) * h
+      const p = [k, y, Math.max(alto - (j ? 2 : 0), 1), j === hay.length - 1]
+      y -= alto; if (j) p[1] -= 2
+      return p
+    })
+  }
 }
 
 // Compras a proveedores de repuestos y ventas (facturas del SRI) mes a mes, y a quién se compra más.
