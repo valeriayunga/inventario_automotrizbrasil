@@ -467,9 +467,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .dash-tile.chico { justify-content: center; } .dash-tile.chico b { font-size: 20px; color: var(--d-suave); }
 .dash-ver { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--d-linea); border-radius: 8px; background: none; color: var(--d-suave); font: inherit; font-size: 12px; cursor: pointer; }
 .dash-caja { background: var(--d-caja); border: 1px solid var(--d-linea); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
-.dash-caja h3, .dash-plegable summary { margin: 0 0 12px; font-size: 15px; color: var(--d-texto); font-weight: 700; }
-.dash-plegable summary { margin: 0; cursor: pointer; }
-.dash-plegable[open] summary { margin-bottom: 12px; }
+.dash-caja h3, .dash-plegable > summary { margin: 0 0 12px; font-size: 15px; color: var(--d-texto); font-weight: 700; }
+.dash-plegable > summary { margin: 0; cursor: pointer; }
+.dash-plegable[open] > summary { margin-bottom: 12px; }
 .dash-link { font: inherit; border: 0; background: none; padding: 0; color: var(--d-acento); font-weight: 600; cursor: pointer; text-decoration: underline; }
 .dash-elegir { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .dash-elegir b { min-width: 220px; text-align: center; text-transform: capitalize; }
@@ -485,10 +485,10 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 .dash-total td { padding: 10px 8px; background: #dcfce7; color: #14532d; font-size: 18px; font-weight: 800; border-top: 2px solid #15803d; }
 .dash-total td:last-child { font-size: 24px; white-space: nowrap; }
 /* Botón visible para abrir y cerrar las cajas plegables */
-.dash-plegable summary { display: flex; align-items: center; gap: 10px; list-style: none; }
-.dash-plegable summary::-webkit-details-marker { display: none; }
-.dash-plegable summary::after { content: '▼ Abrir'; margin-left: auto; padding: 4px 12px; border: 1px solid var(--d-linea); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--d-texto); white-space: nowrap; }
-.dash-plegable[open] summary::after { content: '▲ Cerrar'; }
+.dash-plegable > summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+.dash-plegable > summary::-webkit-details-marker { display: none; }
+.dash-plegable > summary::after { content: '▼ Mostrar'; margin-left: auto; padding: 4px 12px; border: 1px solid var(--d-linea); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--d-texto); white-space: nowrap; }
+.dash-plegable[open] > summary::after { content: '▲ Esconder'; }
 .dash-nota { margin: 0; color: var(--d-suave); font-size: 13px; }
 .dash-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .dash-dos > .dash-caja, .dash-columna > .dash-caja:last-child { margin-bottom: 14px; }
@@ -744,3 +744,19 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .sobre > .dash-barra { opacity: .8; }
 .dash-leyenda i[class^="marca-"] { margin-left: 6px; }
 .dash-punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.dash-barra.tocable { cursor: pointer; }
+.dash-marca-boton { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--d-texto); font: inherit; font-size: 14px; cursor: pointer; }
+.dash-marca-boton:hover { border-color: var(--d-linea); }
+.dash-leyenda .dash-marca-boton i { margin-left: 0; }
+.dash-dialogo { width: min(720px, 94vw); max-height: 86vh; padding: 0 18px 18px; border: 0; border-radius: 14px; background: var(--card); color: var(--text); box-shadow: 0 20px 60px #0f172a40; }
+.dash-dialogo::backdrop { background: #0f172a80; }
+.dash-dialogo header { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: 14px 0; background: var(--card); }
+.dash-dialogo header h3 { flex: 1; margin: 0; font-size: 17px; }
+.dash-dialogo header button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; font: inherit; cursor: pointer; }
+.dash-dialogo details { border-top: 1px solid var(--line); }
+.dash-dialogo summary { display: grid; grid-template-columns: 1fr auto 60px 130px; align-items: center; gap: 10px; padding: 10px 4px; font-size: 15px; cursor: pointer; }
+.dash-dialogo summary small { color: var(--muted); text-align: right; }
+.dash-dialogo .dash-tabla { margin: 0 0 10px; }
+.dash-dialogo summary { list-style: none; } .dash-dialogo summary::-webkit-details-marker { display: none; }
+.dash-dialogo summary::after { content: '▼ Ver repuestos'; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dash-dialogo details[open] summary::after { content: '▲ Esconder'; }

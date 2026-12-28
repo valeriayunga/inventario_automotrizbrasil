@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
 import { contar, marcas } from '../marcas'
-import { logoDe } from '../etiquetas'
+import { deGrupo, logoDe } from '../etiquetas'
 import { DIA, bajoMinimo, quePedir, ventasReales } from '../prediccion'
 import { diasDel, fechaBonita, isoDia } from '../fechas'
 
@@ -149,6 +149,7 @@ const MARCAS_VENTA = ['Mercedes', 'Scania', 'VW', 'Hino', 'Otras / sin marca']
 const OTRAS = MARCAS_VENTA.length - 1
 
 function VentasPorMes({ ventas, productos }) {
+  const [detalle, setDetalle] = useState(null) // { marca, titulo, barras } que se ve en la ventanita
   // índice de MARCAS_VENTA de cada repuesto (un repuesto de 2 marcas reparte la venta entre las 2)
   const marcasDe = new Map(productos.map(p => [p.codigo, marcas(p).map(m => { const i = MARCAS_VENTA.indexOf(m); return i < 0 ? OTRAS : i })]))
   const [sobre, setSobre] = useState(null)
@@ -167,6 +168,7 @@ function VentasPorMes({ ventas, productos }) {
     const d = new Date(v.fecha)
     const b = barras.find(x => x.es(d))
     if (!b) continue
+    ;(b.ventas ??= []).push(v)
     const valor = v.cantidad * v.precio, ms = marcasDe.get(v.codigo) ?? [OTRAS]
     b.total += valor; b.unidades += v.cantidad
     for (const m of ms) b.marca[m] += valor / ms.length
@@ -188,7 +190,10 @@ function VentasPorMes({ ventas, productos }) {
         {Object.entries(MODOS).map(([k, nombre]) => (
           <button key={k} className={k === modo ? 'activo' : ''} onClick={() => { setModo(k); setSobre(null) }}>{nombre}</button>
         ))}
-        <span className="dash-leyenda">{MARCAS_VENTA.map((m, i) => <Fragment key={m}><i className={`marca-${i}`} /> {m} </Fragment>)}</span>
+        <span className="dash-leyenda">{MARCAS_VENTA.map((m, i) => (
+          <button key={m} className="dash-marca-boton" title={`Ver qué se vendió de ${m}`}
+            onClick={() => setDetalle({ marca: i, titulo, barras })}><i className={`marca-${i}`} /> {m}</button>
+        ))}</span>
         <span className="dash-elegir">
           <button onClick={() => mover(-1)} aria-label="Anterior">‹</button>
           <b>{titulo}</b>
@@ -207,7 +212,7 @@ function VentasPorMes({ ventas, productos }) {
                 <g key={m.clave} onMouseEnter={() => setSobre(i)} onMouseLeave={() => setSobre(null)}>
                   <rect className="dash-hit" x={x} y="0" width={ancho} height={H} />
                   {m.total > 0 && <g className={sobre === i ? 'sobre' : ''}>{pedazos(m.marca, h).map(([k, y0, alto, arriba]) => (
-                    <path key={k} className={`dash-barra marca-${k}`} d={arriba
+                    <path key={k} className={`dash-barra marca-${k} tocable`} onClick={() => setDetalle({ marca: k, titulo: m.largo, barras: [m] })} d={arriba
                       ? `M${x + hueco} ${y0} V${y0 - alto + 4} q0 -4 4 -4 h${ancho - 2 * hueco - 8} q4 0 4 4 V${y0} Z`
                       : `M${x + hueco} ${y0} V${y0 - alto} H${x + ancho - hueco} V${y0} Z`} />
                   ))}</g>}
@@ -234,6 +239,7 @@ function VentasPorMes({ ventas, productos }) {
           </table>
         </div>
       )}
+      {detalle && <VendidoDeMarca {...detalle} productos={productos} marcasDe={marcasDe} alCerrar={() => setDetalle(null)} />}
     </details>
   )
 
@@ -248,6 +254,42 @@ function VentasPorMes({ ventas, productos }) {
       return p
     })
   }
+}
+
+// Ventanita al tocar un color: qué tipos de repuesto se vendieron de esa marca, y cuáles exactamente.
+function VendidoDeMarca({ marca, titulo, barras, productos, marcasDe, alCerrar }) {
+  const ref = useRef(null)
+  useEffect(() => { ref.current.showModal() }, [])
+  const prod = new Map(productos.map(p => [p.codigo, p]))
+  const tipos = {}
+  for (const v of barras.flatMap(b => b.ventas ?? [])) {
+    const ms = marcasDe.get(v.codigo) ?? [OTRAS]
+    if (!ms.includes(marca)) continue
+    const p = prod.get(v.codigo)
+    const tipo = deGrupo(p?.etiquetas ?? [], 'tipo')[0] ?? 'Sin tipo'
+    const t = tipos[tipo] ??= { tipo, total: 0, unidades: 0, repuestos: {} }
+    const r = t.repuestos[v.codigo] ??= { codigo: v.codigo, nombre: p?.nombre ?? '', total: 0, unidades: 0 }
+    const valor = v.cantidad * v.precio / ms.length
+    t.total += valor; t.unidades += v.cantidad; r.total += valor; r.unidades += v.cantidad
+  }
+  const lista = Object.values(tipos).sort((a, b) => b.total - a.total)
+  const total = lista.reduce((a, t) => a + t.total, 0)
+  return (
+    <dialog ref={ref} className="dash-dialogo" onClose={alCerrar} onClick={e => e.target === ref.current && ref.current.close()}>
+      <header><i className={`dash-punto marca-${marca}`} /><h3>{MARCAS_VENTA[marca]} · {titulo}: {dinero(total)}</h3>
+        <button onClick={() => ref.current.close()}>✕ Cerrar ventana</button></header>
+      {lista.length === 0 ? <p className="dash-nota">No se vendió nada de esta marca.</p> : lista.map(t => (
+        <details key={t.tipo}>
+          <summary><span>{t.tipo}</span><b>{dinero(t.total)}</b><small>{t.unidades} u.</small></summary>
+          <table className="dash-tabla">
+            <tbody>{Object.values(t.repuestos).sort((a, b) => b.total - a.total).map(r => (
+              <tr key={r.codigo}><td><small>{r.codigo}</small> {r.nombre}</td><td>{r.unidades} u.</td><td>{dinero(r.total)}</td></tr>
+            ))}</tbody>
+          </table>
+        </details>
+      ))}
+    </dialog>
+  )
 }
 
 // Compras a proveedores de repuestos y ventas (facturas del SRI) mes a mes, y a quién se compra más.
