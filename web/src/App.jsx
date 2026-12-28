@@ -15,7 +15,7 @@ import Cargando from './Cargando'
 // Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
 const paginas = [
   { ruta: '/', nombre: 'Catálogo', icono: '📦', Pagina: Catalogo },
-  { ruta: '/clientes', nombre: 'Clientes', icono: '👥', Pagina: Clientes },
+  { ruta: '/clientes', nombre: 'Clientes y proveedores', icono: '👥', Pagina: Clientes },
   { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊', Pagina: Dashboard },
   { ruta: '/efectivo', nombre: 'Efectivo', icono: '💰', Pagina: Efectivo },
   { ruta: '/proveedores', nombre: 'Proveedores', icono: '🚚', Pagina: Proveedores },

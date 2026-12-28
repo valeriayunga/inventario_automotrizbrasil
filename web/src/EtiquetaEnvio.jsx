@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TIENDA, cedula } from './tienda'
 
-// Etiqueta para pegar en la caja de repuestos que se envía: cliente, cédula (sin 001), destino y remitente.
+// Etiqueta para pegar en la caja de repuestos que se envía: cliente (cédula sin 001) o proveedor (RUC entero,
+// para devolver repuestos), destino y remitente.
 // El destino se puede cambiar antes de imprimir (a veces va a una agencia o a otra ciudad).
 // Al imprimir solo sale la etiqueta (ver @media print en index.css).
 export default function EtiquetaEnvio({ cliente, onCerrar }) {
@@ -32,7 +33,7 @@ export default function EtiquetaEnvio({ cliente, onCerrar }) {
       <article className={chica ? 'etiqueta-envio chica' : 'etiqueta-envio'}>
         <small>PARA</small>
         <h1>{cliente.nombre}</h1>
-        {cliente.ruc && <p className="etiqueta-ci">C.I. {cedula(cliente.ruc)}</p>}
+        {cliente.ruc && <p className="etiqueta-ci">{cliente.proveedor ? `RUC ${cliente.ruc}` : `C.I. ${cedula(cliente.ruc)}`}</p>}
         <small>DESTINO</small>
         <h2>{destino || '—'}</h2>
         <div className="etiqueta-remitente">
