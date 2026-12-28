@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Component, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, NavLink, useLocation } from 'react-router-dom'
 import Catalogo from './pages/Catalogo.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -10,7 +10,6 @@ import Clientes from './pages/Clientes.jsx'
 import Ubicacion from './pages/Ubicacion.jsx'
 import Efectivo from './pages/Efectivo.jsx'
 import Proveedores from './pages/Proveedores.jsx'
-import Pedir from './pages/Pedir.jsx'
 import Cargando from './Cargando'
 
 // Para agregar una página: crea el archivo en pages/ y suma una línea aquí.
@@ -18,7 +17,6 @@ const paginas = [
   { ruta: '/', nombre: 'Catálogo', icono: '📦', Pagina: Catalogo },
   { ruta: '/clientes', nombre: 'Clientes y proveedores', icono: '👥', Pagina: Clientes },
   { ruta: '/dashboard', nombre: 'Dashboard', icono: '📊', Pagina: Dashboard },
-  { ruta: '/pedir', nombre: 'Qué pedir', icono: '🛒', Pagina: Pedir },
   { ruta: '/efectivo', nombre: 'Efectivo', icono: '💰', Pagina: Efectivo },
   { ruta: '/proveedores', nombre: 'Proveedores', icono: '🚚', Pagina: Proveedores },
   { ruta: '/ubicacion', nombre: 'Ubicación', icono: '📍', Pagina: Ubicacion },
@@ -40,8 +38,24 @@ function Paginas() {
     return () => window.removeEventListener('scroll', guardar)
   }, [ruta])
   return paginas.filter(p => abiertas.includes(p.ruta)).map(({ ruta: r, Pagina }) => (
-    <div key={r} hidden={r !== ruta}><Pagina /></div>
+    <div key={r} hidden={r !== ruta}><Fallo><Pagina /></Fallo></div>
   ))
+}
+
+// Si una página falla, se avisa ahí mismo en vez de dejar todo en blanco (las demás siguen andando).
+class Fallo extends Component {
+  state = { error: null }
+  static getDerivedStateFromError(error) { return { error } }
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="error-pagina">
+        <p>⚠ Esta página tuvo un problema y no se pudo mostrar.</p>
+        <button onClick={() => location.reload()}>🔄 Volver a cargar</button>
+        <small>{String(this.state.error.message ?? this.state.error)}</small>
+      </div>
+    )
+  }
 }
 
 export default function App() {

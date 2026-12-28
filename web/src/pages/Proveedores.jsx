@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { abrirPdf, supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
+import { agrupar } from '../agrupar'
 import { fechaBonita, isoDia } from '../fechas'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -52,7 +53,7 @@ export default function Proveedores() {
   const ultima = compras.reduce((m, c) => c.fecha > m ? c.fecha : m, '')
   const elegido = mes ?? new Date(ultima + 'T12:00')
   const delMes = compras.filter(c => deRepuestos.has(c.ruc) && c.fecha.slice(0, 7) === isoDia(elegido).slice(0, 7))
-  const porProveedor = Object.entries(Object.groupBy(delMes, c => c.ruc)).sort((a, b) => suma(b[1]) - suma(a[1]))
+  const porProveedor = Object.entries(agrupar(delMes, c => c.ruc)).sort((a, b) => suma(b[1]) - suma(a[1]))
   const verPdf = clave => abrirPdf(clave).catch(e => setError(e.message))
 
   async function yaPague(c) {
@@ -188,8 +189,8 @@ function PreciosDeCompra({ detalle, equivalencias, productos, compras, nombre })
     .sort((a, b) => a.compra.fecha.localeCompare(b.compra.fecha))
   // por repuesto y proveedor: la última compra y la anterior
   const filas = []
-  for (const [codigo, l] of Object.entries(Object.groupBy(lineas, d => d.codigo))) {
-    const porProveedor = Object.values(Object.groupBy(l, d => d.compra.ruc)).map(x => ({ ultima: x.at(-1), antes: x.at(-2) }))
+  for (const [codigo, l] of Object.entries(agrupar(lineas, d => d.codigo))) {
+    const porProveedor = Object.values(agrupar(l, d => d.compra.ruc)).map(x => ({ ultima: x.at(-1), antes: x.at(-2) }))
     const barato = porProveedor.length > 1 && Math.min(...porProveedor.map(x => Number(x.ultima.costo)))
     for (const x of porProveedor) filas.push({ codigo, ...x, barato: Number(x.ultima.costo) === barato })
   }
