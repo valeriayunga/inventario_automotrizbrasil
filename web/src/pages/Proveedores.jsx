@@ -11,6 +11,7 @@ const numero = c => `F# ${Number(c.numero.slice(-9))}`
 export default function Proveedores() {
   const [proveedores, setProveedores] = useState(null)
   const [compras, setCompras] = useState(null)
+  const [notas, setNotas] = useState(null) // notas de crédito: devoluciones que se restan de una factura
   const [error, setError] = useState(null)
   const [mes, setMes] = useState(null) // cualquier día del mes elegido
   const [abierto, setAbierto] = useState(null) // ruc del proveedor que muestra sus facturas
@@ -19,21 +20,27 @@ export default function Proveedores() {
   useEffect(() => {
     todas('proveedores_sri', 'ruc,nombre,repuestos', 'ruc').then(setProveedores, e => setError(e.message))
     todas('compras', 'clave,ruc,numero,fecha,total,vence,pagada', 'clave').then(setCompras, e => setError(e.message))
+    todas('notas_credito', 'clave,ruc,numero,fecha,total,factura,motivo', 'clave').then(setNotas, e => setError(e.message))
     Promise.all([todas('compras_detalle', 'clave,codigo_proveedor,costo', 'clave'), todas('equivalencias', 'ruc,codigo_proveedor,codigo', 'ruc'),
       todas('productos', 'codigo,nombre', 'codigo')])
       .then(([detalle, equivalencias, productos]) => setPrecios({ detalle, equivalencias, productos }), e => setError(e.message))
   }, [])
 
   if (error) return <p className="error">No se pudo leer: {error}</p>
-  if (!proveedores || !compras) return <Cargando />
+  if (!proveedores || !compras || !notas) return <Cargando />
   if (compras.length === 0) return <p className="dash-nota">Todavía no hay facturas de proveedores cargadas.</p>
 
   const nombre = Object.fromEntries(proveedores.map(p => [p.ruc, p.nombre]))
   const deRepuestos = new Set(proveedores.filter(p => p.repuestos).map(p => p.ruc))
   const hoy = isoDia(new Date())
   const enUnaSemana = isoDia(new Date(Date.now() + 7 * 864e5))
-  const porPagar = compras.filter(c => deRepuestos.has(c.ruc) && c.vence && !c.pagada).sort((a, b) => a.vence.localeCompare(b.vence))
+  // lo que se devolvió (nota de crédito) se resta de su factura
+  const devuelto = c => notas.filter(n => n.ruc === c.ruc && n.factura === c.numero).reduce((a, n) => a + Number(n.total), 0)
+  const saldo = c => Math.max(Number(c.total) - devuelto(c), 0)
+  const porPagar = compras.filter(c => deRepuestos.has(c.ruc) && c.vence && !c.pagada && saldo(c) > 0).sort((a, b) => a.vence.localeCompare(b.vence))
   const suma = l => l.reduce((a, c) => a + Number(c.total), 0)
+  const sumaSaldo = l => l.reduce((a, c) => a + saldo(c), 0)
+  const devoluciones = notas.filter(n => deRepuestos.has(n.ruc)).sort((a, b) => b.fecha.localeCompare(a.fecha))
   const vencidas = porPagar.filter(c => c.vence < hoy)
 
   const ultima = compras.reduce((m, c) => c.fecha > m ? c.fecha : m, '')
@@ -43,7 +50,7 @@ export default function Proveedores() {
   const verPdf = clave => abrirPdf(clave).catch(e => setError(e.message))
 
   async function yaPague(c) {
-    if (!confirm(`¿Ya pagaste ${dinero(Number(c.total))} a ${nombre[c.ruc]} (${numero(c)})?`)) return
+    if (!confirm(`¿Ya pagaste ${dinero(saldo(c))} a ${nombre[c.ruc]} (${numero(c)})?`)) return
     const { error } = await supabase.from('compras').update({ pagada: hoy }).eq('clave', c.clave)
     if (error) setError(error.message)
     else setCompras(compras.map(x => x.clave === c.clave ? { ...x, pagada: hoy } : x))
@@ -61,8 +68,8 @@ export default function Proveedores() {
 
       <section className="dash-caja efectivo-arriba por-pagar">
         <span>Por pagar a proveedores</span>
-        <b>{dinero(suma(porPagar))}</b>
-        <small>{vencidas.length > 0 ? `⚠ Ya vencidas: ${vencidas.length} facturas, ${dinero(suma(vencidas))}.` : 'Ninguna vencida.'}
+        <b>{dinero(sumaSaldo(porPagar))}</b>
+        <small>{vencidas.length > 0 ? `⚠ Ya vencidas: ${vencidas.length} facturas, ${dinero(sumaSaldo(vencidas))}.` : 'Ninguna vencida.'}
           {' '}Facturas cargadas hasta el {fechaBonita(ultima)}.</small>
       </section>
 
@@ -76,7 +83,7 @@ export default function Proveedores() {
                 <td>{nombre[c.ruc]}</td>
                 <td><button className="dash-link" onClick={() => verPdf(c.clave)}>📄 {numero(c)}</button></td>
                 <td>{c.vence < hoy ? '⚠ Vencida: ' : c.vence <= enUnaSemana ? '⏰ Esta semana: ' : ''}{fechaBonita(c.vence)}</td>
-                <td>{dinero(Number(c.total))}</td>
+                <td>{dinero(saldo(c))}{devuelto(c) > 0 && <small> (devolución −{dinero(devuelto(c))})</small>}</td>
                 <td><button className="dash-boton verde chico" onClick={() => yaPague(c)}>✓ Ya pagué</button></td>
               </tr>
             ))}</tbody>
@@ -115,6 +122,25 @@ export default function Proveedores() {
           </table>
         )}
       </section>
+
+      <details className="dash-caja dash-plegable">
+        <summary>Devoluciones (notas de crédito){devoluciones.length > 0 && ` · ${dinero(suma(devoluciones))}`}</summary>
+        <p className="dash-nota">Cuando se devuelve un repuesto, el proveedor hace una nota de crédito: esa plata se resta de la factura.</p>
+        {devoluciones.length === 0 ? <p className="dash-nota">No hay devoluciones.</p> : (
+          <table className="dash-tabla">
+            <thead><tr><th>Proveedor</th><th>Nota de crédito</th><th>Se resta de la factura</th><th>Motivo</th><th>Valor</th></tr></thead>
+            <tbody>{devoluciones.map(n => (
+              <tr key={n.clave}>
+                <td>{nombre[n.ruc]}</td>
+                <td><button className="dash-link" onClick={() => verPdf(n.clave)}>📄 {numero(n)}</button> · {fechaBonita(n.fecha)}</td>
+                <td>F# {Number(n.factura.slice(-9))}{!compras.some(c => c.ruc === n.ruc && c.numero === n.factura) && <small> (de antes de lo cargado)</small>}</td>
+                <td>{n.motivo}</td>
+                <td>−{dinero(Number(n.total))}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </details>
 
       {precios && <PreciosDeCompra {...precios} compras={compras} nombre={nombre} />}
 

@@ -8,6 +8,7 @@ entero) guardados en facturas_sri/. Con cada clave pide el XML al SRI igual que 
     (supermercado, farmacia o banco no); la usuaria lo corrige en la página Proveedores. La lista del
     programa de facturación (tabla proveedores) no sirve: también tiene al banco y la farmacia.
   - compras: número, fecha, total y "vence" (fecha + plazo del crédito; vacío si fue de contado).
+  - notas_credito: devoluciones (el proveedor resta esa plata de la factura que dice "numDocModificado").
   - compras_detalle: cada línea con el código del proveedor y el costo unitario sin IVA. Qué
     repuesto nuestro es cada código va en la tabla equivalencias (revisada una por una).
   - el PDF (sin nuestro logo) al lugar privado "facturas" de Storage.
@@ -31,12 +32,12 @@ REPUESTOS = re.compile(r"\b(VW|MB|MERCEDES|SCANIA|HINO|VOLKSWAGEN|AGRALE|OM ?\d{
 
 
 def claves():
-    """{clave de acceso: fecha de autorización} de las facturas de los reportes de recibidos."""
+    """{clave de acceso: fecha de autorización} de las facturas y notas de crédito de los reportes de recibidos."""
     out = {}
     for f in glob.glob(os.path.join(CARPETA, "*.txt")):
         with open(f, encoding="latin-1") as a:
             out |= {r["CLAVE_ACCESO"]: r.get("FECHA_AUTORIZACION", "") for r in csv.DictReader(a, delimiter="\t")
-                    if r.get("TIPO_COMPROBANTE") == "Factura" and r.get("CLAVE_ACCESO")}
+                    if r.get("TIPO_COMPROBANTE") in ("Factura", "Nota de Crédito") and r.get("CLAVE_ACCESO")}
     return out
 
 
@@ -61,6 +62,17 @@ def leer(clave, xml):
     return proveedor, compra, detalle
 
 
+def leer_nota(clave, xml):
+    """De una nota de crédito (devolución) saca (proveedor, nota)."""
+    f = ET.fromstring(xml.encode("utf-8"))
+    t = lambda ruta: (f.findtext(ruta) or "").strip()
+    return ({"ruc": t("infoTributaria/ruc"), "nombre": t("infoTributaria/razonSocial")},
+            {"clave": clave, "ruc": t("infoTributaria/ruc"), "numero": "-".join(t(f"infoTributaria/{x}") for x in ("estab", "ptoEmi", "secuencial")),
+             "fecha": datetime.strptime(t("infoNotaCredito/fechaEmision"), "%d/%m/%Y").date().isoformat(),
+             "total": float(t("infoNotaCredito/valorModificacion")), "factura": t("infoNotaCredito/numDocModificado"),
+             "motivo": t("infoNotaCredito/motivo")})
+
+
 def es_de_repuestos(descripciones):
     return sum(bool(REPUESTOS.search(d.upper())) for d in descripciones) >= 0.4 * len(descripciones) > 0
 
@@ -83,9 +95,10 @@ def main():
         ya |= {r["clave"] for r in lote}
         if len(lote) < 1000:
             break
+    ya |= {r["clave"] for r in s.table("notas_credito").select("clave").execute().data}  # shortcut: pocas, sin paginar hasta 1000
     nuevas = sorted(c for c in autorizadas if c not in ya)
     print(f"{len(autorizadas)} facturas de proveedores en los reportes, {len(nuevas)} nuevas.")
-    proveedores, compras, detalle, vende, malas = {}, [], [], defaultdict(list), 0
+    proveedores, compras, detalle, notas, vende, malas = {}, [], [], [], defaultdict(list), 0
     with httpx.Client(timeout=30) as http:
         for c in nuevas:
             try:
@@ -95,6 +108,12 @@ def main():
                 xml = None
             if xml is None:
                 malas += 1
+                continue
+            if "<notaCredito" in xml[:300]:
+                pr, nota = leer_nota(c, xml)
+                subir_pdf(s, c, xml, autorizadas[c], con_logo=False)
+                proveedores.setdefault(pr["ruc"], pr)
+                notas.append(nota)
                 continue
             pr, co, de = leer(c, xml)
             subir_pdf(s, c, xml, autorizadas[c], con_logo=False)
@@ -111,7 +130,10 @@ def main():
         s.table("compras_detalle").upsert(detalle, on_conflict="clave,linea", ignore_duplicates=True).execute()
     if compras:
         s.table("compras").upsert(compras, on_conflict="clave", ignore_duplicates=True).execute()
-    print(f"Listo: {len(compras)} facturas de {len(proveedores)} proveedores, ${sum(c['total'] for c in compras):,.2f}.")
+    if notas:
+        s.table("notas_credito").upsert(notas, on_conflict="clave", ignore_duplicates=True).execute()
+    print(f"Listo: {len(compras)} facturas de {len(proveedores)} proveedores, ${sum(c['total'] for c in compras):,.2f}. "
+          f"Notas de crédito: {len(notas)}, ${sum(n['total'] for n in notas):,.2f}.")
     if malas:
         print(f"{malas} no se pudieron bajar (se reintentan la próxima vez).")
 

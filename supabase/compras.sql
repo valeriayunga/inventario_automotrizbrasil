@@ -64,3 +64,19 @@ drop policy if exists "leer con sesion" on public.equivalencias;
 create policy "leer con sesion" on public.equivalencias for select to authenticated using (true);
 grant select on public.compras_detalle, public.equivalencias to authenticated;
 grant select, insert, update on public.compras_detalle, public.equivalencias to service_role;
+
+-- Notas de crédito: devoluciones. El proveedor resta "total" de la factura "factura" (su número).
+create table if not exists public.notas_credito (
+  clave text primary key,
+  ruc text not null,               -- proveedores_sri.ruc
+  numero text not null,
+  fecha date not null,
+  total numeric(10, 2) not null,
+  factura text not null,           -- número de la factura que se devuelve: 001-002-000060102
+  motivo text
+);
+alter table public.notas_credito enable row level security;
+drop policy if exists "leer con sesion" on public.notas_credito;
+create policy "leer con sesion" on public.notas_credito for select to authenticated using (true);
+grant select on public.notas_credito to authenticated;
+grant select, insert, update on public.notas_credito to service_role;
