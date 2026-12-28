@@ -4,14 +4,13 @@ import { supabase, todas } from '../supabase'
 import Cargando from '../Cargando'
 import { MARCAS_VENTA, OTRAS, contar, marcaIndices, marcas } from '../marcas'
 import { deGrupo, logoDe } from '../etiquetas'
-import { CARO, DIA, bajoMinimo, otroMes, sugerirPedido, ventasReales } from '../prediccion'
+import { CARO, bajoMinimo, otroMes, sugerirPedido, ventasReales } from '../prediccion'
 import { agrupar } from '../agrupar'
 import { diasDel, fechaBonita, isoDia } from '../fechas'
 
 const dinero = n => '$' + n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const GRUPOS = [['carro', 'Carro'], ['sistema', 'Sistema'], ['tipo', 'Tipo']]
 // Días de ventas que hacen falta para que las predicciones tengan sentido.
-const DIAS_QUIETOS = 180
 
 // Resumen del negocio. Los filtros de arriba (carro, sistema, tipo) cambian todo lo de abajo.
 // Las ventas salen de las facturas del SRI (backend/facturas_sri.py) y, antes de eso, del stock (supabase/ventas.sql).
@@ -40,9 +39,6 @@ export default function Dashboard() {
   const lista = productos.filter(p => GRUPOS.every(([g]) => !elegidos[g] || p.etiquetas?.includes(`${g}:${elegidos[g]}`)))
   const codigos = new Set(lista.map(p => p.codigo))
   const vendidas = ventas.filter(v => codigos.has(v.codigo))
-  // Desde cuándo hay ventas guardadas (de todo, no solo lo filtrado).
-  const primera = ventas.length ? Math.min(...ventas.map(v => +new Date(v.fecha))) : Date.now()
-  const diasDeVentas = Math.floor((Date.now() - primera) / DIA)
   const hayFiltro = Object.values(elegidos).some(Boolean)
   const elegir = (g, v) => setElegidos(e => ({ ...e, [g]: v }))
 
@@ -77,10 +73,7 @@ export default function Dashboard() {
       {compras?.compras.length > 0 && <ComprasYVentas {...compras} />}
 
 
-      <div className="dash-dos">
-        <PorMarca productos={lista} filtros={filtros} carro={elegidos.carro} alElegir={c => elegir('carro', c)} />
-        <SinMovimiento productos={lista} ventas={vendidas} dias={diasDeVentas} />
-      </div>
+      <PorMarca productos={lista} filtros={filtros} carro={elegidos.carro} alElegir={c => elegir('carro', c)} />
 
       <MasVendidos productos={lista} ventas={vendidas} />
       <MasDinero productos={lista} />
@@ -386,17 +379,6 @@ function PorMarca({ productos, filtros, carro, alElegir }) {
   )
 }
 
-// Aviso de "todavía faltan ventas guardadas", con la fecha en que se activa.
-function Esperando({ dias, hacen, que }) {
-  const fecha = new Date(Date.now() + Math.max(hacen - dias, 0) * DIA).toLocaleDateString('es', { day: 'numeric', month: 'long' })
-  return (
-    <div className="dash-espera">
-      <p>{que} desde el <b>{fecha}</b>.</p>
-      <span className="dash-pista"><span style={{ width: `${Math.min(dias / hacen, 1) * 100}%` }} /></span>
-    </div>
-  )
-}
-
 // Sugerencias de pedido del mes elegido, por marca de carro (Scania e Hino primero, pedido del papá) y tipo de repuesto.
 const PRIORIDAD = [1, 3, 2, 0, OTRAS] // Scania, Hino, VW, Mercedes, Otras
 const tipoDe = p => deGrupo(p.etiquetas ?? [], 'tipo')[0] ?? 'Sin tipo'
@@ -483,29 +465,6 @@ function TiposQueFaltan({ productos, ventas }) {
         ))}</tbody>
       </table>
     </details>
-  )
-}
-
-// Repuestos con stock que no se venden hace 6 meses: plata parada.
-function SinMovimiento({ productos, ventas, dias }) {
-  const vendidos = new Set(ventas.filter(v => Date.now() - new Date(v.fecha) <= DIAS_QUIETOS * DIA).map(v => v.codigo))
-  const quietos = productos.filter(p => p.stock > 0 && !vendidos.has(p.codigo))
-    .map(p => ({ ...p, valor: p.stock * p.costo_promedio })).sort((a, b) => b.valor - a.valor)
-  return (
-    <section className="dash-caja">
-      <h3>Sin moverse en 6 meses</h3>
-      {dias < DIAS_QUIETOS ? <Esperando dias={dias} hacen={DIAS_QUIETOS} que="Mostrará los repuestos que no se venden hace 6 meses" /> : (
-        <>
-          <p className="dash-nota">{quietos.length} repuestos · {dinero(quietos.reduce((s, p) => s + p.valor, 0))} parados (al costo)</p>
-          <table className="dash-tabla">
-            <thead><tr><th>Repuesto</th><th>Stock</th><th>Valor</th></tr></thead>
-            <tbody>{quietos.slice(0, 15).map(p => (
-              <tr key={p.codigo}><td><small>{p.codigo}</small> {p.nombre}</td><td>{p.stock}</td><td>{dinero(p.valor)}</td></tr>
-            ))}</tbody>
-          </table>
-        </>
-      )}
-    </section>
   )
 }
 
