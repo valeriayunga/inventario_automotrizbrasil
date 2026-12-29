@@ -30,6 +30,9 @@ as $$
          -- Sin / . - en los dos lados: "9150" trae "VW 9/150" y "461250" trae "DT 4.61250".
          and translate(p.nombre, '/.-', '') not ilike '%' || translate(t, '/.-', '') || '%'
          and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
+         -- Marca del carro por las etiquetas (filtros.sql): "Mercedes" trae los que dicen 1721, 352, MB...
+         and not exists (select 1 from unnest(p.etiquetas) e
+           where e like 'carro:%' and similarity(lower(t), lower(split_part(substr(e, 7), ' ', 1))) >= 0.5)
      )
   order by
     -- 1. Código del repuesto exacto, aunque falten los ceros de adelante (2442 = 02442), y después
