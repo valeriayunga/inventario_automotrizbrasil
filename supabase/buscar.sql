@@ -25,6 +25,8 @@ as $$
          -- Palabras de relleno que nadie pone en el nombre: "camisa del motor" = "camisa motor".
          and lower(t) not in ('de', 'del', 'la', 'el', 'los', 'las', 'lo', 'para', 'con', 'y', 'e', 'o', 'en', 'a', 'al', 'por', 'un', 'una')
          and p.nombre not ilike '%' || t || '%'
+         -- Sin / . - en los dos lados: "9150" trae "VW 9/150" y "461250" trae "DT 4.61250".
+         and translate(p.nombre, '/.-', '') not ilike '%' || translate(t, '/.-', '') || '%'
          and (t ~ '[0-9]' or length(t) < 4 or word_similarity(t, p.nombre) < 0.4)
      )
   order by
