@@ -27,7 +27,7 @@ export const total = carrito => carrito.reduce((s, i) => s + precio(i) * i.cant,
 // Fila para la tabla cotizaciones (supabase/cotizaciones.sql): guarda el precio que se usó, con o sin descuento.
 export const aCotizacion = (cliente, carrito) => ({
   cliente: cliente.trim(),
-  items: carrito.map(i => ({ codigo: i.codigo, nombre: i.nombre, cant: i.cant, precio: precio(i), descuento: precio(i) !== i.precio_1 })),
+  items: carrito.map(i => ({ codigo: i.codigo, nombre: i.nombre, cant: i.cant, precio: precio(i), descuento: precio(i) !== i.precio_1, ...(i.precio_calculado && { calculado: true }) })),
   total: Math.round(total(carrito) * 100) / 100,
 })
 
@@ -47,7 +47,7 @@ export async function clientes(supabase) {
 // El precio sale siempre del producto: nunca se edita a mano.
 export const agregarItem = (items, p, descuento = false) => items.some(i => i.codigo === p.codigo)
   ? items.map(i => i.codigo === p.codigo ? { ...i, cant: i.cant + 1 } : i)
-  : [...items, conDescuento({ codigo: p.codigo, nombre: p.nombre, cant: 1 }, p, descuento)]
+  : [...items, conDescuento({ codigo: p.codigo, nombre: p.nombre, cant: 1, ...(p.precio_calculado && { calculado: true }) }, p, descuento)]
 
 // Pone el precio 1 o, con descuento, el precio 3 del producto (si no tiene precio 3, se queda el 1).
 export const conDescuento = (item, p, descuento) => {

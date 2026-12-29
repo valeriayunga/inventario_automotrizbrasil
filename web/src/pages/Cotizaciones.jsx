@@ -28,7 +28,7 @@ export default function Cotizaciones() {
     apodos(supabase, [...new Set(data.map(c => c.cliente))]).then(setApodo)
     const codigos = [...new Set(data.flatMap(c => c.items.map(i => i.codigo)))]
     if (!codigos.length) return
-    const p = await supabase.from('productos').select('codigo,precio_1,precio_3').in('codigo', codigos)
+    const p = await supabase.from('productos').select('codigo,precio_1,precio_3,precio_calculado').in('codigo', codigos)
     setPrecios(Object.fromEntries((p.data ?? []).map(x => [x.codigo, x])))
   }
   useEffect(() => { cargar() }, [])
@@ -124,7 +124,7 @@ export default function Cotizaciones() {
                             onChange={e => cambiarItems(c, c.items.map(x => x === i ? conDescuento(x, precios[i.codigo], e.target.checked) : x))} />
                             <span>{i.descuento ? 'Sí' : 'No'}</span></label>
                         : <small>—</small>}</td>
-                      <td>{dinero(i.precio)}</td><td><b>{dinero(i.precio * i.cant)}</b></td>
+                      <td>{dinero(i.precio)}{(i.calculado || precios[i.codigo]?.precio_calculado) && <span className="calculado" title="Sin precio en el sistema: costo + IVA 15% ÷ 0.85">calculado</span>}</td><td><b>{dinero(i.precio * i.cant)}</b></td>
                       <td>{c.items.length > 1 && (
                         <button className="quitar" aria-label={`Quitar ${i.codigo}`} title="Quitar de la cotización"
                           onClick={() => confirm(`¿Quitar ${i.nombre} de la cotización?`) && cambiarItems(c, c.items.filter(x => x.codigo !== i.codigo))}>✕</button>

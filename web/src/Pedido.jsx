@@ -101,7 +101,7 @@ export default function Pedido({ titulo, tipoPago, boton, textoAgregar, guardar:
               <td><code>{l.codigo}</code></td>
               <td>{l.nombre}</td>
               <td><input type="number" min="1" step="1" value={l.cant} onChange={e => cambiarCant(i, Number(e.target.value))} /></td>
-              <td>{dinero(l.precio)}</td>
+              <td>{dinero(l.precio)}{l.calculado && <span className="calculado" title="Sin precio en el sistema: costo + IVA 15% ÷ 0.85">calculado</span>}</td>
               <td><b>{dinero(l.cant * l.precio)}</b></td>
               <td><button type="button" className="quitar" onClick={() => setLineas(ls => ls.filter((_, j) => j !== i))} aria-label={`Quitar ${l.codigo}`}>✕</button></td>
             </tr>
