@@ -4,8 +4,9 @@ import '../services/inventario_service.dart';
 import 'envio_page.dart';
 import 'sin_resultados.dart';
 
-// Clientes, como la web: sin buscar se ven 6 de fuera de Loja (a los que se les envía);
-// cada uno tiene su botón para mandar a imprimir la etiqueta de la encomienda.
+// Clientes y proveedores, como la web: botones Todos / Clientes / Proveedores. Sin buscar se ven 6 clientes
+// de fuera de Loja (a los que se les envía), o todos los proveedores. Cada uno tiene su botón para la
+// etiqueta de la encomienda (al proveedor, para devolverle repuestos, con su RUC entero).
 class ClientesPage extends StatefulWidget {
   const ClientesPage({super.key});
 
@@ -22,7 +23,9 @@ bool fueraDeLoja(Map<String, dynamic> c) {
 
 class _ClientesPageState extends State<ClientesPage> {
   final _service = InventarioService();
-  late final _lista = _service.clientes();
+  late final _lista =
+      Future.wait([_service.clientes(), _service.proveedores()]);
+  String _ver = 'todos'; // todos, clientes o proveedores
   final _q = TextEditingController();
 
   @override
@@ -34,7 +37,8 @@ class _ClientesPageState extends State<ClientesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Clientes'), centerTitle: false),
+      appBar: AppBar(
+          title: const Text('Clientes y proveedores'), centerTitle: false),
       body: FutureBuilder(
         future: _lista,
         builder: (context, s) {
@@ -45,15 +49,23 @@ class _ClientesPageState extends State<ClientesPage> {
           if (!s.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
+          final [clientes, proveedores] = s.data!;
+          final donde = switch (_ver) {
+            'clientes' => clientes,
+            'proveedores' => proveedores,
+            _ => [...clientes, ...proveedores],
+          };
           final texto = _q.text.trim();
           final vistos = texto.isNotEmpty
-              ? buscarClientes(s.data!, texto, 60)
-              : (s.data!.where(fueraDeLoja).toList()
-                    ..sort((a, b) => (a['ciudad'] as String)
-                        .trim()
-                        .compareTo((b['ciudad'] as String).trim())))
-                  .take(_maxSinBuscar)
-                  .toList();
+              ? buscarClientes(donde, texto, 60)
+              : _ver == 'proveedores'
+                  ? proveedores
+                  : (clientes.where(fueraDeLoja).toList()
+                        ..sort((a, b) => (a['ciudad'] as String)
+                            .trim()
+                            .compareTo((b['ciudad'] as String).trim())))
+                      .take(_maxSinBuscar)
+                      .toList();
           return Column(children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -61,7 +73,7 @@ class _ClientesPageState extends State<ClientesPage> {
                 controller: _q,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Nombre, cédula o teléfono del WhatsApp',
+                  hintText: 'Nombre, cédula, RUC o teléfono',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: texto.isEmpty
                       ? null
@@ -73,11 +85,26 @@ class _ClientesPageState extends State<ClientesPage> {
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: SegmentedButton(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'todos', label: Text('Todos')),
+                  ButtonSegment(value: 'clientes', label: Text('Clientes')),
+                  ButtonSegment(
+                      value: 'proveedores', label: Text('Proveedores')),
+                ],
+                selected: {_ver},
+                onSelectionChanged: (v) => setState(() => _ver = v.first),
+              ),
+            ),
             Expanded(
               child: vistos.isEmpty && texto.isNotEmpty
                   ? SinResultados(
-                      titulo: '¡No se encontró ese cliente!',
-                      ayuda: 'No hay clientes con "$texto". Revisa cómo lo escribiste.')
+                      titulo: '¡No se encontró!',
+                      ayuda:
+                          'No hay nadie con "$texto". Revisa cómo lo escribiste.')
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       children: [for (final c in vistos) _tarjeta(c)],
@@ -101,6 +128,12 @@ class _ClientesPageState extends State<ClientesPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
           children: [
+            if (c['proveedor'] == true)
+              const Text('🚚 Proveedor',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFB45309))),
             if (c['apodo'] != null)
               Text(c['apodo'],
                   style: const TextStyle(
@@ -123,10 +156,8 @@ class _ClientesPageState extends State<ClientesPage> {
                     backgroundColor: const Color(0xFF0F766E)),
                 icon: const Icon(Icons.local_shipping_outlined),
                 label: const Text('Etiqueta de envío'),
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => EnvioPage(cliente: c))),
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => EnvioPage(cliente: c))),
               ),
             ),
           ],

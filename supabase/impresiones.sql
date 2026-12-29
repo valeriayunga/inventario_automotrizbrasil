@@ -27,3 +27,5 @@ alter table public.impresiones add column if not exists codigo text;
 alter table public.impresiones add column if not exists chica boolean not null default false;
 alter table public.impresiones add column if not exists copias int not null default 1
   check (copias between 1 and 50);
+-- Hoja de envío para devolver repuestos a un proveedor: muestra "RUC" entero en vez de "C.I." (desde el celular).
+alter table public.impresiones add column if not exists proveedor boolean not null default false;

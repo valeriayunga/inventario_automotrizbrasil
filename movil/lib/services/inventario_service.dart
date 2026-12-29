@@ -77,13 +77,15 @@ class InventarioService {
   // Manda la etiqueta de envío a la compu de la impresora (supabase/impresiones.sql).
   // chica: la pequeña (10 cm de ancho), igual que en la web. Solo se manda si es chica,
   // así la grande sigue saliendo aunque falte la columna (supabase/impresiones.sql).
+  // proveedor: la hoja muestra el RUC entero (para devolverle repuestos); solo se manda si es true.
   Future<void> mandarImprimir(String nombre, String? ruc, String destino,
-          {bool chica = false}) =>
+          {bool chica = false, bool proveedor = false}) =>
       _db.from('impresiones').insert({
         'nombre': nombre,
         'ruc': ruc,
         'destino': destino,
         if (chica) 'chica': true,
+        if (proveedor) 'proveedor': true,
       });
 
   // Etiqueta térmica de producto: tipo 'pequena' (1 etiqueta) o 'grande' (2 etiquetas).
@@ -157,6 +159,13 @@ class InventarioService {
   // Clientes del sistema (supabase/contactos.sql). Supabase entrega de a 1000 filas, por eso va por partes.
   Future<List<Map<String, dynamic>>> clientes() => _todas(
       'clientes', 'nombre,apodo,ruc,ciudad,telefono,direccion', 'nombre');
+
+  // Proveedores del programa de facturación (supabase/contactos.sql), marcados con proveedor: true.
+  Future<List<Map<String, dynamic>>> proveedores() async => [
+        for (final p in await _todas(
+            'proveedores', 'nombre,ruc,ciudad,telefono,direccion', 'nombre'))
+          {...p, 'proveedor': true}
+      ];
 
   String get _urlBase => dotenv.env['SUPABASE_URL']!;
   String get _anonKey => dotenv.env['SUPABASE_ANON_KEY']!;

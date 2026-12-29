@@ -47,7 +47,7 @@ class _EnvioPageState extends State<EnvioPage> {
     setState(() => _enviando = true);
     try {
       await _service.mandarImprimir(c['nombre'], c['ruc'], _destino.text.trim(),
-          chica: _chica);
+          chica: _chica, proveedor: c['proveedor'] == true);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content:
@@ -139,7 +139,10 @@ class _EnvioPageState extends State<EnvioPage> {
                         Text(c['nombre'],
                             style: const TextStyle(
                                 fontSize: 20, fontWeight: FontWeight.bold)),
-                        if (cedula != null) Text('C.I. $cedula'),
+                        if (cedula != null)
+                          Text(c['proveedor'] == true
+                              ? 'RUC $ruc'
+                              : 'C.I. $cedula'),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _destino,

@@ -148,7 +148,8 @@ def hoja_envio(t):
 
     bloque("PARA", t["nombre"], 74)
     if t.get("ruc"):
-        d.text((x, y - 20), f"C.I. {cedula(t['ruc'])}", font=fuente(40), fill=0)
+        dato = f"RUC {t['ruc']}" if t.get("proveedor") else f"C.I. {cedula(t['ruc'])}"  # proveedor: RUC entero
+        d.text((x, y - 20), dato, font=fuente(40), fill=0)
         y += 50
     bloque("DESTINO", t.get("destino") or "—", 68)
     y += 20
