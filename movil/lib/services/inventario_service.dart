@@ -137,7 +137,7 @@ class InventarioService {
   }
 
   static const _columnasProducto =
-      'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion';
+      'codigo,nombre,stock,precio_1,precio_3,descripcion,imagen_url,etiquetas,fotos,cbarras,ubicacion,precio_calculado';
 
   // Repuestos guardados en un lugar del local ("M3" trae M3, M3-4, M3-4-A...).
   Future<List<Producto>> productosEn(String lugar) async {

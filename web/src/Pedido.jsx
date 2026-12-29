@@ -23,7 +23,7 @@ export default function Pedido({ titulo, tipoPago, boton, textoAgregar, guardar:
     if (t.length < 2) return setResultados([])
     let vigente = true
     const espera = setTimeout(async () => {
-      const { data } = await supabase.rpc('buscar_productos', { q: t }).select('codigo,nombre,stock,precio_1,cbarras').limit(8)
+      const { data } = await supabase.rpc('buscar_productos', { q: t }).select('codigo,nombre,stock,precio_1,cbarras,precio_calculado').limit(8)
       if (vigente) setResultados(data ?? [])
     }, 250)
     return () => { vigente = false; clearTimeout(espera) }
@@ -85,7 +85,7 @@ export default function Pedido({ titulo, tipoPago, boton, textoAgregar, guardar:
           <div className="pedido-resultados">
             {resultados.map(p => (
               <button type="button" key={p.codigo} onClick={() => agregar(p)}>
-                <code>{p.codigo}</code><span>{p.nombre}</span><small>Stock {p.stock}</small><b>{dinero(p.precio_1)}</b>
+                <code>{p.codigo}</code><span>{p.nombre}</span><small>Stock {p.stock}</small><b>{dinero(p.precio_1)}{p.precio_calculado && <span className="calculado" title="Sin precio en el sistema: costo + IVA 15% ÷ 0.85">calculado</span>}</b>
               </button>
             ))}
           </div>

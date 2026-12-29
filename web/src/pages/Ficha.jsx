@@ -100,6 +100,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
               {dinero(descuento ? p.precio_3 : p.precio_1)}
               {descuento && <span className="ahorras">Ahorras {dinero(p.precio_1 - p.precio_3)}</span>}
             </div>
+            {p.precio_calculado && <p className="precio-calculado">⚠ Precio calculado: no tiene precio en el sistema, se sacó del costo + IVA 15% ÷ 0.85</p>}
             {/* Igual que en el carrito: solo los productos con precio 3 tienen descuento. */}
             {tieneDescuento(p) && (
               <label className="aplicar">

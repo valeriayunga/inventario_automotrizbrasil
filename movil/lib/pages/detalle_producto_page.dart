@@ -376,6 +376,18 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
               ),
           ],
         ),
+        if (_p.precioCalculado)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(8)),
+            child: const Text(
+                '⚠ Precio calculado: no tiene precio en el sistema, se sacó del costo + IVA 15% ÷ 0.85',
+                style: TextStyle(
+                    color: Color(0xFF92400E), fontWeight: FontWeight.w600)),
+          ),
         // Igual que en la web: solo los repuestos con precio 3 pueden tener descuento.
         if (tieneDescuento(_p))
           SwitchListTile(

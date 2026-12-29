@@ -771,3 +771,7 @@ button.dash-tile:hover, .dash-tile.abierto { outline: 2px solid var(--brand); }
 .ficha-whatsapp { width: 100%; margin-top: 10px; padding: 11px; border: 2px solid #128c7e; border-radius: 12px; background: #fff; color: #0b6b60; font: inherit; font-weight: 700; cursor: pointer; }
 .ficha-whatsapp:hover { background: #e7f6f3; }
 .ficha-aviso { margin: 6px 0 0; font-size: 14px; color: #0b6b60; }
+
+/* Precio sacado del costo (supabase/precio_calculado.sql): resaltado para que se note. */
+.calculado { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #fff3e0; color: #b45309; font-size: 12px; font-weight: 700; }
+.precio-calculado { margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: #fff3e0; color: #92400e; font-size: 14px; font-weight: 600; }

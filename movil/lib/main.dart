@@ -587,6 +587,13 @@ class _ConsultaInventarioPageState extends State<ConsultaInventarioPage> {
                                   fontSize: 24,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF1E40AF))),
+                          if (p.precioCalculado)
+                            const TextSpan(
+                                text: ' calculado',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFB45309))),
                         ])),
                       ),
                     ),

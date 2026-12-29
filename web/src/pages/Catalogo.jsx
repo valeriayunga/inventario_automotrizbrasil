@@ -103,7 +103,7 @@ export default function Catalogo({ alAgregar, textoAgregar }) {
               {p.ubicacion && <span className="ubicacion">📍 {textoUbicacion(p.ubicacion)}</span>}
               <Etiquetas etiquetas={p.etiquetas} />
               <div className="precios">
-                <span>Precio <b>{dinero(p.precio_1)}</b></span>
+                <span>Precio <b>{dinero(p.precio_1)}</b> {p.precio_calculado && <span className="calculado" title="Sin precio en el sistema: costo + IVA 15% ÷ 0.85">calculado</span>}</span>
               </div>
               {tieneDescuento(p) && (
                 <details className="ver-descuento" onClick={e => e.stopPropagation()}>
@@ -172,7 +172,7 @@ function Carrito({ carrito, setCarrito }) {
               </button>
               <div className="item-info">
                 <span>{i.nombre}</span>
-                <small>{dinero(precio(i))} c/u</small>
+                <small>{dinero(precio(i))} c/u{i.precio_calculado && <span className="calculado">calculado</span>}</small>
                 {tieneDescuento(i) && (
                   <label className="aplicar">
                     <input type="checkbox" checked={!!i.descuento} onChange={() => setCarrito(c => alternarDescuento(c, i.codigo))} />

@@ -169,7 +169,8 @@ class CarritoPage extends StatelessWidget {
                             ),
                           Row(
                             children: [
-                              Text('\$${precio(i).toStringAsFixed(2)} c/u'),
+                              Text(
+                                  '\$${precio(i).toStringAsFixed(2)} c/u${i.producto.precioCalculado ? ' · calculado' : ''}'),
                               const Spacer(),
                               IconButton(
                                 icon: const Icon(Icons.remove_circle_outline),

@@ -54,6 +54,18 @@ df_limpio = df_limpio.groupby(["codigo"], as_index=False).agg(
     {c: ("sum" if c == "stock" else "first") for c in df_limpio.columns if c != "codigo"}
 )
 
+# Sin precio en el sistema: ULTcosto + IVA 15% ÷ 0.85, como lo calcula el papá (supabase/precio_calculado.sql).
+# Se marca para que las apps lo muestren como "calculado". Siempre se manda la marca: si el Excel
+# ya trae precio (o no trae ULTcosto), queda en False y no se queda pegada de una carga anterior.
+df_limpio["precio_calculado"] = False
+if "ultcosto" in df.columns:
+    ult = df.groupby(df["carticulo"].apply(limpiar_texto))["ultcosto"].first().fillna(0.0).astype(float)
+    costo = df_limpio["codigo"].map(ult).fillna(0.0)
+    calcular = (df_limpio["precio_1"] <= 0) & (costo > 0)
+    df_limpio.loc[calcular, "precio_1"] = (costo[calcular] * 1.15 / 0.85).round(2)
+    df_limpio["precio_calculado"] = calcular
+    print(f"Precio calculado para {int(calcular.sum())} repuestos sin precio.")
+
 # Sin código de barras va None (pandas deja NaN, que no se puede mandar).
 df_limpio["cbarras"] = df_limpio["cbarras"].astype(object).where(df_limpio["cbarras"].notna(), None)
 

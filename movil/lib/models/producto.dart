@@ -14,6 +14,8 @@ class Producto {
   final String? cbarras;
   // Dónde está en el local: "M1-1-A" (supabase/ubicacion.sql, models/ubicacion.dart).
   final String? ubicacion;
+  // Sin precio en el sistema: precio1 sale del costo + IVA 15% ÷ 0.85 (supabase/precio_calculado.sql).
+  final bool precioCalculado;
 
   Producto({
     required this.codigo,
@@ -27,6 +29,7 @@ class Producto {
     this.fotos = const [],
     this.cbarras,
     this.ubicacion,
+    this.precioCalculado = false,
   });
 
   // Portada primero y después las demás: lo que se ve en la ficha.
@@ -50,6 +53,7 @@ class Producto {
       fotos: List<String>.from(map['fotos'] ?? const []),
       cbarras: map['cbarras'] as String?,
       ubicacion: map['ubicacion'] as String?,
+      precioCalculado: map['precio_calculado'] == true,
     );
   }
   Producto copyWith({
@@ -78,6 +82,7 @@ class Producto {
       fotos: fotos ?? this.fotos,
       cbarras: cbarras,
       ubicacion: ubicacion ?? this.ubicacion,
+      precioCalculado: precioCalculado,
     );
   }
 }
