@@ -20,7 +20,9 @@ as $$
   where p.codigo ilike '%' || trim(q) || '%'
      or p.cbarras ilike '%' || trim(q) || '%' -- código de barras (cbarras.sql)
      or not exists (
-       select 1 from regexp_split_to_table(unaccent(trim(q)), '\s+') t
+       select 1 from regexp_split_to_table(unaccent(trim(q)), '\s+') w,
+         -- En los nombres va "VW": "Volkswagen" (o parecido, como lo escribe el micrófono) busca VW.
+         lateral (select case when similarity(lower(w), 'volkswagen') >= 0.4 then 'vw' else w end) x(t)
        where t <> ''
          -- Palabras de relleno que nadie pone en el nombre: "camisa del motor" = "camisa motor".
          and lower(t) not in ('de', 'del', 'la', 'el', 'los', 'las', 'lo', 'para', 'con', 'y', 'e', 'o', 'en', 'a', 'al', 'por', 'un', 'una')
