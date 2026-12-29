@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { dinero, tieneDescuento } from '../carrito'
 import { Etiquetas, Posicion, Icono } from '../etiquetas'
 import { leerDescripcion } from '../descripcion'
+import { nombreCorto } from '../nombreCorto'
 import { EditarDescripcion, EditarFotos } from './EditarFicha'
 import { busquedaPar, elegirPar, POSICIONES, posiciones } from '../posicion'
 import { COLUMNAS, supabase } from '../supabase'
@@ -112,6 +113,7 @@ export default function Ficha({ p, onCerrar, onAgregar, onVerPar, onEditado, onE
             <button className="ficha-agregar" onClick={agregar}>
               {agregado ? '✓ Agregado' : textoAgregar}
             </button>
+            <EnviarWhatsApp foto={fotos[vista]} codigo={p.codigo} texto={nombreCorto(p.nombre, p.etiquetas)} />
             {par && (
               <button className="ver-par" onClick={() => onVerPar(par)}>
                 <b><Icono d={posPar.icono} /> Ver el {posPar.texto.toLowerCase()} →</b>
@@ -140,6 +142,39 @@ function Minimo({ p }) {
       Mínimo: <b>{p.stock_minimo}</b>{p.stock < p.stock_minimo && <span className="bajo-minimo"> · ⚠ Hay que pedir</span>}
     </p>
   )
+}
+
+// Manda la foto que se ve y el nombre corto (como la etiqueta, sin códigos del proveedor).
+// Con menú de compartir (celular, Windows) se elige WhatsApp; si no, se copia la foto y se abre
+// WhatsApp con el nombre escrito, para pegar la foto con Ctrl+V.
+function EnviarWhatsApp({ foto, codigo, texto }) {
+  const [aviso, setAviso] = useState(null)
+  async function enviar() {
+    setAviso(null)
+    try {
+      let png = null
+      if (foto) {
+        // En PNG: WhatsApp toma las .webp como sticker.
+        const img = await createImageBitmap(await (await fetch(foto)).blob())
+        const lienzo = document.createElement('canvas')
+        lienzo.width = img.width
+        lienzo.height = img.height
+        lienzo.getContext('2d').drawImage(img, 0, 0)
+        png = await new Promise(listo => lienzo.toBlob(listo, 'image/png'))
+      }
+      const archivos = png ? [new File([png], `${codigo}.png`, { type: 'image/png' })] : []
+      if (navigator.canShare?.({ files: archivos, text: texto })) return await navigator.share({ files: archivos, text: texto })
+      if (png) await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank')
+      if (png) setAviso('Foto copiada: en WhatsApp elige el chat y pégala con Ctrl+V')
+    } catch (e) {
+      if (e.name !== 'AbortError') setAviso('No se pudo enviar: ' + e.message) // AbortError = cerró el menú
+    }
+  }
+  return <>
+    <button className="ficha-whatsapp" onClick={enviar}>📤 Enviar foto y nombre por WhatsApp</button>
+    {aviso && <p className="ficha-aviso">{aviso}</p>}
+  </>
 }
 
 // Copia al portapapeles (para pegar con Ctrl+V en la facturación o en WhatsApp).
