@@ -1,4 +1,8 @@
+import 'dart:ui' as ui;
+
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/carrito.dart';
 import '../models/descripcion.dart';
 import '../models/filtros.dart';
@@ -50,6 +54,36 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
       if (mounted) setState(() => _par = elegirPar(_p, candidatos));
     } catch (_) {
       // Sin internet no se muestra el botón; la ficha sigue funcionando.
+    }
+  }
+
+  // Manda la foto que se está viendo y el nombre corto; en el menú del celular se elige WhatsApp.
+  Future<void> _compartir() async {
+    final fotos = _p.todasLasFotos;
+    try {
+      final files = <XFile>[];
+      if (fotos.isNotEmpty) {
+        final res = await http
+            .get(Uri.parse(fotos[_pagina.clamp(0, fotos.length - 1)]));
+        if (res.statusCode != 200) throw Exception('foto ${res.statusCode}');
+        // WhatsApp toma las fotos .webp como sticker: se mandan como PNG.
+        final cuadro = await (await ui.instantiateImageCodec(res.bodyBytes))
+            .getNextFrame();
+        final png =
+            await cuadro.image.toByteData(format: ui.ImageByteFormat.png);
+        files.add(
+            XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png'));
+      }
+      await SharePlus.instance.share(ShareParams(
+          text: nombreCorto(_p.nombre,
+              _p.etiquetas), // como en la etiqueta, sin códigos del proveedor
+          files: files,
+          fileNameOverrides: files.isEmpty ? null : ['${_p.codigo}.png']));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No se pudo enviar la foto: $e')));
+      }
     }
   }
 
@@ -132,8 +166,8 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                         estado != 'mandando' &&
                         estado != 'listo')
                       Text(estado!,
-                          style: TextStyle(
-                              color: Theme.of(d).colorScheme.error)),
+                          style:
+                              TextStyle(color: Theme.of(d).colorScheme.error)),
                   ],
                 ),
               ),
@@ -382,6 +416,19 @@ class _DetalleProductoPageState extends State<DetalleProductoPage> {
                 const SnackBar(content: Text('Agregado al carrito')),
               );
             },
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF128C7E),
+                side: const BorderSide(color: Color(0xFF128C7E))),
+            icon: const Icon(Icons.share),
+            label: const Text('Enviar foto y nombre por WhatsApp'),
+            onPressed: _compartir,
           ),
         ),
         if (_par != null) ...[
