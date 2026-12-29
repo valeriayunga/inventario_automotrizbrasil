@@ -214,6 +214,9 @@ function Calendario({ mes, onMes, inicio, fin, pagadoHasta, onSemana, onDia }) {
   )
 }
 
+// 135,00 y 1.234,56: con coma y sin $, como en la hoja del banco.
+const valor = n => n.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 // La hoja que antes se hacía a mano y en Excel: "Del 14 al 19 de diciembre", cada factura en
 // efectivo con su valor y la suma al final. Se imprime con los estilos de .documento.
 function HojaDeposito({ facturas, onCerrar }) {
@@ -232,10 +235,11 @@ function HojaDeposito({ facturas, onCerrar }) {
       </div>
       <article className="documento hoja-deposito">
         <h2>{titulo.charAt(0).toUpperCase() + titulo.slice(1)}</h2>
+        {/* Como la hoja que se lleva al banco: el total va en su propio cuadro, abajo del valor. */}
         <table>
-          <thead><tr><th>Factura</th><th>Valor</th></tr></thead>
-          <tbody>{facturas.map(f => <tr key={f.clave}><td>F# {Number(f.numero.slice(-9))}</td><td>{dinero(Number(f.efectivo))}</td></tr>)}</tbody>
-          <tfoot><tr><td>TOTAL</td><td>{dinero(total)}</td></tr></tfoot>
+          <thead><tr><th>Factura /<br />Código</th><th>Valor</th></tr></thead>
+          <tbody>{facturas.map(f => <tr key={f.clave}><td>F# {Number(f.numero.slice(-9))}</td><td>{valor(Number(f.efectivo))}</td></tr>)}</tbody>
+          <tfoot><tr className="separa"><td colSpan="2" /></tr><tr><td /><td>{valor(total)}</td></tr></tfoot>
         </table>
       </article>
     </div>,

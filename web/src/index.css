@@ -377,10 +377,15 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 
 /* Hoja de depósito del efectivo (Dashboard.jsx > HojaDeposito): como la hoja de Excel */
 .hoja-deposito h2 { margin: 0 0 16px; font-size: 20px; }
-.hoja-deposito table { width: auto; min-width: 320px; }
-.hoja-deposito th, .hoja-deposito td { border: 1px solid #94a3b8; padding: 6px 14px; font-size: 15px; }
-.hoja-deposito td:last-child, .hoja-deposito th:last-child { text-align: right; }
-.hoja-deposito tfoot td { font-weight: 700; font-size: 17px; border-top: 2px solid #0f172a; }
+.hoja-deposito table { width: auto; border-collapse: collapse; color: #3f3f46; }
+.hoja-deposito th, .hoja-deposito td { border: 1px solid #a1a1aa; padding: 4px 10px; font-size: 16px; }
+.hoja-deposito th { font-weight: 700; text-align: left; vertical-align: bottom; }
+.hoja-deposito th:first-child, .hoja-deposito td:first-child { width: 120px; }
+.hoja-deposito th:last-child, .hoja-deposito td:last-child { width: 200px; text-align: right; }
+/* El total va en su propio cuadro, separado de la tabla. */
+.hoja-deposito tfoot td { border: 0; }
+.hoja-deposito tfoot .separa td { height: 16px; padding: 0; }
+.hoja-deposito tfoot tr:last-child td:last-child { border: 1px solid #a1a1aa; font-size: 17px; }
 
 /* Etiqueta de envío (EtiquetaEnvio.jsx): media hoja, letras grandes para leerla de lejos. */
 .etiqueta-destino { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 600; }
