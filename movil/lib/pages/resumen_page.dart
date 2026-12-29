@@ -6,6 +6,7 @@ import '../models/prediccion.dart';
 import '../models/resumen.dart';
 import '../services/inventario_service.dart';
 import 'por_cobrar_page.dart' show dinero;
+import 'que_pedir_page.dart';
 
 // Resumen del negocio, igual que el Dashboard de la web: los filtros de arriba (carro, sistema, tipo)
 // cambian todo lo de abajo. Las ventas salen de supabase/ventas.sql (cuando se carga el Excel y baja el stock).
@@ -14,27 +15,6 @@ const _rojo = Color(0xFFDC2626);
 const _ambar = Color(0xFFD97706);
 const _gris = Color(0xFF64748B);
 const _grupos = {'carro': 'Carro', 'sistema': 'Sistema', 'tipo': 'Tipo'};
-// Colores de cada marca (los mismos de la web, paleta revisada para daltonismo): Mercedes, Scania, VW, Hino, otras.
-const _colorMarca = [
-  Color(0xFF257DE0),
-  Color(0xFFF47230),
-  Color(0xFF00B894),
-  Color(0xFFF2A600),
-  Color(0xFFA1A1AA)
-];
-const _prioridad = [
-  1,
-  3,
-  2,
-  0,
-  otras
-]; // Scania, Hino, VW, Mercedes, Otras (pedido del papá)
-String _tipoDe(Map<String, dynamic> p) =>
-    deGrupo(List<String>.from(p['etiquetas'] ?? const []), 'tipo')
-        .firstOrNull ??
-    'Sin tipo';
-List<int> _marcas(Map<String, dynamic> p) =>
-    marcaIndices(List<String>.from(p['etiquetas'] ?? const []));
 const _maxFilas = 300;
 
 class ResumenPage extends StatefulWidget {
@@ -60,9 +40,6 @@ class _ResumenPageState extends State<ResumenPage> {
   DateTime?
       _dia; // cualquier día del periodo elegido; null = el de la última venta
   int? _barra; // barra tocada en la gráfica
-  String?
-      _mesPedir; // "2026-12" de las sugerencias; null = el de la última venta
-  int? _marcaPedir; // índice de marcasVenta; null = todas
 
   Future<_Datos> _cargar() async {
     final [p, v] =
@@ -184,9 +161,7 @@ class _ResumenPageState extends State<ResumenPage> {
       const SizedBox(height: 12),
       _ventas(vendidas, lista),
       const SizedBox(height: 12),
-      _sugerencias(lista, vendidas),
-      const SizedBox(height: 12),
-      _tiposQueFaltan(productos, ventas),
+      _avisoPedir(lista, vendidas, productos, ventas),
       const SizedBox(height: 12),
       _porMarca(lista, filtros),
       const SizedBox(height: 12),
@@ -290,44 +265,6 @@ class _ResumenPageState extends State<ResumenPage> {
         ...hijos,
       ]));
 
-  Widget _fila(Map<String, dynamic> p, List<String> valores,
-          {bool alerta = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Text.rich(TextSpan(children: [
-              TextSpan(
-                  text: '${p['codigo']}  ',
-                  style: const TextStyle(color: _gris, fontSize: 12)),
-              TextSpan(text: p['nombre'], style: const TextStyle(fontSize: 13)),
-            ])),
-          ),
-          for (final v in valores)
-            SizedBox(
-              width: 62,
-              child: Text(v,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: alerta ? FontWeight.w800 : FontWeight.w500,
-                      color: alerta ? const Color(0xFFB45309) : null)),
-            ),
-        ]),
-      );
-
-  Widget _encabezado(List<String> columnas) => Row(children: [
-        const Expanded(
-            child:
-                Text('Repuesto', style: TextStyle(color: _gris, fontSize: 12))),
-        for (final c in columnas)
-          SizedBox(
-              width: 62,
-              child: Text(c,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(color: _gris, fontSize: 12))),
-      ]);
-
   Widget _listaCuadro(String titulo, List<Map<String, dynamic>> filas) {
     final orden = [...filas]
       ..sort((a, b) => (a['stock'] as num).compareTo(b['stock']));
@@ -339,9 +276,10 @@ class _ResumenPageState extends State<ResumenPage> {
             if (filas.isEmpty)
               const Text('No hay ninguno.', style: TextStyle(color: _gris))
             else ...[
-              _encabezado(['Stock', 'Mínimo']),
+              encabezadoRepuesto(['Stock', 'Mínimo']),
               for (final p in orden.take(_maxFilas))
-                _fila(p, ['${p['stock']}', '${p['stock_minimo'] ?? '—'}'],
+                filaRepuesto(
+                    p, ['${p['stock']}', '${p['stock_minimo'] ?? '—'}'],
                     alerta: p['stock'] <= 0 || bajoMinimo(p)),
               if (filas.length > _maxFilas)
                 const Text(
@@ -365,7 +303,7 @@ class _ResumenPageState extends State<ResumenPage> {
     final elegido = _dia ??
         (ultima == null ? DateTime.now() : DateTime.parse(ultima).toLocal());
     final barras = barrasVentas(_modo, elegido, ventas,
-        marcasDe: {for (final p in lista) p['codigo']: _marcas(p)});
+        marcasDe: {for (final p in lista) p['codigo']: marcasDe(p)});
     final maximo = barras.map((b) => b.total).fold<double>(1, max);
     final tocada =
         _barra != null && _barra! < barras.length ? barras[_barra!] : null;
@@ -464,7 +402,7 @@ class _ResumenPageState extends State<ResumenPage> {
                                         child: Container(
                                             margin: const EdgeInsets.only(
                                                 bottom: 2),
-                                            color: _colorMarca[k]),
+                                            color: colorMarca[k]),
                                       ),
                                 ]),
                               ),
@@ -504,7 +442,7 @@ class _ResumenPageState extends State<ResumenPage> {
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (var k = 0; k < marcasVenta.length; k++)
             ActionChip(
-              avatar: CircleAvatar(backgroundColor: _colorMarca[k], radius: 7),
+              avatar: CircleAvatar(backgroundColor: colorMarca[k], radius: 7),
               label: Text(
                   '${marcasVenta[k]} ${dinero(tocada?.marca[k] ?? barras.fold<double>(0, (s, b) => s + b.marca[k]))}'),
               onPressed: () => _verMarca(
@@ -592,9 +530,9 @@ class _ResumenPageState extends State<ResumenPage> {
     final tipos = <String, (double, int, Map<String, (String, int, double)>)>{};
     for (final v in ventas) {
       final p = prod[v['codigo']];
-      final ms = p == null ? const [otras] : _marcas(p);
+      final ms = p == null ? const [otras] : marcasDe(p);
       if (!ms.contains(marca)) continue;
-      final tipo = p == null ? 'Sin tipo' : _tipoDe(p);
+      final tipo = p == null ? 'Sin tipo' : tipoDe(p);
       final valor = v['cantidad'] * v['precio'] / ms.length;
       final (t, u, reps) =
           tipos[tipo] ?? (0.0, 0, <String, (String, int, double)>{});
@@ -619,7 +557,7 @@ class _ResumenPageState extends State<ResumenPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               Row(children: [
-                CircleAvatar(backgroundColor: _colorMarca[marca], radius: 8),
+                CircleAvatar(backgroundColor: colorMarca[marca], radius: 8),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(
@@ -636,14 +574,14 @@ class _ResumenPageState extends State<ResumenPage> {
                 const Text('No se vendió nada de esta marca.',
                     style: TextStyle(color: _gris)),
               for (final e in orden)
-                _Desplegable(
+                Desplegable(
                   titulo: e.key,
                   detalle: '${dinero(e.value.$1)} · ${e.value.$2} u.',
                   hijos: [
                     for (final r
                         in (e.value.$3.entries.toList()
                           ..sort((a, b) => b.value.$3.compareTo(a.value.$3))))
-                      _fila({'codigo': r.key, 'nombre': r.value.$1},
+                      filaRepuesto({'codigo': r.key, 'nombre': r.value.$1},
                           ['${r.value.$2} u.', dinero(r.value.$3)]),
                   ],
                 ),
@@ -652,173 +590,56 @@ class _ResumenPageState extends State<ResumenPage> {
     );
   }
 
-  // Sugerencias de pedido del mes elegido: por marca (Scania e Hino primero) y tipo de repuesto.
-  Widget _sugerencias(
-      List<Map<String, dynamic>> lista, List<Map<String, dynamic>> ventas) {
-    final ultima = ventas.isEmpty
-        ? DateTime.now().toIso8601String()
-        : ventas
-            .map((v) => v['fecha'] as String)
-            .reduce((a, b) => a.compareTo(b) > 0 ? a : b);
-    final mes = _mesPedir ?? ultima.substring(0, 7);
-    final antes = otroMes(mes, -1);
-    String nombreMes(String m) =>
-        '${meses[int.parse(m.substring(5)) - 1]} ${m.substring(0, 4)}';
-    String corto(String m) =>
-        meses[int.parse(m.substring(5)) - 1].substring(0, 3).toLowerCase();
-    int orden(Map<String, dynamic> p) =>
-        _marcas(p).map(_prioridad.indexOf).reduce(min);
-    final todas = sugerirPedido(lista, ventas, mes);
-    final filas = todas
-        .where((p) => _marcaPedir == null || _marcas(p).contains(_marcaPedir))
-        .toList()
-      ..sort((a, b) {
-        final c = orden(a).compareTo(orden(b));
-        if (c != 0) return c;
-        final s = max<num>(a['stock'], 0).compareTo(max<num>(b['stock'], 0));
-        return s != 0 ? s : (b['ahora'] as num).compareTo(a['ahora']);
-      });
-    final tipos = <String, List<Map<String, dynamic>>>{};
-    for (final p in filas) {
-      (tipos[_tipoDe(p)] ??= []).add(p);
-    }
-    int noHay(List<Map<String, dynamic>> l) =>
-        l.where((p) => p['stock'] <= 0).length;
-    final grupos = tipos.entries.toList()
-      ..sort((a, b) {
-        final c = noHay(b.value).compareTo(noHay(a.value));
-        return c != 0 ? c : b.value.length.compareTo(a.value.length);
-      });
-    return _seccion(
-        'Sugerencias de pedido · ${filas.length} (${noHay(filas)} no hay)', [
-      Row(children: [
-        IconButton.outlined(
-            tooltip: 'Mes anterior',
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => setState(() => _mesPedir = otroMes(mes, -1))),
-        Expanded(
-            child: Text(nombreMes(mes),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700))),
-        IconButton.outlined(
-            tooltip: 'Mes siguiente',
-            icon: const Icon(Icons.chevron_right),
-            onPressed: () => setState(() => _mesPedir = otroMes(mes, 1))),
-      ]),
-      const SizedBox(height: 8),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        ChoiceChip(
-            label: Text('Todas (${todas.length})'),
-            selected: _marcaPedir == null,
-            onSelected: (_) => setState(() => _marcaPedir = null)),
-        for (final k in _prioridad)
-          ChoiceChip(
-            avatar: CircleAvatar(backgroundColor: _colorMarca[k], radius: 7),
-            label: Text(
-                '${marcasVenta[k]} (${todas.where((p) => _marcas(p).contains(k)).length})'),
-            selected: _marcaPedir == k,
-            onSelected: (_) => setState(() => _marcaPedir = k),
-          ),
-      ]),
-      const SizedBox(height: 8),
-      Text(
-          'Compara lo vendido en ${nombreMes(antes)} y ${nombreMes(mes)} con lo que hay. Los caros (desde \$$caro) se sugieren de a 1.',
-          style: const TextStyle(color: _gris, fontSize: 12)),
-      if (filas.isEmpty)
-        const Text('No hay nada que pedir.', style: TextStyle(color: _gris)),
-      for (final g in grupos)
-        _Desplegable(
-          titulo: g.key,
-          detalle:
-              '${g.value.length} para pedir${noHay(g.value) > 0 ? ' · ✕ ${noHay(g.value)} no hay' : ''}',
-          hijos: [
-            _encabezado(['${corto(antes)} → ${corto(mes)}', 'Hay', 'Pedir']),
-            for (final p in g.value)
-              _fila(
-                  p,
-                  [
-                    '${p['antes']} → ${p['ahora']}${p['ahora'] > p['antes'] ? ' ▲' : p['ahora'] < p['antes'] ? ' ▼' : ''}',
-                    p['stock'] <= 0 ? '✕ No hay' : '⚠ ${p['stock']}',
-                    '${p['pedir']}${p['caro'] ? ' (caro)' : ''}',
-                  ],
-                  alerta: p['stock'] <= 0),
-          ],
-        ),
-    ]);
-  }
-
-  // Tipos de repuesto que hay de Mercedes y VW (están completos) pero faltan o son pocos de Scania e Hino.
-  Widget _tiposQueFaltan(
-      List<Map<String, dynamic>> productos, List<Map<String, dynamic>> ventas) {
-    const cols = ['Mercedes', 'VW', 'Scania', 'Hino'];
-    final n = <String, Map<String, int>>{};
-    final tipoDeCodigo = {for (final p in productos) p['codigo']: _tipoDe(p)};
-    for (final p in productos) {
-      for (final m
-          in marcasCarro(List<String>.from(p['etiquetas'] ?? const []))) {
-        if (!cols.contains(m)) continue;
-        final c = n[_tipoDe(p)] ??= {};
-        c[m] = (c[m] ?? 0) + 1;
-      }
-    }
-    final vendidos = <String, num>{};
-    for (final v in ventas) {
-      final t = tipoDeCodigo[v['codigo']];
-      if (t != null) vendidos[t] = (vendidos[t] ?? 0) + v['cantidad'];
-    }
-    String falta(Map<String, int> c, String m) => (c[m] ?? 0) == 0
-        ? 'no'
-        : c[m]! * 4 <= max(c['Mercedes'] ?? 0, c['VW'] ?? 0)
-            ? 'pocos'
-            : '';
-    final filas = n.entries
-        .where((e) =>
-            e.key != 'Sin tipo' &&
-            ((e.value['Mercedes'] ?? 0) + (e.value['VW'] ?? 0)) > 0 &&
-            (falta(e.value, 'Scania') != '' || falta(e.value, 'Hino') != ''))
-        .toList()
-      ..sort((a, b) => (vendidos[b.key] ?? 0).compareTo(vendidos[a.key] ?? 0));
-    Widget celda(String texto, {Color? color}) => SizedBox(
-        width: 54,
-        child: Text(texto,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-                fontSize: 12,
-                color: color,
-                fontWeight:
-                    color == null ? FontWeight.w500 : FontWeight.w800)));
-    return _plegable('Tipos que faltan de Scania e Hino (${filas.length})', [
-      const Text(
-          'Cuántos repuestos hay de cada tipo. De Mercedes y VW están todos; si de Scania o Hino no hay o hay pocos, sale marcado. '
-          'Primero los que más se venden. Ojo: algún tipo puede no usarse en esos carros.',
-          style: TextStyle(color: _gris, fontSize: 12)),
-      const SizedBox(height: 8),
-      Row(children: [
-        const Expanded(
-            child: Text('Tipo', style: TextStyle(color: _gris, fontSize: 12))),
-        for (final m in cols)
-          SizedBox(
-              width: 54,
-              child: Text(m,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(color: _gris, fontSize: 11))),
-      ]),
-      for (final e in filas)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
+  // Aviso grande: cuántos hay para pedir; al tocarlo se abre la pantalla "Qué pedir".
+  Widget _avisoPedir(
+      List<Map<String, dynamic>> lista,
+      List<Map<String, dynamic>> vendidas,
+      List<Map<String, dynamic>> productos,
+      List<Map<String, dynamic>> ventas) {
+    if (vendidas.isEmpty) return const SizedBox.shrink();
+    final mes = vendidas
+        .map((v) => v['fecha'] as String)
+        .reduce((a, b) => a.compareTo(b) > 0 ? a : b)
+        .substring(0, 7);
+    final sugeridos = sugerirPedido(lista, vendidas, mes);
+    final noHay = sugeridos.where((p) => p['stock'] <= 0).length;
+    return Material(
+      color: const Color(0xFFFFF7ED),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFFDBA74), width: 2)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => QuePedirPage(
+                    productos: lista,
+                    ventas: vendidas,
+                    todosProductos: productos,
+                    todasVentas: ventas,
+                    mes: mes))),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
           child: Row(children: [
-            Expanded(child: Text(e.key, style: const TextStyle(fontSize: 13))),
-            for (final m in cols)
-              switch (m == 'Scania' || m == 'Hino' ? falta(e.value, m) : '') {
-                'no' => celda('✕ No hay', color: const Color(0xFFB91C1C)),
-                'pocos' =>
-                  celda('⚠ ${e.value[m]}', color: const Color(0xFFB45309)),
-                _ => celda('${e.value[m] ?? 0}'),
-              },
+            const Text('🛒', style: TextStyle(fontSize: 30)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${sugeridos.length} repuestos para pedir',
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w800)),
+                    Text('$noHay no hay · Ver sugerencias',
+                        style: const TextStyle(color: Color(0xFF9A3412))),
+                  ]),
+            ),
+            const Icon(Icons.chevron_right, size: 30),
           ]),
         ),
-    ]);
+      ),
+    );
   }
 
   Widget _plegable(String titulo, List<Widget> hijos) => _caja(
@@ -851,9 +672,9 @@ class _ResumenPageState extends State<ResumenPage> {
         const Text('Todavía no hay ventas con estos filtros.',
             style: TextStyle(color: _gris))
       else ...[
-        _encabezado(['Unid.', 'Total']),
+        encabezadoRepuesto(['Unid.', 'Total']),
         for (final e in filas.take(20))
-          _fila({'codigo': e.key, 'nombre': nombre[e.key] ?? ''},
+          filaRepuesto({'codigo': e.key, 'nombre': nombre[e.key] ?? ''},
               ['${e.value.$1}', dinero(e.value.$2)]),
       ],
     ]);
@@ -865,62 +686,9 @@ class _ResumenPageState extends State<ResumenPage> {
     final filas = lista.where((p) => p['stock'] > 0).toList()
       ..sort((a, b) => valorDe(b).compareTo(valorDe(a)));
     return _plegable('Top 10: más dinero en inventario', [
-      _encabezado(['Stock', 'Valor']),
+      encabezadoRepuesto(['Stock', 'Valor']),
       for (final p in filas.take(10))
-        _fila(p, ['${p['stock']}', dinero(valorDe(p))]),
+        filaRepuesto(p, ['${p['stock']}', dinero(valorDe(p))]),
     ]);
   }
-}
-
-// Fila plegable con palabras claras ("▼ Ver repuestos" / "▲ Esconder"), para gente poco acostumbrada a la tecnología.
-class _Desplegable extends StatefulWidget {
-  final String titulo, detalle;
-  final List<Widget> hijos;
-  const _Desplegable(
-      {required this.titulo, required this.detalle, required this.hijos});
-
-  @override
-  State<_Desplegable> createState() => _DesplegableState();
-}
-
-class _DesplegableState extends State<_Desplegable> {
-  bool _abierto = false;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          InkWell(
-            onTap: () => setState(() => _abierto = !_abierto),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(children: [
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(widget.titulo,
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text(widget.detalle,
-                            style: const TextStyle(fontSize: 12, color: _gris)),
-                      ]),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Text(_abierto ? '▲ Esconder' : '▼ Ver repuestos',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-            ),
-          ),
-          if (_abierto) ...widget.hijos,
-        ]),
-      );
 }
