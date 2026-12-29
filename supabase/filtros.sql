@@ -43,15 +43,14 @@ begin
 end
 $$;
 
--- Se recalculan solas al editar la tabla filtros o al cargar el Excel (cambia el nombre).
+-- Se recalculan solas al editar la tabla filtros.
 -- La actualización de arriba solo toca etiquetas, así que no vuelve a disparar el trigger.
 drop trigger if exists etiquetas_por_filtros on public.filtros;
 create trigger etiquetas_por_filtros after insert or update or delete or truncate
   on public.filtros for each statement execute function public.actualizar_etiquetas();
 
-drop trigger if exists etiquetas_por_productos on public.productos;
-create trigger etiquetas_por_productos after insert or update of nombre
-  on public.productos for each statement execute function public.actualizar_etiquetas();
+-- El de productos (al cargar el Excel) está en etiquetas_por_fila.sql: uno por fila, porque
+-- recalcular toda la tabla en cada lote hacía fallar la carga y ponía lenta la base.
 
 truncate public.filtros;
 insert into public.filtros (grupo, nombre, patron, orden) values
