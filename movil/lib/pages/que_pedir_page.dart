@@ -4,8 +4,8 @@ import '../models/filtros.dart';
 import '../models/prediccion.dart';
 import '../models/resumen.dart';
 
-// "Qué pedir": se abre desde el aviso del Resumen. Una pestaña por marca (Scania e Hino primero, pedido del papá),
-// los tipos de repuesto con lo que hay que pedir y, en Scania e Hino, los tipos que todavía no tenemos.
+// "Qué pedir": se abre desde el aviso del Resumen. Igual que el Dashboard de la web: Sugerencias de pedido
+// (mes, marca con Scania e Hino primero, tipos plegables) y la tabla de Tipos que faltan de Scania e Hino.
 const _gris = Color(0xFF64748B);
 // Colores de cada marca (los mismos de la web, paleta revisada para daltonismo): Mercedes, Scania, VW, Hino, otras.
 const colorMarca = [
@@ -16,7 +16,6 @@ const colorMarca = [
   Color(0xFFA1A1AA)
 ];
 const _prioridad = [1, 3, 2, 0, otras]; // Scania, Hino, VW, Mercedes, Otras
-const _todas = -1; // pestaña con todas las marcas juntas
 String tipoDe(Map<String, dynamic> p) =>
     deGrupo(List<String>.from(p['etiquetas'] ?? const []), 'tipo')
         .firstOrNull ??
@@ -44,100 +43,88 @@ class QuePedirPage extends StatefulWidget {
 
 class _QuePedirPageState extends State<QuePedirPage> {
   late String _mes = widget.mes;
+  int? _marca; // índice de marcasVenta; null = todas
 
   String _nombreMes(String m) =>
       '${meses[int.parse(m.substring(5)) - 1]} ${m.substring(0, 4)}';
-  @override
-  Widget build(BuildContext context) {
-    final todas = sugerirPedido(widget.productos, widget.ventas, _mes);
-    return DefaultTabController(
-      length: _prioridad.length + 1,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Qué pedir'),
-          centerTitle: false,
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelStyle:
-                const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-            tabs: [
-              Tab(text: 'Todas (${todas.length})'),
-              for (final k in _prioridad)
-                Tab(
-                  child: Row(children: [
-                    CircleAvatar(backgroundColor: colorMarca[k], radius: 6),
-                    const SizedBox(width: 6),
-                    Text(
-                        '${k == otras ? 'Otras' : marcasVenta[k]} (${todas.where((p) => marcasDe(p).contains(k)).length})'),
-                  ]),
-                ),
-            ],
-          ),
-        ),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            child: Row(children: [
-              IconButton.outlined(
-                  tooltip: 'Mes anterior',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => setState(() => _mes = otroMes(_mes, -1))),
-              Expanded(
-                  child: Text(_nombreMes(_mes),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700))),
-              IconButton.outlined(
-                  tooltip: 'Mes siguiente',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => setState(() => _mes = otroMes(_mes, 1))),
-            ]),
-          ),
-          Expanded(
-            child: TabBarView(children: [
-              _deMarca(_todas, [...todas]),
-              for (final k in _prioridad)
-                _deMarca(
-                    k, todas.where((p) => marcasDe(p).contains(k)).toList()),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
+  String _corto(String m) =>
+      meses[int.parse(m.substring(5)) - 1].substring(0, 3).toLowerCase();
 
-  Widget _deMarca(int marca, List<Map<String, dynamic>> filas) {
-    final antes = otroMes(_mes, -1);
-    // Scania e Hino primero (se nota en la pestaña Todas), luego lo que no hay, luego lo más vendido
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Qué pedir'), centerTitle: false),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          ..._sugerencias(),
+          const SizedBox(height: 24),
+          ..._faltan()
+        ]),
+      );
+
+  // Igual que SugerenciasPedido del Dashboard web.
+  List<Widget> _sugerencias() {
+    final todas = sugerirPedido(widget.productos, widget.ventas, _mes);
     int orden(Map<String, dynamic> p) =>
         marcasDe(p).map(_prioridad.indexOf).reduce((a, b) => a < b ? a : b);
-    filas.sort((a, b) {
-      final o = orden(a).compareTo(orden(b));
-      if (o != 0) return o;
-      final s = (a['stock'] < 0 ? 0 : a['stock'] as num)
-          .compareTo(b['stock'] < 0 ? 0 : b['stock'] as num);
-      return s != 0 ? s : (b['ahora'] as num).compareTo(a['ahora']);
-    });
-    final tipos = <String, List<Map<String, dynamic>>>{};
-    for (final p in filas) {
-      (tipos[tipoDe(p)] ??= []).add(p);
-    }
+    num hay(Map<String, dynamic> p) => p['stock'] < 0 ? 0 : p['stock'];
+    final lista = todas
+        .where((p) => _marca == null || marcasDe(p).contains(_marca))
+        .toList()
+      ..sort((a, b) {
+        final o = orden(a).compareTo(orden(b));
+        if (o != 0) return o;
+        final s = hay(a).compareTo(hay(b));
+        return s != 0 ? s : (b['ahora'] as num).compareTo(a['ahora']);
+      });
     int noHay(List<Map<String, dynamic>> l) =>
         l.where((p) => p['stock'] <= 0).length;
+    final tipos = <String, List<Map<String, dynamic>>>{};
+    for (final p in lista) {
+      (tipos[tipoDe(p)] ??= []).add(p);
+    }
     final grupos = tipos.entries.toList()
       ..sort((a, b) {
         final c = noHay(b.value).compareTo(noHay(a.value));
         return c != 0 ? c : b.value.length.compareTo(a.value.length);
       });
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      Text('${filas.length} para pedir · ${noHay(filas)} no hay',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+    final antes = otroMes(_mes, -1);
+    Widget chip(int? k, String texto, int n) => ChoiceChip(
+          avatar: k == null
+              ? null
+              : CircleAvatar(backgroundColor: colorMarca[k], radius: 6),
+          label: Text('$texto ($n)'),
+          selected: _marca == k,
+          onSelected: (_) => setState(() => _marca = k),
+        );
+    return [
       Text(
-          'Compara lo vendido en ${_nombreMes(antes)} y ${_nombreMes(_mes)} con lo que hay. Los caros (desde \$$caro) se sugieren de a 1.',
-          style: const TextStyle(color: _gris, fontSize: 12)),
+          'Sugerencias de pedido · ${lista.length} repuestos (${noHay(lista)} no hay)',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      Row(children: [
+        IconButton.outlined(
+            tooltip: 'Mes anterior',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => setState(() => _mes = otroMes(_mes, -1))),
+        Expanded(
+            child: Text(_nombreMes(_mes),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700))),
+        IconButton.outlined(
+            tooltip: 'Mes siguiente',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => setState(() => _mes = otroMes(_mes, 1))),
+      ]),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        chip(null, 'Todas', todas.length),
+        for (final k in _prioridad)
+          chip(k, marcasVenta[k],
+              todas.where((p) => marcasDe(p).contains(k)).length),
+      ]),
       const SizedBox(height: 6),
-      if (filas.isEmpty)
+      Text(
+          'Compara lo vendido en ${_nombreMes(antes)} y ${_nombreMes(_mes)} con lo que hay. Los repuestos caros (desde \$$caro) se sugieren de a 1.',
+          style: const TextStyle(color: _gris, fontSize: 12)),
+      if (lista.isEmpty)
         const Text('No hay nada que pedir.', style: TextStyle(color: _gris)),
       for (final g in grupos)
         Desplegable(
@@ -145,27 +132,58 @@ class _QuePedirPageState extends State<QuePedirPage> {
           detalle:
               '${g.value.length} para pedir${noHay(g.value) > 0 ? ' · ✕ ${noHay(g.value)} no hay' : ''}',
           hijos: [
-            encabezadoRepuesto(['Hay', 'Pedir']),
-            for (final p in g.value)
-              filaRepuesto(
-                  p,
-                  [
-                    p['stock'] <= 0 ? '✕ No hay' : '⚠ ${p['stock']}',
-                    '${p['pedir']}${p['caro'] ? ' (caro)' : ''}',
-                  ],
-                  alerta: p['stock'] <= 0),
+            _tabla([
+              'Repuesto',
+              'Carro',
+              'Vendido ${_corto(antes)}',
+              'Vendido ${_corto(_mes)}',
+              'Hay',
+              'Pedir'
+            ], [
+              for (final p in g.value)
+                [
+                  SizedBox(
+                    width: 190,
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(
+                          text: '${p['codigo']} ',
+                          style: const TextStyle(color: _gris, fontSize: 11)),
+                      TextSpan(text: p['nombre']),
+                    ])),
+                  ),
+                  Text(marcasDe(p).map((i) => marcasVenta[i]).join(', ')),
+                  Text('${p['antes']}'),
+                  Text(
+                      '${p['ahora']}${p['ahora'] > p['antes'] ? ' ▲' : p['ahora'] < p['antes'] ? ' ▼' : ''}'),
+                  Text(p['stock'] <= 0 ? '✕ No hay' : '⚠ ${p['stock']}',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: p['stock'] <= 0 ? _rojo : _naranja)),
+                  Text.rich(TextSpan(children: [
+                    TextSpan(
+                        text: '${p['pedir']}',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if (p['caro'])
+                      const TextSpan(
+                          text: ' (caro)',
+                          style: TextStyle(color: _gris, fontSize: 11)),
+                  ])),
+                ]
+            ]),
           ],
         ),
-      if (marca == 1 || marca == 3) ..._faltan(marcasVenta[marca]),
-    ]);
+    ];
   }
 
-  // Tipos que hay de Mercedes o VW (están completos) pero no o pocos de esta marca. Primero los que más se venden.
-  List<Widget> _faltan(String marca) {
+  // Igual que TiposQueFaltan del Dashboard web: tipos que hay de Mercedes y VW (están completos)
+  // pero no hay o son pocos de Scania o Hino. Primero los que más se venden.
+  List<Widget> _faltan() {
+    const cols = ['Mercedes', 'VW', 'Scania', 'Hino'];
     final n = <String, Map<String, int>>{};
     for (final p in widget.todosProductos) {
       for (final m
           in marcasCarro(List<String>.from(p['etiquetas'] ?? const []))) {
+        if (!cols.contains(m)) continue;
         final c = n[tipoDe(p)] ??= {};
         c[m] = (c[m] ?? 0) + 1;
       }
@@ -178,51 +196,82 @@ class _QuePedirPageState extends State<QuePedirPage> {
       final t = tipoDeCodigo[v['codigo']];
       if (t != null) vendidos[t] = (vendidos[t] ?? 0) + v['cantidad'];
     }
-    final filas = [
-      for (final e in n.entries)
-        if (e.key != 'Sin tipo')
-          if (((e.value['Mercedes'] ?? 0) > (e.value['VW'] ?? 0)
-                      ? e.value['Mercedes']
-                      : e.value['VW']) ??
-                  0
-              case final base
-              when base > 0 && (e.value[marca] ?? 0) * 4 <= base)
-            (e.key, e.value[marca] ?? 0, base)
-    ]..sort((a, b) => (vendidos[b.$1] ?? 0).compareTo(vendidos[a.$1] ?? 0));
+    String falta(Map<String, int> c, String m) {
+      final base = (c['Mercedes'] ?? 0) > (c['VW'] ?? 0)
+          ? c['Mercedes'] ?? 0
+          : c['VW'] ?? 0;
+      return (c[m] ?? 0) == 0
+          ? 'no'
+          : c[m]! * 4 <= base
+              ? 'pocos'
+              : '';
+    }
+
+    final filas = n.entries
+        .where((e) =>
+            e.key != 'Sin tipo' &&
+            ((e.value['Mercedes'] ?? 0) > 0 || (e.value['VW'] ?? 0) > 0) &&
+            (falta(e.value, 'Scania') != '' || falta(e.value, 'Hino') != ''))
+        .toList()
+      ..sort((a, b) => (vendidos[b.key] ?? 0).compareTo(vendidos[a.key] ?? 0));
     return [
-      const SizedBox(height: 20),
-      Text('Tipos que faltan de $marca (${filas.length})',
+      Text('Tipos de repuesto que faltan de Scania e Hino (${filas.length})',
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      Text(
-          'De Mercedes y VW están todos los tipos. Estos de $marca no hay o hay pocos. Ojo: algún tipo puede no usarse en $marca.',
-          style: const TextStyle(color: _gris, fontSize: 12)),
+      const Text(
+          'Cuántos repuestos hay de cada tipo. De Mercedes y VW están todos los tipos; si de Scania o Hino no hay o hay pocos, sale marcado. Primero los tipos que más se venden. Ojo: algún tipo puede no usarse en esos carros.',
+          style: TextStyle(color: _gris, fontSize: 12)),
       const SizedBox(height: 6),
-      for (final (tipo, hay, base) in filas)
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
-          child: Row(children: [
-            Expanded(
-                child: Text(tipo,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600))),
-            Text(hay == 0 ? '✕ No hay' : '⚠ $hay (pocos)',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: hay == 0
-                        ? const Color(0xFFB91C1C)
-                        : const Color(0xFFB45309))),
-            SizedBox(
-                width: 110,
-                child: Text('Mercedes/VW: $base',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: _gris, fontSize: 12))),
-          ]),
-        ),
+      _tabla([
+        'Tipo',
+        ...cols,
+        'Vendidos (todas las marcas)'
+      ], [
+        for (final e in filas)
+          [
+            Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600)),
+            for (final m in cols)
+              if (m == 'Scania' || m == 'Hino')
+                switch (falta(e.value, m)) {
+                  'no' => const Text('✕ No hay',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, color: _rojo)),
+                  'pocos' => Text('⚠ ${e.value[m]} (pocos)',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, color: _naranja)),
+                  _ => Text('${e.value[m] ?? 0}'),
+                }
+              else
+                Text('${e.value[m] ?? 0}'),
+            Text('${vendidos[e.key] ?? 0}'),
+          ]
+      ]),
     ];
   }
 }
+
+const _rojo = Color(0xFFB91C1C);
+const _naranja = Color(0xFFB45309);
+
+// Tabla como la de la web; se mueve de lado si no entra en la pantalla.
+Widget _tabla(List<String> columnas, List<List<Widget>> filas) =>
+    SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        headingRowHeight: 36,
+        dataRowMinHeight: 36,
+        dataRowMaxHeight: double.infinity,
+        columnSpacing: 14,
+        horizontalMargin: 4,
+        headingTextStyle: const TextStyle(
+            color: _gris, fontSize: 12, fontWeight: FontWeight.w600),
+        dataTextStyle: const TextStyle(fontSize: 13, color: Colors.black87),
+        columns: [for (final c in columnas) DataColumn(label: Text(c))],
+        rows: [
+          for (final f in filas)
+            DataRow(cells: [for (final w in f) DataCell(w)])
+        ],
+      ),
+    );
 
 // Fila de un repuesto: código gris, nombre y columnas a la derecha.
 Widget filaRepuesto(Map<String, dynamic> p, List<String> valores,
